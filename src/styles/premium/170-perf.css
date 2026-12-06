@@ -1,0 +1,18 @@
+/*
+  Premium Phase 11: long-list rendering cost. Loaded last. Tokens only, no
+  !important, no animation, no blur.
+
+  The Home transaction list can grow to hundreds of days. Day groups from the
+  sixth down are far below the first screen, so the browser may skip laying
+  them out and painting them until they scroll near. content-visibility: auto
+  keeps their text findable, focusable and readable by TalkBack.
+
+  The first five groups are left alone: they carry the entrance animation and
+  the FLIP reorder, which both need real measurements. contain-intrinsic-size
+  with "auto" remembers each group's real height once it has been drawn, so the
+  scrollbar does not jump.
+*/
+.home-transactions .tx-day-group:nth-child(n + 6) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+}
