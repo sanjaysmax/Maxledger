@@ -33,10 +33,23 @@ export default function BottomNav<Id extends string>({
     if (!nav) return;
 
     function place(animate: boolean) {
-      const current = nav?.querySelector<HTMLElement>(".nav-item.active");
-      if (!nav || !current) return;
-      nav.style.setProperty("--pill-x", `${current.offsetLeft}px`);
-      nav.style.setProperty("--pill-w", `${current.offsetWidth}px`);
+      if (!nav) return;
+      const items = nav.querySelectorAll<HTMLElement>(".nav-item");
+      let index = -1;
+      for (let i = 0; i < items.length; i += 1) {
+        if (items[i].classList.contains("active")) index = i;
+      }
+      if (index < 0) return;
+      // The pill goes to where the active tab WILL be, not where it is while its
+      // width is still changing: every tab has one share of the bar and the
+      // active tab has --nav-grow shares.
+      const style = getComputedStyle(nav);
+      const padLeft = parseFloat(style.paddingLeft) || 0;
+      const padRight = parseFloat(style.paddingRight) || 0;
+      const grow = parseFloat(style.getPropertyValue("--nav-grow")) || 1;
+      const share = (nav.clientWidth - padLeft - padRight) / (items.length - 1 + grow);
+      nav.style.setProperty("--pill-x", `${padLeft + index * share}px`);
+      nav.style.setProperty("--pill-w", `${grow * share}px`);
       // The first placement must not slide in from the left edge.
       if (animate) nav.classList.add("ready");
     }
