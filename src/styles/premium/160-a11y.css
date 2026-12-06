@@ -59,3 +59,22 @@
     padding: 0 8px;
   }
 }
+
+/*
+  Sign-in screen: long error text. An error with no spaces, such as the Google
+  client address in "Unacceptable audience in id_token", could not wrap, so it
+  made the grid column wider than the screen. The card ran off the right edge
+  and a blue strip showed beside the shell. The column may now shrink to the
+  screen and long words break.
+*/
+.app-shell.auth-screen {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.auth-card {
+  min-width: 0;
+}
+
+.auth-card .auth-error {
+  overflow-wrap: anywhere;
+}
