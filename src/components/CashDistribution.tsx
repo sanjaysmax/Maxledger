@@ -273,7 +273,6 @@ export default function CashDistribution({
       if (opener && opener.isConnected) opener.focus({ preventScroll: true });
     };
     // closePayment only uses setters and refs, so it never goes stale.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paymentOpen]);
 
   // Never leave an exit timer behind if the screen unmounts.
