@@ -1,0 +1,61 @@
+/*
+  Premium Phase 11: touch-target fixes found by a mobile-width sweep of every
+  tab. Loaded last. Tokens only, no !important, no animation, no blur.
+
+  Each rule below raised a control that measured under 44 px to --hit without
+  changing its look: the extra height comes from padding and min-height only.
+
+  Measured before (393 px wide): Analytics range tabs 40 px, empty-state action
+  40 px, Distribution tabs 38 px, Budgets Excel button 36 px, and the search
+  fields' typing area 19 to 21 px tall inside a 48 px frame, so a tap on the
+  frame's edge did not focus the field.
+*/
+
+/* Range and filter tabs (Analytics Monthly/Yearly/Custom and similar). */
+.filter-tabs button,
+.analytics-page .filter-tabs button {
+  min-height: var(--hit);
+}
+
+/* Button inside an empty state. */
+.empty-action,
+.cash-page-midnight .empty-action {
+  min-height: var(--hit);
+}
+
+/* Distribution tabs (Team Reports, Period Summary and the others). */
+.cash-tab,
+.cash-page-midnight .cash-tab,
+.cash-report-tabs .cash-tab {
+  min-height: var(--hit);
+}
+
+/* Budgets Excel export button. */
+.app-shell .budget-page.bm7 .bm-export {
+  min-height: var(--hit);
+}
+
+/* Search fields: the input fills its frame so the whole frame is a tap target. */
+.home-search input,
+.transaction-search input {
+  min-height: var(--hit);
+}
+
+/*
+  Header fit. At 381 to 413 px wide (many Android phones, 393 and 412 among
+  them) the logo, the sync pill with its label, Help and the Balance eye
+  needed 413 px, so the eye button was pushed past the screen edge and the
+  page became 20 px too wide. The old rule hid the pill's label only at 380 px
+  and below. It now hides it at 420 px and below, so every phone gets the same
+  icon-only pill that 360 px phones already had. The pill keeps its icon,
+  its accessible name (aria-label) and its 44 px touch area.
+*/
+@media (max-width: 420px) {
+  .app-shell .topbar .sync-pill span {
+    display: none;
+  }
+
+  .app-shell .topbar .sync-pill {
+    padding: 0 8px;
+  }
+}
