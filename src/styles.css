@@ -3090,8 +3090,7 @@ select:focus-visible {
 /* Buttons */
 
 .cash-primary-btn,
-.cash-secondary-btn,
-.cash-delete-btn {
+.cash-secondary-btn {
   min-height: 42px;
   padding: 10px 16px;
   border-radius: 10px;
@@ -3119,12 +3118,6 @@ select:focus-visible {
 
 .cash-secondary-btn:hover {
   border-color: var(--cash-accent);
-}
-
-.cash-delete-btn {
-  color: var(--cash-danger);
-  background: rgba(226, 139, 131, 0.08);
-  border: 1px solid rgba(226, 139, 131, 0.25);
 }
 
 .cash-icon-btn {
