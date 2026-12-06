@@ -8,6 +8,9 @@
 */
 .bottom-nav {
   --nav-pad: 4px;
+  /* Width of the active tab compared with a normal tab (1 = same width).
+     BottomNav reads this to place the pill. */
+  --nav-grow: 1.5;
   position: fixed;
   z-index: 50;
   left: 50%;
@@ -55,14 +58,15 @@
   position: relative;
   z-index: 1;
   display: flex;
-  flex: 1 1 44px;
+  flex: 1 1 0;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
   min-width: 44px;
   min-height: 52px;
-  padding: 4px 2px;
+  /* No side padding: it would be taken off first and skew the shares. */
+  padding: 4px 0;
   border: 0;
   border-radius: var(--radius-md);
   color: var(--muted);
@@ -72,11 +76,15 @@
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
-  transition: color var(--duration-fast) var(--ease-out);
+  /* Only the share of the bar changes, so the tabs always add up to the full
+     bar and the tabs between the old and new tab glide instead of jumping. */
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    flex-grow var(--duration-nav) var(--ease-settle);
 }
 
 .nav-item.active {
-  flex: 0 0 76px;
+  flex: var(--nav-grow) 1 0;
   color: var(--green);
 }
 
