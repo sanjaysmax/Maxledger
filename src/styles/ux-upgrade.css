@@ -4,6 +4,8 @@
 */
 
 /* ---------- Accessibility ---------- */
+/* !important is kept here on purpose: about 18 older rules set outline: none,
+   and the keyboard focus ring must never be hidden by one of them. */
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
@@ -15,24 +17,15 @@ summary:focus-visible,
   outline-offset: 2px !important;
 }
 
-/* Reduced motion: set by Settings, or by the phone when never chosen. */
-:root[data-motion="reduced"] *,
-:root[data-motion="reduced"] *::before,
-:root[data-motion="reduced"] *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
-  scroll-behavior: auto !important;
-}
-
+/* Reduced motion: one global rule, in premium-ui.css (animation and transition off). */
 
 /* ---------- Form feedback ---------- */
 .form-error {
   margin: 4px 0 0;
   padding: 10px 12px;
-  border: 1px solid rgba(255, 137, 130, 0.35);
+  border: 1px solid rgb(255 137 130 / 0.35);
   border-radius: var(--radius-sm);
-  background: rgba(255, 137, 130, 0.1);
+  background: rgb(255 137 130 / 0.1);
   color: var(--red);
   font-size: 0.88rem;
   line-height: 1.4;
@@ -41,9 +34,9 @@ summary:focus-visible,
 .form-note {
   margin: 0 0 4px;
   padding: 10px 12px;
-  border: 1px solid rgba(245, 185, 74, 0.3);
+  border: 1px solid rgb(245 185 74 / 0.3);
   border-radius: var(--radius-sm);
-  background: rgba(245, 185, 74, 0.08);
+  background: rgb(245 185 74 / 0.08);
   color: var(--amber);
   font-size: 0.85rem;
   line-height: 1.45;
@@ -95,12 +88,12 @@ summary:focus-visible,
 .sync-offline,
 .sync-local {
   color: var(--amber);
-  border-color: rgba(245, 185, 74, 0.35);
+  border-color: rgb(245 185 74 / 0.35);
 }
 
 .sync-error {
   color: var(--red);
-  border-color: rgba(255, 137, 130, 0.4);
+  border-color: rgb(255 137 130 / 0.4);
   cursor: pointer;
 }
 
@@ -133,8 +126,7 @@ summary:focus-visible,
   align-items: flex-end;
   justify-content: center;
   padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
-  background: rgba(0, 0, 0, 0.62);
-  animation: ml-fade var(--duration) var(--ease);
+  background: rgb(0 0 0 / 0.62);
 }
 
 .ml-confirm-dialog {
@@ -146,7 +138,6 @@ summary:focus-visible,
   background: var(--surface-2);
   color: var(--text);
   box-shadow: var(--shadow-card);
-  animation: ml-rise var(--duration) var(--ease);
 }
 
 .ml-confirm-dialog h3 {
@@ -189,19 +180,6 @@ summary:focus-visible,
 .ml-confirm-danger {
   background: var(--red);
   color: #2a0a07;
-}
-
-@keyframes ml-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes ml-rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
 }
 
 @media (min-width: 521px) {
