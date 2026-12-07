@@ -16,6 +16,7 @@ import ChartSkeleton from "./ChartSkeleton";
 import ChartBoundary from "./ChartBoundary";
 import MoneyText from "./MoneyText";
 import CountUp from "./CountUp";
+import { SPENDING_SLICES, spendingColor } from "../services/chartTheme";
 import { printPeriodFinancialReport } from "../services/report";
 import { exportFinancialReportExcel } from "../services/excel";
 import {
@@ -50,6 +51,7 @@ type ReportMode = "monthly" | "yearly" | "custom";
 // The chart library is large and only this one chart needs it, so it loads on
 // demand. A skeleton of the same height holds its place meanwhile.
 const AnalyticsTrendChart = lazy(() => import("./AnalyticsTrendChart"));
+const SpendingPieChart = lazy(() => import("./SpendingPieChart"));
 
 const currency = (amount: number) =>
   `₹${amount.toLocaleString("en-IN", {
@@ -231,6 +233,16 @@ export default function Analytics({
       .map(([name, value]) => ({ name, value }))
       .sort((a, b) => b.value - a.value);
   }, [filteredTransactions]);
+
+  // Pie slices: the biggest categories by name, the rest added up as "Other".
+  const pieSlices = useMemo(() => {
+    const top = categoryData.slice(0, SPENDING_SLICES);
+    const rest = categoryData.slice(SPENDING_SLICES);
+
+    return rest.length > 0
+      ? [...top, { name: "Other", value: sumMoney(rest.map(item => item.value)) }]
+      : top;
+  }, [categoryData]);
 
   // The chart follows the period you picked: six months ending at the chosen
   // month, the twelve months of the chosen year, or the months a custom range
@@ -921,7 +933,21 @@ export default function Analytics({
                 <div className="insight-block">
                   <h4>Income sources</h4>
 
-                  <div className="an-cat-list">
+                  <div
+                  className="analytics-chart an-pie"
+                  role="img"
+                  aria-label={`Spending by category: ${pieSlices
+                    .map(item => `${item.name} ${currency(item.value)}`)
+                    .join(", ")}`}
+                >
+                  <ChartBoundary>
+                    <Suspense fallback={<ChartSkeleton label="Loading spending chart" />}>
+                      <SpendingPieChart data={pieSlices} animate={!reduced} formatMoney={currency} />
+                    </Suspense>
+                  </ChartBoundary>
+                </div>
+
+                <div className="an-cat-list">
                     {incomeSourceRows.map(item => (
                       <div className="an-cat-row" key={item.category}>
                         <div className="an-cat-line">
@@ -1030,7 +1056,14 @@ export default function Analytics({
                       >
                         <div className="an-cat-line">
                           <span className="an-rank" aria-hidden="true">{index + 1}</span>
-                          <span className="an-cat-name">{item.name}</span>
+                          <span className="an-cat-name">
+                            <i
+                              className="an-cat-dot"
+                              aria-hidden="true"
+                              style={{ background: spendingColor(index) }}
+                            />
+                            {item.name}
+                          </span>
                           <span className="an-cat-share">{share.toFixed(0)}%</span>
                           <strong>{currency(item.value)}</strong>
                         </div>
