@@ -75,6 +75,12 @@ export default function SmartInsights({ transactions, pendingPayments, budgets, 
   const active: ToneFilter = chips.some(chip => chip.id === filter) ? filter : "all";
   const visible = active === "all" ? ordered : ordered.filter(item => item.tone === active);
 
+  // Display only: split the visible insights into one section per tone, in rank order.
+  const groups = (Object.keys(TONE_RANK) as RecommendationTone[])
+    .sort((a, b) => TONE_RANK[a] - TONE_RANK[b])
+    .map(tone => ({ tone, entries: visible.filter(item => item.tone === tone) }))
+    .filter(group => group.entries.length > 0);
+
   const hasRecords = transactions.length > 0 || pendingPayments.length > 0;
 
   if (!hasRecords) {
@@ -118,44 +124,53 @@ export default function SmartInsights({ transactions, pendingPayments, budgets, 
           hint="Nothing in your records needs attention. Some insights also need a few months of history before they can be shown."
         />
       ) : (
-        <ul className="si-list">
-          {visible.map(item => {
-            const Icon = TONE_ICON[item.tone];
+        <div className="si-groups">
+          {groups.map(group => {
+            const Icon = TONE_ICON[group.tone];
 
             return (
-              <li key={item.id} className={`si-card si-${item.tone}`}>
-                <div className="si-head">
-                  <span className="si-icon" aria-hidden="true">
-                    <Icon size={18} strokeWidth={1.75} />
-                  </span>
-                  <div className="si-title">
-                    <span className="si-tag">{TONE_LABEL[item.tone]}</span>
-                    <h3>{item.title}</h3>
-                  </div>
-                  {item.amount !== null && (
-                    <strong className={`si-amount${item.amount < 0 ? " si-amount-neg" : ""}`}>
-                      {item.amount < 0 ? `-${money(-item.amount)}` : money(item.amount)}
-                    </strong>
-                  )}
-                </div>
+              <section key={group.tone} className={`si-group si-${group.tone}`} aria-label={TONE_LABEL[group.tone]}>
+                {active === "all" && (
+                  <h2 className="si-group-title">
+                    <span className="si-group-icon" aria-hidden="true">
+                      <Icon size={16} strokeWidth={1.75} />
+                    </span>
+                    {TONE_LABEL[group.tone]}
+                    <span className="si-group-count">{group.entries.length}</span>
+                  </h2>
+                )}
 
-                <p>{item.explanation}</p>
+                <ul className="si-list">
+                  {group.entries.map(item => (
+                    <li key={item.id} className={`si-card si-${item.tone}`}>
+                      <h3 className="si-card-title">{item.title}</h3>
 
-                <details className="si-details">
-                  <summary>How this was calculated</summary>
-                  <dl>
-                    <dt>Compared with</dt>
-                    <dd>{item.comparison}</dd>
-                    <dt>Method</dt>
-                    <dd>{item.method}</dd>
-                    <dt>Generated</dt>
-                    <dd>{formatDate(item.generatedOn)}</dd>
-                  </dl>
-                </details>
-              </li>
+                      {item.amount !== null && (
+                        <strong className={`si-amount${item.amount < 0 ? " si-amount-neg" : ""}`}>
+                          {item.amount < 0 ? `-${money(-item.amount)}` : money(item.amount)}
+                        </strong>
+                      )}
+
+                      <p>{item.explanation}</p>
+
+                      <details className="si-details">
+                        <summary>How this was calculated</summary>
+                        <dl>
+                          <dt>Compared with</dt>
+                          <dd>{item.comparison}</dd>
+                          <dt>Method</dt>
+                          <dd>{item.method}</dd>
+                          <dt>Generated</dt>
+                          <dd>{formatDate(item.generatedOn)}</dd>
+                        </dl>
+                      </details>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             );
           })}
-        </ul>
+        </div>
       )}
     </section>
   );
