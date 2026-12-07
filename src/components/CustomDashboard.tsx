@@ -26,6 +26,7 @@ import type {
 import { labelWithEmoji } from "../services/emoji";
 import { isReducedMotion } from "../services/motionPref";
 import MoneyText from "./MoneyText";
+import { calculateTotals } from "../services/totals";
 import CountUp from "./CountUp";
 
 type WidgetId = "balance" | "recent" | "pending";
@@ -131,8 +132,6 @@ function prefersReducedMotion(): boolean {
 
 export default function CustomDashboard({
   balance,
-  income,
-  expenses,
   transactions,
   pendingPayments,
   categories = [],
@@ -261,17 +260,15 @@ export default function CustomDashboard({
   const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   const monthName = now.toLocaleDateString("en-IN", { month: "long" });
 
-  let monthIncome = 0;
-  let monthExpenses = 0;
-
-  for (const item of transactions) {
-    if (!item.date.startsWith(monthKey)) continue;
-
-    if (item.type === "income") monthIncome += item.amount;
-    else monthExpenses += item.amount;
-  }
-
-  const monthNet = monthIncome - monthExpenses;
+  // The hero card shows this month only. The all-time balance stays as a
+  // small chip under it.
+  const {
+    income: monthIncome,
+    expenses: monthExpenses,
+    savings: monthNet
+  } = calculateTotals(
+    transactions.filter(item => item.date.startsWith(monthKey))
+  );
   const spentShare =
     monthIncome > 0
       ? Math.min(100, Math.round((monthExpenses / monthIncome) * 100))
@@ -318,20 +315,20 @@ export default function CustomDashboard({
                 <span className="premium-icon-box">
                   <Wallet size={18} strokeWidth={1.5} />
                 </span>
-                <span className="premium-label">Total balance</span>
+                <span className="premium-label">{monthName} balance</span>
               </div>
             </div>
 
             <h2
-              className={`premium-balance-amount${balance < 0 ? " negative" : ""}`}
-              aria-label={money(balance)}
+              className={`premium-balance-amount${monthNet < 0 ? " negative" : ""}`}
+              aria-label={money(monthNet)}
             >
               <span aria-hidden="true">
-                <CountUp value={balance} id="home-balance">
+                <CountUp value={monthNet} id="home-balance">
                   {shown => (
                     <MoneyText
                       text={money(shown)}
-                      sizeFrom={money(balance)}
+                      sizeFrom={money(monthNet)}
                       className="mx-money--display"
                     />
                   )}
@@ -345,27 +342,27 @@ export default function CustomDashboard({
             />
 
             <span
-              className={`premium-month-chip ${monthNet >= 0 ? "up" : "down"}`}
+              className={`premium-month-chip ${balance >= 0 ? "up" : "down"}`}
             >
-              {monthNet >= 0
+              {balance >= 0
                 ? <TrendingUp size={14} strokeWidth={1.5} />
                 : <TrendingDown size={14} strokeWidth={1.5} />}
-              {monthNet >= 0 ? "+" : "−"}
-              {money(Math.abs(monthNet))} in {monthName}
+              Overall balance {balance < 0 ? "−" : ""}
+              {money(Math.abs(balance))}
             </span>
 
             <div className="premium-balance-stats">
               <div className="premium-stat">
                 <div>
-                  <span className="premium-stat-label">Total income</span>
-                  <strong><MoneyText text={money(income)} className="mx-money--fit" /></strong>
+                  <span className="premium-stat-label">{monthName} income</span>
+                  <strong><MoneyText text={money(monthIncome)} className="mx-money--fit" /></strong>
                 </div>
               </div>
 
               <div className="premium-stat">
                 <div>
-                  <span className="premium-stat-label">Total expenses</span>
-                  <strong><MoneyText text={money(expenses)} className="mx-money--fit" /></strong>
+                  <span className="premium-stat-label">{monthName} expenses</span>
+                  <strong><MoneyText text={money(monthExpenses)} className="mx-money--fit" /></strong>
                 </div>
               </div>
             </div>
