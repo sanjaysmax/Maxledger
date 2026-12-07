@@ -75,10 +75,39 @@
   overflow-wrap: anywhere;
 }
 
+.si-title { flex: 1; min-width: 0; }
+
 .si-amount {
-  font-size: var(--text-title);
+  flex: none;
+  align-self: center;
+  max-width: 40%;
+  padding: 4px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: var(--text-label);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.si-amount-neg { color: var(--red); }
+
+.si-details summary { list-style: none; gap: var(--space-2); }
+.si-details summary::-webkit-details-marker { display: none; }
+.si-details summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.15s ease;
+}
+.si-details[open] summary::after { transform: rotate(-135deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .si-details summary::after { transition: none; }
 }
 
 .si-details summary {
