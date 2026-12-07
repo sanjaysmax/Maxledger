@@ -36,3 +36,30 @@ export const eventStatus = (event: CashDistribution): PaymentFilter => {
   if (eventPaid(event) > 0) return "partial";
   return "unpaid";
 };
+
+/**
+ * Sort order for events by when their money is expected.
+ * 1. Events with money still pending and an expected date, earliest date first
+ *    (overdue and nearest dates are at the top).
+ * 2. Events with money pending but no expected date, newest event first.
+ * 3. Fully paid events last, newest event first.
+ */
+export const compareByExpectedDate = (
+  a: CashDistribution,
+  b: CashDistribution
+): number => {
+  const rank = (event: CashDistribution): number =>
+    eventPending(event) <= 0.009 ? 2 : event.expectedPaymentDate ? 0 : 1;
+
+  const difference = rank(a) - rank(b);
+  if (difference !== 0) return difference;
+
+  if (rank(a) === 0) {
+    const byExpected = (a.expectedPaymentDate || "").localeCompare(
+      b.expectedPaymentDate || ""
+    );
+    if (byExpected !== 0) return byExpected;
+  }
+
+  return (b.eventAttendedDate || "").localeCompare(a.eventAttendedDate || "");
+};
