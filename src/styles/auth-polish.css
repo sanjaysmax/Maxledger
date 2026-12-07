@@ -1,0 +1,230 @@
+/*
+  Sign-in screen polish (loaded last, scoped under .app-shell.auth-screen).
+  Flat surfaces from the design tokens, one green accent (the brand mark),
+  sign-in action pinned in the thumb zone. Replaces the old navy card.
+*/
+.app-shell.auth-screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding:
+    calc(32px + env(safe-area-inset-top, 0px))
+    20px
+    calc(20px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg);
+}
+
+.app-shell.auth-screen .auth-main {
+  flex: 1 0 auto;
+  display: grid;
+  align-content: center;
+  gap: 28px;
+  padding-bottom: 24px;
+}
+
+.app-shell.auth-screen .auth-hero {
+  text-align: left;
+}
+
+.app-shell.auth-screen .auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.app-shell.auth-screen .brand-icon {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  border-radius: 12px;
+  color: var(--on-green);
+  background: var(--green);
+  box-shadow: none;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.app-shell.auth-screen .auth-wordmark {
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.app-shell.auth-screen .auth-hero h1 {
+  margin: 0 0 12px;
+  color: var(--text);
+  font-size: clamp(1.75rem, 1.4rem + 1.8vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.app-shell.auth-screen .auth-hero p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+
+/* Sample ledger: quiet surface, the only colour is the amounts */
+.app-shell.auth-screen .auth-preview {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.app-shell.auth-screen .auth-preview-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.app-shell.auth-screen .auth-preview-total span {
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+
+.app-shell.auth-screen .auth-preview-total strong {
+  color: var(--text);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell.auth-screen .auth-preview ul {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-shell.auth-screen .auth-preview li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  font-size: var(--text-body);
+}
+
+.app-shell.auth-screen .auth-preview li span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-shell.auth-screen .auth-preview li b {
+  flex: none;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell.auth-screen .auth-preview .in { color: var(--green); }
+.app-shell.auth-screen .auth-preview .out { color: var(--red); }
+.app-shell.auth-screen .auth-preview .due { color: var(--amber); }
+
+/* Sign-in block: no card, pinned at the bottom */
+.app-shell.auth-screen .auth-card {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+
+.app-shell.auth-screen .auth-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: #14201a;
+  background: var(--text);
+  box-shadow: none;
+  font-size: var(--text-money);
+  font-weight: 600;
+  touch-action: manipulation;
+  transition:
+    transform var(--duration-instant) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
+}
+
+.app-shell.auth-screen .auth-google:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.app-shell.auth-screen .auth-google:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.app-shell.auth-screen .auth-google:disabled {
+  opacity: 0.7;
+}
+
+.app-shell.auth-screen .auth-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--red-line);
+  border-radius: var(--radius-sm);
+  background: var(--red-soft);
+  color: var(--red) !important;
+  font-size: var(--text-label);
+  line-height: 1.5;
+}
+
+.app-shell.auth-screen .auth-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: var(--text-label);
+  line-height: 1.5;
+}
+
+/* Short phones: keep the action on the first screen */
+@media (max-height: 680px) {
+  .app-shell.auth-screen .auth-preview li:last-child {
+    display: none;
+  }
+}
+
+/* Entrance */
+.app-shell.auth-screen .auth-hero,
+.app-shell.auth-screen .auth-preview,
+.app-shell.auth-screen .auth-card {
+  animation: mx-rise var(--duration-slow) var(--ease-out) both;
+}
+
+.app-shell.auth-screen .auth-preview { animation-delay: 80ms; }
+.app-shell.auth-screen .auth-card { animation-delay: 160ms; }
+
+:root[data-motion="reduced"] .app-shell.auth-screen .auth-hero,
+:root[data-motion="reduced"] .app-shell.auth-screen .auth-preview,
+:root[data-motion="reduced"] .app-shell.auth-screen .auth-card,
+:root[data-motion="reduced"] .app-shell.auth-screen .auth-google {
+  animation: none;
+  transition: none;
+}
+
+:root[data-motion="reduced"] .app-shell.auth-screen .auth-google:active:not(:disabled) {
+  transform: none;
+}
