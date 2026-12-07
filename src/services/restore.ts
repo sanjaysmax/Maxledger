@@ -475,6 +475,9 @@ function makeDistributionChecker(issues: Collector) {
         typeof item.eventAttendedDate === "string"
           ? item.eventAttendedDate
           : "",
+      expectedPaymentDate: isIsoDate(item.expectedPaymentDate)
+        ? item.expectedPaymentDate
+        : undefined,
       location: optString(item.location),
       category: optString(item.category),
       inTime: optString(item.inTime),
