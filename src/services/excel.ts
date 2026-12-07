@@ -122,6 +122,7 @@ export function transactionsSheet(
       "Title",
       "Type",
       "Category",
+      "Sub Category",
       "Amount",
       "Event Attended Date",
       "Payment Date",
@@ -132,13 +133,14 @@ export function transactionsSheet(
       item.title,
       item.type === "income" ? "Income" : "Expense",
       item.category,
+      item.subCategory || "",
       item.amount,
       item.eventAttendedDate || "",
       item.paymentDate || "",
       item.notes || ""
     ]),
-    moneyColumns: [4],
-    dateColumns: [0, 5, 6]
+    moneyColumns: [5],
+    dateColumns: [0, 6, 7]
   };
 }
 
