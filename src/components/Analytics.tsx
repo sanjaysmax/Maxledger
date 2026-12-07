@@ -145,6 +145,9 @@ const monthKey = (date: Date) =>
 
 const currentDate = new Date();
 
+/** Key for entries that have no sub category. Cannot clash with a typed name. */
+const NO_SUB = "\u0000none";
+
 export default function Analytics({
   transactions,
   pendingPayments,
@@ -232,6 +235,32 @@ export default function Analytics({
     return Object.entries(totals)
       .map(([name, value]) => ({ name, value }))
       .sort((a, b) => b.value - a.value);
+  }, [filteredTransactions]);
+
+  // Expense totals per sub category, for the rows under each main category.
+  // Entries with no sub category are grouped as "No sub category", and that
+  // row is only shown when the category also has at least one real sub.
+  const subData = useMemo(() => {
+    const totals: Record<string, Record<string, number>> = {};
+
+    filteredTransactions
+      .filter(item => item.type === "expense")
+      .forEach(item => {
+        const key = item.subCategory || NO_SUB;
+        const bucket = (totals[item.category] ||= {});
+        bucket[key] = addMoney(bucket[key] || 0, item.amount);
+      });
+
+    const result: Record<string, { name: string; value: number }[]> = {};
+
+    Object.entries(totals).forEach(([category, bucket]) => {
+      if (!Object.keys(bucket).some(name => name !== NO_SUB)) return;
+      result[category] = Object.entries(bucket)
+        .map(([name, value]) => ({ name, value }))
+        .sort((a, b) => b.value - a.value);
+    });
+
+    return result;
   }, [filteredTransactions]);
 
   // Pie slices: the biggest categories by name, the rest added up as "Other".
@@ -1071,6 +1100,18 @@ export default function Analytics({
                         <div className="an-cat-bar">
                           <span className="mx-grow-x an-fill-rank" style={{ width: `${share}%` }} />
                         </div>
+
+                        {subData[item.name] && (
+                          <ul className="an-sub-list" aria-label={`${item.name} sub categories`}>
+                            {subData[item.name].map(sub => (
+                              <li key={sub.name}>
+                                <span>{sub.name === NO_SUB ? "No sub category" : sub.name}</span>
+                                <span>{item.value > 0 ? ((sub.value / item.value) * 100).toFixed(0) : 0}%</span>
+                                <strong>{currency(sub.value)}</strong>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       </div>
                     );
                   })}
