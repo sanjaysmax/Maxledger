@@ -5,6 +5,8 @@ export interface Transaction {
   title: string;
   amount: number;
   category: string;
+  /** Optional sub category of `category`. Missing means none. */
+  subCategory?: string;
   type: TransactionType;
   date: string;
   /** Date the event/work was attended (income entries). */
@@ -119,6 +121,8 @@ export interface Category {
   icon: string;
   /** Emoji shown beside the name. Missing means the built-in one, if any. */
   emoji?: string;
+  /** Sub category names under this category. Missing means none. */
+  subCategories?: string[];
   updatedAt?: number;
 }
 
