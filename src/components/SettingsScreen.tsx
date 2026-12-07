@@ -4,7 +4,6 @@ import AccountSettings from "./AccountSettings";
 import ReportProblem from "./ReportProblem";
 import BackupManager from "./BackupManager";
 import SecuritySettings from "./SecuritySettings";
-import StorageUsage from "./StorageUsage";
 import PaymentReminderSettings from "./PaymentReminderSettings";
 import RecurringReminderSettings from "./RecurringReminderSettings";
 import PlannerReminderSettings from "./PlannerReminderSettings";
@@ -106,7 +105,6 @@ export default function SettingsScreen({
         ))}
       </div>
 
-      {section === "backup" && <StorageUsage data={data} />}
       {section === "backup" && (
         <BackupManager
           currentData={data}
