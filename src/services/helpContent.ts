@@ -52,14 +52,14 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     title: "Your balance and monthly summary",
     summary: "Read the balance card at the top of Home.",
     whatItDoes:
-      "The card at the top of Home shows your total balance and how this month is going.",
+      "The card at the top of Home shows how this month is going, with your overall balance underneath.",
     whyYouNeedIt:
       "It tells you at a glance whether you are ahead or behind, without opening any report.",
-    whereToFind: "Home tab, the TOTAL BALANCE card under the Dashboard heading.",
+    whereToFind: "Home tab, the balance card under the Dashboard heading (named after the current month).",
     steps: [
-      "Look at the large amount under TOTAL BALANCE. It is all your income minus all your expenses.",
-      "Check the chip below it. It shows this month's net result: a plus amount if you earned more than you spent this month, a minus amount if you spent more, followed by the month name.",
-      "In the expanded card, Total income and Total expenses show the two sides of the balance.",
+      "Look at the large amount. It is this month's income minus this month's expenses.",
+      "Check the chip below it. It shows your overall balance: all your income minus all your expenses, across every month.",
+      "The two boxes show this month's income and this month's expenses.",
       "In the expanded card, In and Out show this month's income and spending, with a bar for how much of this month's income is already spent.",
       "Tap the eye icon at the top of the screen to hide or show your balance."
     ],
