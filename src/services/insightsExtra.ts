@@ -89,7 +89,7 @@ function frequentExpense(rows: Transaction[], today: string): Recommendation | n
   return {
     id: "frequent-expense",
     tone: "info",
-    title: `"${top.key}" is your most frequent expense`,
+    title: `"${top.key.charAt(0).toUpperCase()}${top.key.slice(1)}" is your most frequent expense`,
     explanation: `You recorded it ${top.count} times, ${inr(top.total)} in total.`,
     amount: top.total,
     comparison: `Last ${FREQUENT_DAYS} days up to ${today}`,
@@ -142,7 +142,7 @@ function incomeMix(rows: Transaction[], today: string): Recommendation | null {
   return {
     id: "income-mix",
     tone: "info",
-    title: `${top.key} brings in most of your income`,
+    title: `Most of your income comes from ${top.key}`,
     explanation: `${inr(top.total)} of ${inr(total)} (${((top.total / total) * 100).toFixed(0)}%) came from ${top.key}. ${groups.length} income categories were used.`,
     amount: top.total,
     comparison: `Last ${INCOME_MIX_MONTHS} full months, ending ${monthLabel(last)}`,
