@@ -348,14 +348,15 @@ export function drawLedgerReport(
 /* ---------- Cash distribution ---------- */
 
 const OVERVIEW_COLUMNS = [
-  { header: "Event", weight: 20 },
-  { header: "Date", weight: 12 },
-  { header: "In", weight: 8 },
-  { header: "Out", weight: 8 },
-  { header: "Allocated", weight: 13, align: "right" as const },
-  { header: "Paid", weight: 13, align: "right" as const },
-  { header: "Pending", weight: 13, align: "right" as const },
-  { header: "Status", weight: 13 },
+  { header: "Event", weight: 18 },
+  { header: "Date", weight: 11 },
+  { header: "Expected", weight: 11 },
+  { header: "In", weight: 7 },
+  { header: "Out", weight: 7 },
+  { header: "Allocated", weight: 12, align: "right" as const },
+  { header: "Paid", weight: 11, align: "right" as const },
+  { header: "Pending", weight: 12, align: "right" as const },
+  { header: "Status", weight: 11 },
 ];
 
 const MEMBER_COLUMNS = [
@@ -466,6 +467,7 @@ export function drawCashDistributionReport(
         return [
           { text: event.eventName, bold: true },
           formatDate(event.eventAttendedDate),
+          event.expectedPaymentDate ? formatDate(event.expectedPaymentDate) : "-",
           formatTime12(event.inTime) || "-",
           formatTime12(event.outTime) || "-",
           moneyFixed(eventAllocated(event)),
@@ -483,7 +485,14 @@ export function drawCashDistributionReport(
   for (const event of source) {
     w.eventBand({
       title: event.eventName,
-      meta: [formatDate(event.eventAttendedDate), event.category, event.location]
+      meta: [
+        formatDate(event.eventAttendedDate),
+        event.expectedPaymentDate
+          ? `Expected ${formatDate(event.expectedPaymentDate)}`
+          : "",
+        event.category,
+        event.location,
+      ]
         .filter(Boolean)
         .join(" - "),
       times: eventTimesLabel(event),
