@@ -1,14 +1,30 @@
 /**
+ * Spending slice colours: a red-to-rose ramp, so spending reads as red on every
+ * chart. Slices are also told apart by the labelled list beside them and by
+ * the tooltip, never by colour alone. The last colour is for "Other".
+ */
+const SPENDING_PALETTE = ["#ff8982", "#e5575f", "#ffb199", "#c23b57", "#ff6f91", "#f2a0a8"];
+const SPENDING_OTHER = "#8a9a90";
+
+/** Number of named slices before the rest are grouped as "Other". */
+export const SPENDING_SLICES = SPENDING_PALETTE.length;
+
+/** Colour for the category at this rank (0 is the biggest). Ranks past the palette get the "Other" colour. */
+export function spendingColor(index: number): string {
+  return index < SPENDING_PALETTE.length ? SPENDING_PALETTE[index] : SPENDING_OTHER;
+}
+
+/**
  * Chart colours, read from the design tokens in tokens.css.
  *
  * Recharts draws SVG, and its colour props need real values, so they are read
  * once from the page's CSS variables instead of being copied here as hex. If
  * a token is renamed in tokens.css, the charts follow it.
  *
- * One accent per chart: green is money in, and money out is the neutral
- * --muted. Green against red fails the colour-blind check (deutan delta E 4.3,
- * the minimum is 6), so red is kept for real alerts only. Green against
- * --muted measures 12.0 (deutan) and 18.1 (normal vision), both passing.
+ * Green is money in and red is money out (the owner's choice). Green against
+ * red is hard to tell apart for some colour-blind viewers, so the two series
+ * are never separated by colour alone: the legend names them, income is always
+ * the left bar, and the tooltip and the table view use labels.
  */
 export interface ChartTheme {
   income: string;
@@ -32,7 +48,7 @@ export function readChartTheme(): ChartTheme {
 
   return {
     income: read("--green"),
-    expense: read("--muted"),
+    expense: read("--red"),
     grid: read("--border-subtle"),
     axis: read("--muted"),
     text: read("--text"),
