@@ -60,12 +60,13 @@ export function buildCashDistributionReportHtml(
           <div class="panel-heading"><div><h2>Events overview</h2>
           <p>${source.length} events</p></div></div>
           ${table({
-            headers: ["Event", "Date", "In", "Out", "Allocated", "Paid", "Pending", "Status"],
+            headers: ["Event", "Date", "Expected", "In", "Out", "Allocated", "Paid", "Pending", "Status"],
             rows: source
               .map((event) =>
                 row([
                   escapeHtml(event.eventName),
                   escapeHtml(formatDate(event.eventAttendedDate)),
+                  escapeHtml(event.expectedPaymentDate ? formatDate(event.expectedPaymentDate) : "-"),
                   escapeHtml(formatTime12(event.inTime) || "-"),
                   escapeHtml(formatTime12(event.outTime) || "-"),
                   money(eventAllocated(event)),
@@ -101,7 +102,13 @@ export function buildCashDistributionReportHtml(
         })
         .join("");
 
-      const where = [event.category, event.location]
+      const where = [
+        event.expectedPaymentDate
+          ? `Expected ${formatDate(event.expectedPaymentDate)}`
+          : "",
+        event.category,
+        event.location,
+      ]
         .filter(Boolean)
         .map((part) => ` · ${escapeHtml(part)}`)
         .join("");
