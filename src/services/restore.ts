@@ -90,6 +90,22 @@ function optString(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
+/** Keeps only non-empty text names, once each. Missing or bad input gives none. */
+function readSubCategories(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+
+  const names = [
+    ...new Set(
+      value
+        .filter((name): name is string => typeof name === "string")
+        .map(name => name.trim())
+        .filter(Boolean)
+    )
+  ];
+
+  return names.length ? names : undefined;
+}
+
 /** Used to fill in a missing timestamp on an old backup. */
 function timestampOr(value: unknown, fallback: number): number {
   return finiteNumber(value) && value >= 0 ? value : fallback;
@@ -198,6 +214,7 @@ function checkTransaction(item: Obj, now: number): Transaction | string {
     title: item.title,
     amount: item.amount,
     category: item.category,
+    subCategory: optString(item.subCategory)?.trim() || undefined,
     type: item.type,
     date: item.date,
     eventAttendedDate: isIsoDate(item.eventAttendedDate)
@@ -302,6 +319,7 @@ function checkCategory(item: Obj): Category | string {
     color: typeof item.color === "string" ? item.color : "#94a3b8",
     icon: typeof item.icon === "string" ? item.icon : "circle-help",
     emoji: readEmoji(item.emoji),
+    subCategories: readSubCategories(item.subCategories),
     updatedAt: finiteNumber(item.updatedAt) ? item.updatedAt : undefined
   };
 }
