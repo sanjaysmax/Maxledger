@@ -82,10 +82,10 @@
   color: var(--text-on-hero-muted);
 }
 
-/* Money out is neutral on this screen too, to match the chart. */
+/* Money out is red on this screen too, to match the chart. */
 .analytics-page .an-flow-out svg,
 .analytics-page .an-flow-out strong {
-  color: var(--text-on-hero);
+  color: var(--red);
 }
 
 /* ---------- Main chart: the biggest thing on the screen ---------- */
@@ -122,9 +122,9 @@
   background: var(--green);
 }
 
-/* Money out is neutral. Red is kept for alerts, and green against red fails the colour-blind check. */
+/* Money out is red, to match the chart bars. */
 .analytics-page .an-legend-expense {
-  background: var(--muted);
+  background: var(--red);
 }
 
 .analytics-page .an-chart-main {
@@ -285,13 +285,29 @@
   background: var(--surface-3);
 }
 
-/* Spending is not an alert, so its bars are neutral. The top one is brighter. */
+/* Spending bars are red. The top one is full strength, the rest a little softer. */
 .analytics-page .an-fill-rank {
-  background: var(--muted);
+  background: var(--red);
+  opacity: 0.7;
 }
 
 .analytics-page .an-cat-row-top .an-fill-rank {
-  background: var(--text-2);
+  opacity: 1;
+}
+
+/* Spending donut chart and the colour dot that links each row to its slice. */
+.analytics-page .an-pie {
+  min-height: 220px;
+  margin: var(--space-2) 0 var(--space-4);
+}
+
+.analytics-page .an-cat-dot {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-right: var(--space-2);
+  border-radius: var(--radius-pill);
 }
 
 /* Income sources are money in, so green. */
