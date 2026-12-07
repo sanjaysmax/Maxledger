@@ -291,7 +291,9 @@ function savingsRate(rows: Transaction[], today: string): Recommendation | null 
     id: "savings-rate",
     tone: low ? "watch" : "good",
     title: low ? `You kept little of your income in ${monthLabel(lastDone)}` : `You kept ${rate.toFixed(0)}% of your income in ${monthLabel(lastDone)}`,
-    explanation: `Income was ${inr(point.income)} and expenses ${inr(point.expenses)}, which leaves ${saved < 0 ? "-" : ""}${inr(Math.abs(saved))} (${rate.toFixed(0)}% of income).`,
+    explanation: saved < 0
+      ? `Income was ${inr(point.income)} and expenses ${inr(point.expenses)}, so you spent ${inr(Math.abs(saved))} more than you earned.`
+      : `Income was ${inr(point.income)} and expenses ${inr(point.expenses)}, so you kept ${inr(saved)} (${rate.toFixed(0)}% of income).`,
     amount: saved,
     comparison: `${monthLabel(lastDone)}, the last full month`,
     method: `(Income minus expenses) divided by income for the month. Shown below ${SAVINGS_LOW_RATE}% or from ${SAVINGS_GOOD_RATE}%. A reading of your own records, not advice.`,
