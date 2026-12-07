@@ -440,6 +440,7 @@ export function cashDistributionSheets(
       "Event",
       "Category",
       "Event Date",
+      "Expected Payment Date",
       "Location",
       "In Time",
       "Out Time",
@@ -454,6 +455,7 @@ export function cashDistributionSheets(
       event.eventName,
       event.category || "",
       event.eventAttendedDate || "",
+      event.expectedPaymentDate || "",
       event.location || "",
       formatTime12(event.inTime),
       formatTime12(event.outTime),
@@ -464,8 +466,8 @@ export function cashDistributionSheets(
       statusFor(eventAllocated(event), eventPaid(event)),
       event.notes || ""
     ]),
-    moneyColumns: [7, 8, 9],
-    dateColumns: [2]
+    moneyColumns: [8, 9, 10],
+    dateColumns: [2, 3]
   };
 
   const memberSheet: SheetDefinition = {
