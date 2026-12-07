@@ -1,0 +1,11 @@
+/* Sub categories: chip editor in Categories, rows under a main category in Analytics. */
+.cm-sub-add { display: flex; gap: var(--space-2); align-items: center; }
+.cm-sub-add input { flex: 1; min-width: 0; }
+.cm-sub-add button { min-width: 44px; min-height: 44px; }
+.cm-sub-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: var(--space-2) 0 0; padding: 0; }
+.cm-sub-chips li { display: inline-flex; align-items: center; gap: 4px; padding: 4px 4px 4px 12px; border: 1px solid var(--border-subtle); border-radius: 999px; font-size: var(--text-label); }
+.cm-sub-chips button { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; background: none; border: 0; color: inherit; border-radius: 50%; }
+.cm-sub-line { display: block; color: var(--muted); font-size: var(--text-caption); overflow-wrap: anywhere; }
+.an-sub-list { list-style: none; margin: var(--space-2) 0 0; padding: 0 0 0 var(--space-4); display: grid; gap: 6px; }
+.an-sub-list li { display: grid; grid-template-columns: 1fr auto auto; gap: var(--space-3); font-size: var(--text-caption); color: var(--text-2); }
+.an-sub-list strong { font-weight: var(--weight-medium); }
