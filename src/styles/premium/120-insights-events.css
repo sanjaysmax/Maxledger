@@ -54,47 +54,91 @@
   color: var(--text-2);
 }
 
-/* One ruled list. Space and hairlines separate the items; no box per item. */
+/* Sections by tone; inside each, one separate card per insight. */
+.si-page .si-groups {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.si-page .si-group {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.si-page .si-group-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.si-page .si-group-icon { display: grid; place-items: center; }
+.si-page .si-group.si-watch .si-group-icon { color: var(--amber); }
+.si-page .si-group.si-info .si-group-icon { color: var(--blue); }
+.si-page .si-group.si-good .si-group-icon { color: var(--green); }
+
+.si-page .si-group-count {
+  min-width: 22px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
 .si-page .si-list {
-  gap: 0;
+  gap: var(--space-3);
 }
 
 .si-page .si-list .si-card {
   gap: var(--space-2);
-  padding: var(--space-4) 0;
-  border: 0;
-  border-top: 1px solid var(--border-subtle);
-  border-radius: 0;
-  background: none;
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-left-width: 3px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
 }
 
-.si-page .si-list .si-card:first-child {
-  border-top: 0;
-}
+.si-page .si-list .si-card.si-watch { border-left-color: var(--amber); }
+.si-page .si-list .si-card.si-info { border-left-color: var(--blue); }
+.si-page .si-list .si-card.si-good { border-left-color: var(--green); }
 
-/* The icon keeps its shape and tone colour; the disc behind it is gone. */
-.si-page .si-list .si-card .si-icon {
-  width: auto;
-  height: auto;
-  margin-top: 2px;
-  background: none;
-}
-
-.si-page .si-head h3 {
+/* Title gets the full card width; the figure sits on its own line below it. */
+.si-page .si-card-title {
+  margin: 0;
+  font-size: var(--text-section);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-tight);
-}
-
-.si-page .si-tag {
-  color: var(--text-2);
-  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+  overflow-wrap: normal;
+  text-wrap: balance;
 }
 
 .si-page .si-amount {
+  justify-self: start;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
   font-size: var(--text-title);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-tight);
   white-space: nowrap;
+}
+
+.si-page .si-card > p {
+  color: var(--text-2);
+}
+
+.si-page .si-details {
+  margin-top: var(--space-1);
+  border-top: 1px solid var(--border-subtle);
 }
 
 .si-page .si-details summary {
