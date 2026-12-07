@@ -39,6 +39,7 @@ import {
   eventAllocated,
   eventPaid,
   eventPending,
+  compareByExpectedDate,
   eventStatus,
   memberPaid,
   memberPending,
@@ -120,6 +121,7 @@ export default function CashDistribution({
 
   const [eventName, setEventName] = useState("");
   const [eventDate, setEventDate] = useState(today());
+  const [expectedDate, setExpectedDate] = useState("");
   const [location, setLocation] = useState("");
   const [category, setCategory] = useState("");
   const [customCategory, setCustomCategory] = useState("");
@@ -169,7 +171,7 @@ export default function CashDistribution({
     useState<string | null>(null);
   const [categoryEditName, setCategoryEditName] = useState("");
   const [categoryEditEmoji, setCategoryEditEmoji] = useState("");
-  const [eventSort, setEventSort] = useState("pendingFirst");
+  const [eventSort, setEventSort] = useState("expectedDate");
 
   const [paymentEventId, setPaymentEventId] = useState<string | null>(null);
   const [paymentMemberId, setPaymentMemberId] = useState<string | null>(null);
@@ -558,6 +560,9 @@ export default function CashDistribution({
     const items = [...filteredEvents];
 
     switch (eventSort) {
+      case "expectedDate":
+        return items.sort(compareByExpectedDate);
+
       case "pendingFirst":
         return items.sort((a, b) => {
           const aOpen = eventPending(a) > 0.009 ? 1 : 0;
@@ -630,6 +635,7 @@ export default function CashDistribution({
     setEditingId(null);
     setEventName("");
     setEventDate(today());
+    setExpectedDate("");
     setLocation("");
     setCategory("");
     setCustomCategory("");
@@ -824,6 +830,7 @@ export default function CashDistribution({
     setEditingId(event.id);
     setEventName(event.eventName);
     setEventDate(event.eventAttendedDate || today());
+    setExpectedDate(event.expectedPaymentDate || "");
     setLocation(event.location || "");
     setCategory(event.category || "");
     setCustomCategory("");
@@ -944,6 +951,7 @@ export default function CashDistribution({
       id: editingId || makeId(),
       eventName: eventName.trim(),
       eventAttendedDate: eventDate,
+      expectedPaymentDate: expectedDate || undefined,
       location: location.trim() || undefined,
       category: resolveCategory(category, customCategory, categoryChoices),
       inTime: inTime || undefined,
@@ -1190,6 +1198,7 @@ export default function CashDistribution({
     const headers = [
       "Event",
       "Event Date",
+      "Expected Payment Date",
       "Location",
       "In Time",
       "Out Time",
@@ -1213,6 +1222,7 @@ export default function CashDistribution({
           rows.push([
             event.eventName,
             event.eventAttendedDate || "",
+            event.expectedPaymentDate || "",
             event.location || "",
             formatTime12(event.inTime),
             formatTime12(event.outTime),
@@ -1230,6 +1240,7 @@ export default function CashDistribution({
             rows.push([
               event.eventName,
               event.eventAttendedDate || "",
+              event.expectedPaymentDate || "",
               event.location || "",
               formatTime12(event.inTime),
               formatTime12(event.outTime),
@@ -1872,6 +1883,15 @@ export default function CashDistribution({
               </div>
 
               <div className="cash-field">
+                <label htmlFor="cash-expected-date">Expected payment date (optional)</label>
+                <input id="cash-expected-date"
+                  type="date"
+                  value={expectedDate}
+                  onChange={(e) => setExpectedDate(e.target.value)}
+                />
+              </div>
+
+              <div className="cash-field">
                 <label htmlFor="cash-location">Location</label>
                 <input id="cash-location"
                   value={location}
@@ -2113,6 +2133,7 @@ export default function CashDistribution({
             value={eventSort}
             onChange={(e) => setEventSort(e.target.value)}
             >
+            <option value="expectedDate">Expected payment date (nearest first)</option>
             <option value="pendingFirst">Pending first</option>
             <option value="newest">Newest events</option>
             <option value="oldest">Oldest events</option>
@@ -2230,6 +2251,9 @@ export default function CashDistribution({
 
                       <div className="cash-event-meta">
                         <span>{formatDate(event.eventAttendedDate)}</span>
+                        {event.expectedPaymentDate && pending > 0.009 && (
+                          <span>💰 Expected {formatDate(event.expectedPaymentDate)}</span>
+                        )}
                         {event.category && (
                           <span>
                             {emojiFor(event.category, eventCategories) || "🏷"} {event.category}
