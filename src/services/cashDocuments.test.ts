@@ -86,3 +86,20 @@ describe("all-events report HTML", () => {
     expect(buildCashDistributionReportHtml([timed, second], "x")).toContain("Events overview");
   });
 });
+
+describe("expected payment date in the all-events report", () => {
+  const dated = { ...event, expectedPaymentDate: "2026-12-20" };
+  const second = { ...dated, id: "yyy888", eventName: "Birthday" };
+
+  it("shows the expected date on the event and in the overview", () => {
+    const html = buildCashDistributionReportHtml([dated, second], "x");
+
+    expect(html).toContain("Expected 20 Dec 2026");
+    // Once in each event heading (2) and once per event in the overview (2).
+    expect(html.split("20 Dec 2026").length - 1).toBe(4);
+  });
+
+  it("leaves it out when the event has none", () => {
+    expect(buildCashDistributionReportHtml([event], "x")).not.toContain("Expected 20 Dec 2026");
+  });
+});
