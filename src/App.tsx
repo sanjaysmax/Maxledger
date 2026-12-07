@@ -237,6 +237,7 @@ export default function App() {
   const [storageError, setStorageError] = useState("");
   const [formType, setFormType] = useState<TransactionType>("income");
   const [selectedCategory, setSelectedCategory] = useState("");
+  const [selectedSub, setSelectedSub] = useState("");
 
   const backupInputRef = useRef<HTMLInputElement>(null);
 
@@ -393,6 +394,19 @@ export default function App() {
 
   const { income, expenses, savings: balance } = calculateTotals(data.transactions);
 
+  // Sub categories of the chosen category. A sub category an old entry still
+  // has, but that was removed from the category, stays selectable so saving
+  // the entry never silently drops it.
+  const formSubOptions = (() => {
+    const names = [
+      ...(data.categories.find(
+        c => c.name === selectedCategory && c.type === formType
+      )?.subCategories ?? [])
+    ];
+    if (selectedSub && !names.includes(selectedSub)) names.push(selectedSub);
+    return names;
+  })();
+
   const availableCategories = data.categories.filter(
     category => category.type === formType
   );
@@ -408,7 +422,8 @@ export default function App() {
 
       const matchesSearch =
         item.title.toLowerCase().includes(query) ||
-        item.category.toLowerCase().includes(query);
+        item.category.toLowerCase().includes(query) ||
+        (item.subCategory ?? "").toLowerCase().includes(query);
 
       const matchesCategory =
         categoryFilter === "all" || item.category === categoryFilter;
@@ -559,6 +574,7 @@ export default function App() {
     setEditingId(null);
     setFormType(type);
     setSelectedCategory(firstCategory?.name || "");
+    setSelectedSub("");
     setShowForm(true);
   }
 
@@ -573,6 +589,7 @@ export default function App() {
     setEditingId(item.id);
     setFormType(item.type);
     setSelectedCategory(item.category);
+    setSelectedSub(item.subCategory || "");
     setShowForm(true);
   }
 
@@ -642,6 +659,7 @@ export default function App() {
     );
 
     setSelectedCategory(firstCategory?.name || "");
+    setSelectedSub("");
   }
 
   /** Shows the errors, and moves focus to the first field that has one. */
@@ -702,6 +720,7 @@ export default function App() {
     }
 
     const category = String(form.get("category") || "").trim();
+    const subCategory = String(form.get("subCategory") || "").trim() || undefined;
     const type = form.get("type") === "expense" ? "expense" : "income";
     const rawAmount = Number(form.get("amount"));
     const amount = Math.round(rawAmount * 100) / 100;
@@ -740,6 +759,7 @@ export default function App() {
                 ...item,
                 title,
                 category,
+                subCategory,
                 amount,
                 type,
                 date,
@@ -757,6 +777,7 @@ export default function App() {
         id: crypto.randomUUID(),
         title,
         category,
+        subCategory,
         amount,
         type,
         date,
@@ -1556,7 +1577,10 @@ export default function App() {
                         name="category"
                         value={selectedCategory}
                         disabled={linkedLock}
-                        onChange={event => setSelectedCategory(event.target.value)}
+                        onChange={event => {
+                          setSelectedCategory(event.target.value);
+                          setSelectedSub("");
+                        }}
                         required
                         aria-invalid={fieldErrors.category ? true : undefined}
                         aria-describedby={fieldErrors.category ? "tx-category-error" : undefined}
@@ -1582,6 +1606,23 @@ export default function App() {
                       </select>
                       {renderFieldError("tx-category-error", fieldErrors.category)}
                     </div>
+
+                    {formSubOptions.length > 0 && (
+                      <div className="mx-field">
+                        <label htmlFor="tx-subcategory">Sub category</label>
+                        <select id="tx-subcategory"
+                          name="subCategory"
+                          value={selectedSub}
+                          disabled={linkedLock}
+                          onChange={event => setSelectedSub(event.target.value)}
+                        >
+                          <option value="">None</option>
+                          {formSubOptions.map(name => (
+                            <option key={name} value={name}>{name}</option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
 
                     <div className="mx-field">
                       <label htmlFor="tx-date">Date</label>
@@ -1862,6 +1903,7 @@ export default function App() {
                             <span className="tx-meta">
                               <span className="tx-cat">
                                 {labelWithEmoji(item.category, data.categories, item.type)}
+                                {item.subCategory ? ` › ${item.subCategory}` : ""}
                               </span>
                               {item.type === "income" && item.eventAttendedDate && (
                                 <span>Event {item.eventAttendedDate}</span>
