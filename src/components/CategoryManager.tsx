@@ -8,6 +8,8 @@ import EmojiPicker from "./EmojiPicker";
 import EmptyState from "./EmptyState";
 import { isReducedMotion } from "../services/motionPref";
 
+const MAX_SUBS = 30;
+
 interface Props {
   categories: Category[];
   transactions: Transaction[];
@@ -34,10 +36,14 @@ export default function CategoryManager({
   const colors = ["#91A86B", "#6D9CC8", "#A18BC4", "#C69A62", "#C77F78", "#6EAAA0", "#B4A56B", "#8995A5"];
   const [color, setColor] = useState(colors[0]);
   const [emoji, setEmoji] = useState("");
+  const [subs, setSubs] = useState<string[]>([]);
+  const [subInput, setSubInput] = useState("");
 
   function resetForm() {
     setName("");
     setEmoji("");
+    setSubs([]);
+    setSubInput("");
     setEditingId(null);
     setType(view);
     setShowForm(false);
@@ -48,9 +54,53 @@ export default function CategoryManager({
     setEditingId(null);
     setName("");
     setEmoji("");
+    setSubs([]);
+    setSubInput("");
     setType(view);
     setColor(colors[categories.length % colors.length]);
     setShowForm(true);
+  }
+
+  // Adds the typed sub category. Returns the new list so Save can include a
+  // name that was typed but not yet added.
+  function addSub(): string[] {
+    const clean = subInput.trim().replace(/\s+/g, " ");
+
+    if (!clean) return subs;
+
+    if (subs.some(s => s.toLowerCase() === clean.toLowerCase())) {
+      showToast("This sub category already exists.");
+      return subs;
+    }
+
+    if (subs.length >= MAX_SUBS) {
+      showToast(`A category can have up to ${MAX_SUBS} sub categories.`);
+      return subs;
+    }
+
+    const next = [...subs, clean];
+    setSubs(next);
+    setSubInput("");
+    return next;
+  }
+
+  function removeSub(subName: string) {
+    // Only the category being edited can have entries to protect.
+    const old = categories.find(c => c.id === editingId);
+    const inUse = old
+      ? transactions.filter(
+          t => t.category === old.name && t.type === old.type && t.subCategory === subName
+        ).length
+      : 0;
+
+    if (inUse > 0) {
+      showToast(
+        `"${subName}" is used by ${inUse} transaction${inUse === 1 ? "" : "s"}. Change those transactions first.`
+      );
+      return;
+    }
+
+    setSubs(current => current.filter(s => s !== subName));
   }
 
   async function saveCategory(event: FormEvent<HTMLFormElement>) {
@@ -73,6 +123,8 @@ export default function CategoryManager({
       showToast("This category already exists.");
       return;
     }
+
+    const finalSubs = addSub();
 
     if (editingId) {
       const oldCategory = categories.find(c => c.id === editingId);
@@ -109,7 +161,9 @@ export default function CategoryManager({
       const now = Date.now();
 
       const updatedCategories = categories.map(c =>
-        c.id === editingId ? { ...c, name: cleanName, type, color, emoji, updatedAt: now } : c
+        c.id === editingId
+          ? { ...c, name: cleanName, type, color, emoji, subCategories: finalSubs.length ? finalSubs : undefined, updatedAt: now }
+          : c
       );
 
       const updatedTransactions = transactions.map(t =>
@@ -137,6 +191,7 @@ export default function CategoryManager({
         color,
         icon: "circle",
         emoji: emoji || undefined,
+        subCategories: finalSubs.length ? finalSubs : undefined,
         updatedAt: Date.now()
       };
 
@@ -152,6 +207,8 @@ export default function CategoryManager({
     setType(category.type);
     setColor(category.color || colors[0]);
     setEmoji(emojiFor(category.name, categories, category.type));
+    setSubs(category.subCategories ?? []);
+    setSubInput("");
     setShowForm(true);
 
     requestAnimationFrame(() => {
@@ -213,7 +270,9 @@ export default function CategoryManager({
 
   const query = search.trim().toLowerCase();
   const matches = (category: Category) =>
-    !query || category.name.toLowerCase().includes(query);
+    !query ||
+    category.name.toLowerCase().includes(query) ||
+    (category.subCategories ?? []).some(s => s.toLowerCase().includes(query));
 
   const incomeMatches = categories.filter(c => c.type === "income" && matches(c)).length;
   const expenseMatches = categories.filter(c => c.type === "expense" && matches(c)).length;
@@ -312,6 +371,38 @@ export default function CategoryManager({
             </button>
           </div>
 
+          <label htmlFor="category-sub">Sub categories (optional)</label>
+          <div className="cm-sub-add">
+            <input
+              id="category-sub"
+              value={subInput}
+              onChange={e => setSubInput(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addSub();
+                }
+              }}
+              placeholder="e.g. Groceries, Snacks"
+              maxLength={30}
+            />
+            <button type="button" className="mx-btn" onClick={addSub} aria-label="Add sub category">
+              <Plus size={18} strokeWidth={1.5} />
+            </button>
+          </div>
+          {subs.length > 0 && (
+            <ul className="cm-sub-chips" aria-label="Sub categories">
+              {subs.map(s => (
+                <li key={s}>
+                  <span>{s}</span>
+                  <button type="button" onClick={() => removeSub(s)} aria-label={`Remove ${s}`}>
+                    <X size={14} strokeWidth={1.5} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
           <EmojiPicker value={emoji} onChange={setEmoji} label="Emoji (optional)" />
 
           <span className="cm-label" id="category-color-label">Colour</span>
@@ -370,6 +461,9 @@ export default function CategoryManager({
                       ? "Not used yet"
                       : `${used} transaction${used === 1 ? "" : "s"}`}
                   </span>
+                  {category.subCategories?.length ? (
+                    <span className="cm-sub-line">{category.subCategories.join(" · ")}</span>
+                  ) : null}
                 </div>
                 <div className="cm-actions">
                   <button type="button" onClick={() => editCategory(category)} aria-label={`Edit ${category.name}`}>
