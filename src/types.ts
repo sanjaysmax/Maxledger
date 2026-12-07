@@ -176,6 +176,8 @@ export interface CashDistribution {
   id: string;
   eventName: string;
   eventAttendedDate: string;
+  /** When the money for this event is expected to arrive (YYYY-MM-DD). Optional. */
+  expectedPaymentDate?: string;
   location?: string;
   /** Optional label such as "Wedding". Can be one of the presets or custom. */
   category?: string;
