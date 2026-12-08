@@ -17,7 +17,7 @@ import ChartSkeleton from "./ChartSkeleton";
 import ChartBoundary from "./ChartBoundary";
 import MoneyText from "./MoneyText";
 import CountUp from "./CountUp";
-import { SPENDING_SLICES, spendingColor } from "../services/chartTheme";
+import { spendingColor, incomeColor } from "../services/chartTheme";
 import { printPeriodFinancialReport } from "../services/report";
 import { exportFinancialReportExcel } from "../services/excel";
 import {
@@ -282,16 +282,6 @@ export default function Analytics({
     return result;
   }, [filteredTransactions, placeOf]);
 
-  // Pie slices: the biggest categories by name, the rest added up as "Other".
-  const pieSlices = useMemo(() => {
-    const top = categoryData.slice(0, SPENDING_SLICES);
-    const rest = categoryData.slice(SPENDING_SLICES);
-
-    return rest.length > 0
-      ? [...top, { name: "Other", value: sumMoney(rest.map(item => item.value)) }]
-      : top;
-  }, [categoryData]);
-
   // The chart follows the period you picked: six months ending at the chosen
   // month, the twelve months of the chosen year, or the months a custom range
   // touches (latest 12). It never drifts to "today".
@@ -402,6 +392,12 @@ export default function Analytics({
       }
     ];
   }, [filteredTransactions]);
+
+  // Donut slices for income sources, in the same order as the list under it.
+  const incomeSlices = useMemo(
+    () => incomeSourceRows.map(row => ({ name: row.category, value: row.total })),
+    [incomeSourceRows]
+  );
 
   // Monthly view only: which income sources moved against the month before.
   const incomeChanges = useMemo(() => {
@@ -984,22 +980,31 @@ export default function Analytics({
                   <div
                   className="analytics-chart an-pie"
                   role="img"
-                  aria-label={`Spending by category: ${pieSlices
+                  aria-label={`Income by source: ${incomeSlices
                     .map(item => `${item.name} ${currency(item.value)}`)
                     .join(", ")}`}
                 >
                   <ChartBoundary>
-                    <Suspense fallback={<ChartSkeleton label="Loading spending chart" />}>
-                      <SpendingPieChart data={pieSlices} animate={!reduced} formatMoney={currency} />
+                    <Suspense fallback={<ChartSkeleton label="Loading income chart" />}>
+                      <SpendingPieChart
+                        data={incomeSlices}
+                        animate={!reduced}
+                        formatMoney={currency}
+                        colorFor={incomeColor}
+                      />
                     </Suspense>
                   </ChartBoundary>
                 </div>
 
                 <div className="an-cat-list">
-                    {incomeSourceRows.map(item => (
+                    {incomeSourceRows.map((item, index) => (
                       <div className="an-cat-row" key={item.category}>
                         <div className="an-cat-line">
-                          <span className="an-dot an-dot-income" aria-hidden="true" />
+                          <span
+                            className="an-dot an-dot-income"
+                            aria-hidden="true"
+                            style={{ background: incomeColor(index) }}
+                          />
                           <span className="an-cat-name">{item.category}</span>
                           <span className="an-cat-share">
                             {item.share.toFixed(0)}%
