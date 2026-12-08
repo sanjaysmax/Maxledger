@@ -121,18 +121,6 @@ async function renderHtmlPdf(
   }
 }
 
-export async function savePdfFromHtml(
-  fileName: string,
-  html: string
-): Promise<void> {
-  try {
-    await renderHtmlPdf(fileName, html);
-  } catch (error) {
-    console.error("PDF generation failed:", error);
-    showToast(`Unable to create the PDF (${reason(error)}). Please try again.`);
-  }
-}
-
 /**
  * Saves a real text PDF (selectable, searchable, small) drawn with jsPDF.
  *
