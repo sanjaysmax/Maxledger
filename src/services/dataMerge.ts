@@ -1,3 +1,4 @@
+import { cleanParents } from "./categoryTree";
 import type {
   AppData,
   CashDistribution,
@@ -341,7 +342,7 @@ export function mergeData(local: AppData, cloud: AppData): AppData {
         removedReceiptIds
       )
     ),
-    categories: keep(mergeRecords(local.categories, cloud.categories)),
+    categories: cleanParents(keep(mergeRecords(local.categories, cloud.categories))),
     accounts: keep(mergeRecords(local.accounts, cloud.accounts)),
     budgets: keep(
       mergeRecords(local.budgets || [], cloud.budgets || [])
