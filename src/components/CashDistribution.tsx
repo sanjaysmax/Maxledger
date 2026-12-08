@@ -1341,7 +1341,7 @@ export default function CashDistribution({
     try {
       await savePdfDocument(
         `Event-Receipt-${fileSafe(event.eventName)}-${receiptReference}.pdf`,
-        "receipt",
+        "ledger",
         (writer) => drawEventReceipt(writer, event),
         () => buildEventReceiptHtml(event)
       );
@@ -1361,7 +1361,7 @@ export default function CashDistribution({
     try {
       await savePdfDocument(
         `Team-List-${fileSafe(event.eventName)}-${event.eventAttendedDate || today()}.pdf`,
-        "receipt",
+        "ledger",
         (writer) => drawEventTeamList(writer, event),
         () => buildEventTeamListHtml(event)
       );
