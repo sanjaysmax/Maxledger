@@ -9,3 +9,7 @@
 .an-sub-list { list-style: none; margin: var(--space-2) 0 0; padding: 0 0 0 var(--space-4); display: grid; gap: 6px; }
 .an-sub-list li { display: grid; grid-template-columns: 1fr auto auto; gap: var(--space-3); font-size: var(--text-caption); color: var(--text-2); }
 .an-sub-list strong { font-weight: var(--weight-medium); }
+
+/* Real sub categories (a category with a main category). */
+.cm-row--sub { margin-left: var(--space-4); border-left: 2px solid var(--border-subtle); }
+.cm-hint { margin: 4px 0 0; color: var(--muted); font-size: var(--text-caption); }
