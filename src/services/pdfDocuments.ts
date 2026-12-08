@@ -3,6 +3,7 @@
  * content as the HTML builders (report.ts, cashDocuments.ts) with PdfWriter.
  */
 import type {
+  Category,
   AppData,
   CashDistribution,
   PendingPayment,
@@ -47,6 +48,7 @@ import { localToday } from "./pendingMath";
 import { drawBarChart, drawDonutChart, drawLineChart, drawRankedBars } from "./pdfCharts";
 import {
   buildLedgerModel,
+  categoryCell,
   monthLabel,
   noteText,
   type CategoryRow,
@@ -89,6 +91,8 @@ export interface LedgerReportOptions {
   pendingPayments?: PendingPayment[];
   /** When given, only pending payments with an event date in it are shown. */
   pendingRange?: SummaryRange;
+  /** When given, entries are listed under their main category with their sub category. */
+  categories?: Category[];
 }
 
 /** Customer name over the income category, or just the category when there is no name. */
@@ -138,11 +142,20 @@ function drawAnalysis(
       { header: "Amount", weight: 28, align: "right" },
       { header: "Share", weight: 18, align: "right" },
     ],
-    rows.map((row) => [
-      { text: row.category, bold: true },
-      String(row.count),
-      { text: moneyFixed(row.total), color },
-      `${row.share.toFixed(1)}%`,
+    // A main category row, then its sub categories indented under it.
+    rows.flatMap((row) => [
+      [
+        { text: row.category, bold: true },
+        String(row.count),
+        { text: moneyFixed(row.total), color },
+        `${row.share.toFixed(1)}%`,
+      ],
+      ...(row.subs ?? []).map((sub) => [
+        `    ${sub.name}`,
+        String(sub.count),
+        moneyFixed(sub.total),
+        `${sub.share.toFixed(1)}%`,
+      ]),
     ]),
     { size: 8.5 }
   );
@@ -158,9 +171,9 @@ function drawAnalysis(
 
 export function drawLedgerReport(
   w: PdfWriter,
-  { subtitles, transactions, includeMonthly, pendingPayments, pendingRange }: LedgerReportOptions
+  { subtitles, transactions, includeMonthly, pendingPayments, pendingRange, categories }: LedgerReportOptions
 ): void {
-  const model = buildLedgerModel(transactions);
+  const model = buildLedgerModel(transactions, categories);
   const sorted = model.transactions;
 
   w.titleBlock(subtitles);
@@ -328,7 +341,7 @@ export function drawLedgerReport(
       sorted.map((item) => [
         formatDate(item.date),
         item.title,
-        item.category,
+        categoryCell(categories ?? [], item),
         item.type === "income" ? "Income" : "Expense",
         {
           text: moneyFixed(item.amount),
