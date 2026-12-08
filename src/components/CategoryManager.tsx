@@ -40,10 +40,12 @@ export default function CategoryManager({
   const [subs, setSubs] = useState<string[]>([]);
   const [subInput, setSubInput] = useState("");
   const [parentId, setParentId] = useState("");
+  const [adoptIds, setAdoptIds] = useState<string[]>([]);
 
   function resetForm() {
     setName("");
     setParentId("");
+    setAdoptIds([]);
     setEmoji("");
     setSubs([]);
     setSubInput("");
@@ -56,6 +58,7 @@ export default function CategoryManager({
   function openAddForm() {
     setEditingId(null);
     setParentId("");
+    setAdoptIds([]);
     setName("");
     setEmoji("");
     setSubs([]);
@@ -129,6 +132,22 @@ export default function CategoryManager({
     }
 
     const finalSubs = addSub();
+
+    if (adoptIds.length > 0 && parentId) {
+      showToast("A sub category cannot have sub categories. Clear its main category first.");
+      return;
+    }
+
+    const newId = crypto.randomUUID();
+    const ownerId = editingId ?? newId;
+    const adopt = (list: Category[]) =>
+      adoptIds.length === 0
+        ? list
+        : list.map(c =>
+            adoptIds.includes(c.id) && c.id !== ownerId
+              ? { ...c, parentId: ownerId, updatedAt: Date.now() }
+              : c
+          );
 
     const parentError = parentProblem(categories, editingId, type, parentId);
 
@@ -217,10 +236,10 @@ export default function CategoryManager({
             )
           : budgets;
 
-      onChange(updatedCategories, updatedTransactions, updatedBudgets);
+      onChange(adopt(updatedCategories), updatedTransactions, updatedBudgets);
     } else {
       const newCategory: Category = {
-        id: crypto.randomUUID(),
+        id: newId,
         name: cleanName,
         type,
         color,
@@ -231,7 +250,7 @@ export default function CategoryManager({
         updatedAt: Date.now()
       };
 
-      onChange([...categories, newCategory], transactions, budgets);
+      onChange(adopt([...categories, newCategory]), transactions, budgets);
     }
 
     resetForm();
@@ -246,6 +265,7 @@ export default function CategoryManager({
     setSubs(category.subCategories ?? []);
     setSubInput("");
     setParentId(category.parentId ?? "");
+    setAdoptIds([]);
     setShowForm(true);
 
     requestAnimationFrame(() => {
@@ -344,6 +364,13 @@ export default function CategoryManager({
   const parentOptions = categories.filter(
     c => c.type === type && !c.parentId && c.id !== editingId
   );
+  // Existing main categories (same type, no sub categories yet) that can be
+  // moved under the category in this form.
+  const adoptOptions = parentId
+    ? []
+    : categories.filter(
+        c => c.type === type && !c.parentId && c.id !== editingId && !hasChildren(categories, c.id)
+      );
   const editingHasChildren = editingId ? hasChildren(categories, editingId) : false;
   const swatches = colors.includes(color) ? colors : [color, ...colors];
 
@@ -424,7 +451,7 @@ export default function CategoryManager({
               type="button"
               className={type === "expense" ? "active" : ""}
               aria-pressed={type === "expense"}
-              onClick={() => { setType("expense"); setParentId(""); }}
+              onClick={() => { setType("expense"); setParentId(""); setAdoptIds([]); }}
             >
               <TrendingDown size={18} strokeWidth={1.5} /> Expense
             </button>
@@ -432,7 +459,7 @@ export default function CategoryManager({
               type="button"
               className={type === "income" ? "active" : ""}
               aria-pressed={type === "income"}
-              onClick={() => { setType("income"); setParentId(""); }}
+              onClick={() => { setType("income"); setParentId(""); setAdoptIds([]); }}
             >
               <TrendingUp size={18} strokeWidth={1.5} /> Income
             </button>
@@ -487,6 +514,32 @@ export default function CategoryManager({
                 </li>
               ))}
             </ul>
+          )}
+
+          {adoptOptions.length > 0 && (
+            <>
+              <span className="cm-label" id="category-adopt-label">
+                Move existing categories under this one (optional)
+              </span>
+              <div className="cm-type" role="group" aria-labelledby="category-adopt-label">
+                {adoptOptions.map(item => {
+                  const on = adoptIds.includes(item.id);
+                  return (
+                    <button
+                      type="button"
+                      key={item.id}
+                      className={on ? "active" : ""}
+                      aria-pressed={on}
+                      onClick={() =>
+                        setAdoptIds(prev => (on ? prev.filter(id => id !== item.id) : [...prev, item.id]))
+                      }
+                    >
+                      {on ? <Check size={16} strokeWidth={1.5} /> : null} {item.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
           )}
 
           <EmojiPicker value={emoji} onChange={setEmoji} label="Emoji (optional)" />
