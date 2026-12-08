@@ -45,11 +45,6 @@ export function categoryPath(categories: readonly Item[], category: Item): strin
   return parent ? `${parent.name}${SEPARATOR}${category.name}` : category.name;
 }
 
-/** True for a main category that has sub categories: it cannot take entries. */
-export function isHeadingOnly(categories: readonly Item[], category: Item): boolean {
-  return hasChildren(categories, category.id);
-}
-
 /** The categories an entry may be filed under: everything except heading-only mains. */
 export function entryCategories<T extends Item>(
   categories: readonly T[],
@@ -58,17 +53,6 @@ export function entryCategories<T extends Item>(
   return categories.filter(
     item => item.type === type && !hasChildren(categories, item.id)
   );
-}
-
-/** The name used for an entry's category in reports: the main category's name. */
-export function mainNameOf(
-  categories: readonly Item[],
-  name: string,
-  type: TransactionType
-): string {
-  const found = categories.find(item => item.name === name && item.type === type);
-  const parent = found ? parentOf(categories, found) : undefined;
-  return parent ? parent.name : name;
 }
 
 /**
