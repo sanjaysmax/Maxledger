@@ -9,6 +9,7 @@ import AppLockGate from "./components/AppLockGate";
 import { Preferences } from "@capacitor/preferences";
 import { INTRO_TUTORIAL_ID, requestHelp } from "./services/helpLaunch";
 import { auth, onAuthStateChanged } from "./services/supabase";
+import { onGuestModeChange, readGuestMode, setGuestMode } from "./services/guestMode";
 import { startCrashReporting } from "./services/crashReporting";
 import "@fontsource-variable/inter";
 import "./styles/index.css";
@@ -19,6 +20,8 @@ void startCrashReporting();
 function Root() {
   const [user, setUser] = useState<typeof auth.currentUser>(null);
   const [checking, setChecking] = useState(true);
+  const [guest, setGuest] = useState(false);
+  const [guestChecked, setGuestChecked] = useState(false);
   const [showWelcome, setShowWelcome] = useState(false);
 
   useEffect(() => {
@@ -27,6 +30,29 @@ function Root() {
       setChecking(false);
     });
   }, []);
+
+  // Guest mode is remembered on this device until the person signs in.
+  useEffect(() => {
+    let cancelled = false;
+
+    void readGuestMode().then(on => {
+      if (cancelled) return;
+      setGuest(on);
+      setGuestChecked(true);
+    });
+
+    const stop = onGuestModeChange(setGuest);
+
+    return () => {
+      cancelled = true;
+      stop();
+    };
+  }, []);
+
+  // Signing in ends guest mode, so signing out later returns to the sign-in screen.
+  useEffect(() => {
+    if (user && guest) void setGuestMode(false);
+  }, [user, guest]);
 
   // Show the welcome screen once per account on each device.
   useEffect(() => {
@@ -68,7 +94,7 @@ function Root() {
     requestHelp(INTRO_TUTORIAL_ID);
   }
 
-  if (checking) {
+  if (checking || !guestChecked) {
     return (
       <main className="app-shell" aria-busy="true">
         <Skeleton rows={4} label="Checking sign-in" />
@@ -77,7 +103,12 @@ function Root() {
   }
 
   if (!user) {
-    return <GoogleAuth />;
+    // key forces a fresh load of the ledger when moving between guest and account.
+    return guest ? (
+      <App key="guest" />
+    ) : (
+      <GoogleAuth onGuest={() => void setGuestMode(true)} />
+    );
   }
 
   const isNewAccount =
@@ -86,7 +117,7 @@ function Root() {
 
   return (
     <>
-      <App />
+      <App key={user.uid} />
       {showWelcome && (
         <WelcomeScreen
           displayName={user.displayName || ""}
