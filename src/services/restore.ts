@@ -707,11 +707,6 @@ export async function readBackup(file: File): Promise<ValidatedBackup> {
   };
 }
 
-/** Kept for older callers. Prefer `readBackup`, which also returns a preview. */
-export async function importBackup(file: File): Promise<AppData> {
-  return (await readBackup(file)).data;
-}
-
 function plural(count: number, one: string, many = `${one}s`): string {
   return `${count.toLocaleString("en-IN")} ${count === 1 ? one : many}`;
 }
