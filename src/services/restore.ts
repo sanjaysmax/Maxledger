@@ -16,6 +16,7 @@ import type {
   Transaction,
   UpiAccount
 } from "../types";
+import { cleanParents } from "./categoryTree";
 import { readEmoji } from "./emoji";
 import { formatDateTime12 } from "./format";
 import { decodeLedger } from "./ledgerFormat";
@@ -320,6 +321,7 @@ function checkCategory(item: Obj): Category | string {
     icon: typeof item.icon === "string" ? item.icon : "circle-help",
     emoji: readEmoji(item.emoji),
     subCategories: readSubCategories(item.subCategories),
+    parentId: nonEmptyString(item.parentId) ? item.parentId : undefined,
     updatedAt: finiteNumber(item.updatedAt) ? item.updatedAt : undefined
   };
 }
@@ -631,7 +633,7 @@ export function validateAppData(raw: unknown): ValidatedBackup {
   const data: AppData = {
     transactions,
     pendingPayments,
-    categories,
+    categories: cleanParents(categories),
     accounts,
     budgets,
     teamMembers,
