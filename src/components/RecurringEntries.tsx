@@ -1,3 +1,4 @@
+import { categoryPath, entryCategories, hasChildren } from "../services/categoryTree";
 import { useMemo, useState, type FormEvent } from "react";
 import {
   ArrowDownLeft,
@@ -152,7 +153,17 @@ export default function RecurringEntries({
 
   const todayText = today();
 
-  const categoryOptions = categories.filter(item => item.type === type);
+  // Heading-only main categories are left out. The category an entry already
+  // has stays selectable, so editing never silently changes it.
+  const categoryOptions = [
+    ...entryCategories(categories, type),
+    ...categories.filter(
+      item =>
+        item.type === type &&
+        item.name === category &&
+        hasChildren(categories, item.id)
+    )
+  ];
 
   // If the chosen category does not belong to this type, fall back to the first one.
   const chosenCategory = categoryOptions.some(item => item.name === category)
@@ -510,7 +521,7 @@ export default function RecurringEntries({
             {categoryOptions.length === 0 && <option value="">No {type} categories</option>}
             {categoryOptions.map(item => (
               <option key={item.id} value={item.name}>
-                {item.name}
+                {categoryPath(categories, item)}
               </option>
             ))}
           </select>
