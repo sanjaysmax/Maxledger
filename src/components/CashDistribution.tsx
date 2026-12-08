@@ -26,11 +26,13 @@ import { savePdfDocument } from "../services/pdf";
 import {
   drawCashDistributionReport,
   drawEventReceipt,
+  drawEventTeamList,
   drawPaymentReceipt,
 } from "../services/pdfDocuments";
 import {
   buildCashDistributionReportHtml,
   buildEventReceiptHtml,
+  buildEventTeamListHtml,
   buildPaymentReceiptHtml,
   eventReceiptReference,
   paymentReceiptReference,
@@ -1348,7 +1350,28 @@ export default function CashDistribution({
       showToast("Unable to create the event receipt. Please try again.");
     }
   }
-    function getYearOptions() {
+  
+  // Export just the list of team members for one event.
+  async function exportEventTeamList(event: CashDistribution) {
+    if (event.members.length === 0) {
+      showToast("This event has no team members to export.");
+      return;
+    }
+
+    try {
+      await savePdfDocument(
+        `Team-List-${fileSafe(event.eventName)}-${event.eventAttendedDate || today()}.pdf`,
+        "receipt",
+        (writer) => drawEventTeamList(writer, event),
+        () => buildEventTeamListHtml(event)
+      );
+    } catch (error) {
+      console.error("Team list export failed:", error);
+      showToast("Unable to create the team list PDF. Please try again.");
+    }
+  }
+
+  function getYearOptions() {
     const years = new Set<string>([today().slice(0, 4)]);
 
     distributions.forEach((event) => {
@@ -2431,6 +2454,16 @@ export default function CashDistribution({
                             }}
                           >
                             Event Receipt PDF
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setMoreMenuEventId(null);
+                              exportEventTeamList(event);
+                            }}
+                          >
+                            Team List PDF
                           </button>
                           <button
                             type="button"
