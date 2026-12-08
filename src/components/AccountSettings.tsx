@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { LogOut, Trash2 } from "lucide-react";
+import { LogIn, LogOut, Trash2 } from "lucide-react";
 import { auth, logout } from "../services/supabase";
 import { confirmAction } from "../services/confirm";
+import { setGuestMode } from "../services/guestMode";
 import { deleteAccountPermanently } from "../services/accountDeletion";
 import type { AppData } from "../types";
 
@@ -88,6 +89,38 @@ export default function AccountSettings({ currentData }: Props) {
       );
       setDeleting(false);
     }
+  }
+
+  // Guest: nobody is signed in, so there is nothing to sign out of or delete in the cloud.
+  if (!auth.currentUser) {
+    return (
+      <section className="settings-card" aria-labelledby="settings-account-title">
+        <span className="backup-kicker">Account</span>
+        <h3 id="settings-account-title">Guest mode</h3>
+
+        <div className="st-account">
+          <span className="st-avatar" aria-hidden="true">G</span>
+          <div className="backup-account-info">
+            <strong>Guest</strong>
+            <span>Saved on this device only</span>
+          </div>
+        </div>
+
+        <p>
+          Your ledger is not backed up to the cloud. Export a backup file to keep a copy,
+          or sign in with Google to turn on cloud backup.
+        </p>
+
+        <button
+          type="button"
+          className="backup-signout-button"
+          onClick={() => void setGuestMode(false)}
+        >
+          <LogIn size={18} strokeWidth={1.5} />
+          Sign in with Google
+        </button>
+      </section>
+    );
   }
 
   return (
