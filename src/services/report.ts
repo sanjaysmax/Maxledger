@@ -1,4 +1,4 @@
-import type { AppData } from "../types";
+import type { AppData, Category } from "../types";
 import { escapeHtml, formatDate, formatDateTime12, moneyFixed as money } from "./format";
 import { PENDING_STATUS_LABELS, receivedTotal, remainingAmount } from "./pendingMath";
 import {
@@ -11,7 +11,14 @@ import {
 import { localToday } from "./pendingMath";
 import { savePdfDocument } from "./pdf";
 import { drawLedgerReport } from "./pdfDocuments";
-import { buildLedgerModel, monthLabel, noteText, type CategoryRow, type TypeStats } from "./reportModel";
+import {
+  buildLedgerModel,
+  categoryCell,
+  monthLabel,
+  noteText,
+  type CategoryRow,
+  type TypeStats
+} from "./reportModel";
 import { auth } from "./supabase";
 import {
   footer,
@@ -47,12 +54,24 @@ function analysisHtml(title: string, noun: string, stats: TypeStats, rows: Categ
       {
         headers: ["Category", "Entries", "Amount", "Share"],
         rows: rows
-          .map(item =>
+          .flatMap(item => [
             row(
               [escapeHtml(item.category), String(item.count), money(item.total), `${item.share.toFixed(1)}%`],
               ["", "", tone, ""]
+            ),
+            // Sub categories sit under their main category.
+            ...(item.subs ?? []).map(sub =>
+              row(
+                [
+                  `&nbsp;&nbsp;&nbsp;&nbsp;${escapeHtml(sub.name)}`,
+                  String(sub.count),
+                  money(sub.total),
+                  `${sub.share.toFixed(1)}%`
+                ],
+                ["", "", tone, ""]
+              )
             )
-          )
+          ])
           .join("")
       },
       ""
@@ -70,6 +89,8 @@ interface ReportOptions {
   netLabel: string;
   /** Include the month-by-month table (full report only). */
   includeMonthly: boolean;
+  /** When given, entries are listed under their main category with their sub category. */
+  categories?: Category[];
 }
 
 /** Builds the full HTML of a ledger report. Exported so it can be tested. */
@@ -79,9 +100,10 @@ export function buildReportHtml({
   title,
   subtitles,
   transactions,
-  includeMonthly
+  includeMonthly,
+  categories
 }: ReportOptions): string {
-  const model = buildLedgerModel(transactions);
+  const model = buildLedgerModel(transactions, categories);
   const sorted = model.transactions;
   const pending = pendingPayments
     ? summarizePending(pendingPayments, localToday(), pendingRange)
@@ -188,7 +210,7 @@ export function buildReportHtml({
                 [
                   escapeHtml(formatDate(item.date)),
                   escapeHtml(item.title),
-                  escapeHtml(item.category),
+                  escapeHtml(categoryCell(categories ?? [], item)).replace(/\n/g, "<br>"),
                   item.type === "income" ? "Income" : "Expense",
                   money(item.amount),
                   escapeHtml(noteText(item, formatDate) || "—").replace(/\n/g, "<br>")
@@ -233,7 +255,8 @@ async function saveReport(options: ReportOptions): Promise<void> {
           netLabel: options.netLabel,
           includeMonthly: options.includeMonthly,
           pendingPayments: options.pendingPayments,
-          pendingRange: options.pendingRange
+          pendingRange: options.pendingRange,
+          categories: options.categories
         }),
       () => buildReportHtml({ ...options, subtitles })
     );
@@ -252,7 +275,8 @@ export function printFinancialReport(data: AppData): void {
     transactions: data.transactions,
     pendingPayments: data.pendingPayments,
     netLabel: "Net balance",
-    includeMonthly: true
+    includeMonthly: true,
+    categories: data.categories
   });
 }
 
@@ -260,7 +284,8 @@ export function printPeriodFinancialReport(
   transactions: Transactions,
   periodLabel: string,
   pendingPayments?: AppData["pendingPayments"],
-  pendingRange?: SummaryRange
+  pendingRange?: SummaryRange,
+  categories?: Category[]
 ): void {
   const title = `MaxLedger - ${periodLabel}`;
 
@@ -274,6 +299,7 @@ export function printPeriodFinancialReport(
     pendingPayments,
     pendingRange,
     netLabel: "Net savings",
-    includeMonthly: false
+    includeMonthly: false,
+    categories
   });
 }
