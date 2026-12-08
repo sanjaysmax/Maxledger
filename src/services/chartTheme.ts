@@ -18,9 +18,6 @@ export function incomeColor(index: number): string {
   return index < INCOME_PALETTE.length ? INCOME_PALETTE[index] : SPENDING_OTHER;
 }
 
-/** Number of named slices before the rest are grouped as "Other". */
-export const SPENDING_SLICES = SPENDING_PALETTE.length;
-
 /** Colour for the category at this rank (0 is the biggest). Ranks past the palette get the "Other" colour. */
 export function spendingColor(index: number): string {
   return index < SPENDING_PALETTE.length ? SPENDING_PALETTE[index] : SPENDING_OTHER;
