@@ -6,6 +6,18 @@
 const SPENDING_PALETTE = ["#ff8982", "#e5575f", "#ffb199", "#c23b57", "#ff6f91", "#f2a0a8"];
 const SPENDING_OTHER = "#8a9a90";
 
+/**
+ * Income slice colours: a ramp of the app's theme green (--green #42df98), so
+ * money in reads as green. Light and dark steps alternate so neighbouring
+ * slices stay apart. Slices are also named in the list beside the chart.
+ */
+const INCOME_PALETTE = ["#42df98", "#1fa56a", "#8ef0c4", "#2fc983", "#bdf6dc", "#178457"];
+
+/** Colour for the income source at this rank (0 is the biggest). Past the palette gets the neutral "Other" colour. */
+export function incomeColor(index: number): string {
+  return index < INCOME_PALETTE.length ? INCOME_PALETTE[index] : SPENDING_OTHER;
+}
+
 /** Number of named slices before the rest are grouped as "Other". */
 export const SPENDING_SLICES = SPENDING_PALETTE.length;
 
