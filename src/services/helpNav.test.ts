@@ -59,7 +59,7 @@ describe("help navigation", () => {
 
 describe("phase 3 content", () => {
   it("covers the first three sections", () => {
-    expect(tutorialsInCategory("getting-started")).toHaveLength(3);
+    expect(tutorialsInCategory("getting-started")).toHaveLength(4);
     expect(tutorialsInCategory("income-expenses")).toHaveLength(5);
     expect(tutorialsInCategory("pending-payments")).toHaveLength(4);
   });
