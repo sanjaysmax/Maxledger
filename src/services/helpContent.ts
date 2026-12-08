@@ -92,6 +92,30 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     ]
   },
 
+  {
+    id: "sign-in-or-guest",
+    categoryId: "getting-started",
+    title: "Signing in or using guest mode",
+    summary: "Two ways to start, and what each one keeps.",
+    whatItDoes:
+      "On the first screen you can continue with Google, or choose Continue as guest to try MaxLedger without an account.",
+    whyYouNeedIt:
+      "A Google account keeps your ledger in the cloud so it is safe if you change phones. Guest mode is quicker, but everything stays on this phone only.",
+    whereToFind: "The sign-in screen. Guests can switch to Google later in Settings, Account.",
+    steps: [
+      "Tap Continue with Google to use your account and cloud sync.",
+      "Or tap Continue as guest to open the app straight away.",
+      "As a guest, add and manage transactions, pending payments, budgets and events as usual.",
+      "To move to an account later, open Settings, choose Account and tap Sign in with Google."
+    ],
+    notes: [
+      "Guest data is saved on this phone only. Nothing is backed up to the cloud, and cloud backups and restore are not available.",
+      "Export a backup file from Settings regularly so a lost or reset phone does not lose your guest ledger.",
+      "Signing in with Google opens your account's ledger. Entries you made as a guest stay on the phone but are not merged into it.",
+      "Guests cannot send problem reports. Sign in first."
+    ]
+  },
+
   // ---------------------------------------------------------------- Income and Expenses
   {
     id: "add-income",
@@ -409,7 +433,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
       "Tap Filters to filter by event date, payment status, team member or category, and to sort by newest, oldest, highest pending or highest paid.",
       "Active filters appear as chips. Tap a chip to remove that filter.",
       "Tap View Details on an event to see its notes, every member and their payments.",
-      "Tap More to Edit, Duplicate, create an Event Receipt PDF or Delete the event."
+      "Tap More to Edit, Duplicate, create an Event Receipt PDF or Team List PDF, or Delete the event."
     ],
     notes: [
       "Duplicate makes a copy named with (Copy) and starts every member with no payments.",
@@ -436,7 +460,9 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     ],
     notes: [
       "Exports include only the events that match the options you chose.",
-      "For one event or one payment, use Event Receipt PDF in More, or Receipt PDF in View Details."
+      "For one event or one payment, use Event Receipt PDF in More, or Receipt PDF in View Details.",
+      "Team List PDF in More lists only the names of the people on the event, with no amounts. Use it to share who attended.",
+      "In both event PDFs, the dark banner at the top shows the report title and when it was generated. The date, in and out times, location and category are in an Event details section just below it."
     ]
   },
   {
@@ -636,6 +662,30 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     ]
   },
   {
+    id: "category-sub",
+    categoryId: "categories",
+    title: "Sub categories",
+    summary: "Group related categories under one main category.",
+    whatItDoes:
+      "A sub category sits under a main category, for example Sunscreen and Facewash under Skincare. In the list, sub categories are indented under their main category with a green guide line.",
+    whyYouNeedIt:
+      "Your analytics can show a total for the main category and a split by sub category.",
+    whereToFind: "Categories tab, in the add or edit form.",
+    steps: [
+      "Tap Add expense category (or income) and enter a name.",
+      "To make it a sub category, choose a Main category. Leave it as None to create a main category.",
+      "To add several at once, type names under Sub categories and tap the plus button.",
+      "To move categories you already have, pick them under Move existing categories under this one.",
+      "Tap Add category or Save changes."
+    ],
+    notes: [
+      "A main category that has sub categories is only a heading. New entries use its sub categories.",
+      "Its row shows the transaction total and how many sub categories it has. Older entries on the heading are noted under it.",
+      "A category that has sub categories cannot itself become a sub category.",
+      "A sub category used by transactions cannot be deleted until you change those transactions."
+    ]
+  },
+  {
     id: "category-edit-delete",
     categoryId: "categories",
     title: "Editing and deleting categories",
@@ -736,7 +786,8 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     whereToFind: "Analytics tab, below the summary cards.",
     steps: [
       "Income vs expenses shows the last 6 months in Monthly view, or each month of the year in Yearly view.",
-      "Spending breakdown shows each expense category with its share of the total spent.",
+      "Income insights shows your entries, average and largest income, with an Income sources chart. Each source has its own shade of green and the list beneath gives its share and amount.",
+      "Spending breakdown shows each expense category with its share of the total spent, in red, with sub categories listed under their main category.",
       "To export, choose a category (or All categories) in the report card.",
       "Tap PDF, Excel or CSV."
     ],
@@ -849,7 +900,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     whereToFind: "Settings tab, Security section.",
     steps: [
       "Open Settings and choose Security.",
-      "Sign-in shows your Google account, with a Verified badge when it is verified.",
+      "Sign-in shows your Google account, with a Verified badge when it is verified. In guest mode there is no account, and your data stays on this phone only.",
       "Where your data lives explains that it is kept on this phone and in your cloud account, private to your sign-in.",
       "Last backup file shows how long ago you saved a backup file. You see Back up soon when it is overdue.",
       "App lock is covered in the next tutorial.",
@@ -880,7 +931,8 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
       "Fingerprint appears only on devices that support it and have a fingerprint set up in the phone's settings.",
       "You can use a fingerprint only, with no PIN, or both.",
       "After too many wrong PIN tries you must wait a few seconds.",
-      "Turning the lock off asks for your current PIN or fingerprint."
+      "Turning the lock off asks for your current PIN or fingerprint.",
+      "If you forget your PIN, the lock screen offers a way out that signs you out and turns the lock off. A guest returns to the sign-in screen, and the guest ledger stays on the phone: tap Continue as guest to open it again."
     ]
   },
 
@@ -900,7 +952,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
       "Backup shows your cloud storage use, creates backups and restores them.",
       "Reminders sets up notifications. It appears only in the installed Android app.",
       "Security shows how your data is protected and manages the app lock.",
-      "Account shows who is signed in and lets you sign out or delete the account."
+      "Account shows who is signed in and lets you sign out or delete the account. In guest mode it shows Guest, with a Sign in with Google button."
     ],
     notes: [
       "Tap a section name to switch between them."
@@ -926,7 +978,8 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     notes: [
       "Delete account permanently removes your transactions, pending payments, budgets, events, every cloud backup and the copy on this device. It cannot be undone.",
       "Save a backup file first if you may want the data again.",
-      "If you cancel the Google sign-in, nothing is deleted."
+      "If you cancel the Google sign-in, nothing is deleted.",
+      "In guest mode, Account shows Guest and a Sign in with Google button. Sign out and Delete account appear only once you are signed in."
     ]
   },
   {
