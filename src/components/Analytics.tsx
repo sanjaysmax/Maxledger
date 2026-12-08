@@ -1,4 +1,5 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { parentOf } from "../services/categoryTree";
+import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { useMotion } from "../services/motionPref";
 import {
   BarChart3,
@@ -10,7 +11,7 @@ import {
   TrendingUp,
   Wallet
 } from "lucide-react";
-import type { PendingPayment, Transaction } from "../types";
+import type { Category, PendingPayment, Transaction } from "../types";
 import EmptyState from "./EmptyState";
 import ChartSkeleton from "./ChartSkeleton";
 import ChartBoundary from "./ChartBoundary";
@@ -39,6 +40,8 @@ import { computePeriodRange } from "../services/periodRange";
 import { calculateTotals } from "../services/totals";
 
 interface Props {
+  /** Used to roll sub categories up into their main category. */
+  categories?: Category[];
   transactions: Transaction[];
   /** Included in the PDF report so it shows what is still to be collected. */
   pendingPayments: PendingPayment[];
@@ -149,6 +152,7 @@ const currentDate = new Date();
 const NO_SUB = "\u0000none";
 
 export default function Analytics({
+  categories = [],
   transactions,
   pendingPayments,
   onExportCSV
@@ -223,19 +227,34 @@ export default function Analytics({
     savingsRate
   } = useMemo(() => calculateTotals(filteredTransactions), [filteredTransactions]);
 
+  // Where an expense is listed: under its main category, with its own name as
+  // the sub row. An entry in a plain category keeps its old text sub category.
+  const placeOf = useCallback(
+    (item: Transaction) => {
+      const found = categories.find(c => c.name === item.category && c.type === item.type);
+      const parent = found ? parentOf(categories, found) : undefined;
+
+      return parent
+        ? { main: parent.name, sub: item.category }
+        : { main: item.category, sub: item.subCategory || NO_SUB };
+    },
+    [categories]
+  );
+
   const categoryData = useMemo(() => {
     const totals: Record<string, number> = {};
 
     filteredTransactions
       .filter(item => item.type === "expense")
       .forEach(item => {
-        totals[item.category] = addMoney(totals[item.category] || 0, item.amount);
+        const { main } = placeOf(item);
+        totals[main] = addMoney(totals[main] || 0, item.amount);
       });
 
     return Object.entries(totals)
       .map(([name, value]) => ({ name, value }))
       .sort((a, b) => b.value - a.value);
-  }, [filteredTransactions]);
+  }, [filteredTransactions, placeOf]);
 
   // Expense totals per sub category, for the rows under each main category.
   // Entries with no sub category are grouped as "No sub category", and that
@@ -246,8 +265,8 @@ export default function Analytics({
     filteredTransactions
       .filter(item => item.type === "expense")
       .forEach(item => {
-        const key = item.subCategory || NO_SUB;
-        const bucket = (totals[item.category] ||= {});
+        const { main, sub: key } = placeOf(item);
+        const bucket = (totals[main] ||= {});
         bucket[key] = addMoney(bucket[key] || 0, item.amount);
       });
 
@@ -261,7 +280,7 @@ export default function Analytics({
     });
 
     return result;
-  }, [filteredTransactions]);
+  }, [filteredTransactions, placeOf]);
 
   // Pie slices: the biggest categories by name, the rest added up as "Other".
   const pieSlices = useMemo(() => {
