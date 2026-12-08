@@ -66,6 +66,7 @@ import { exportPendingPaymentsPdf } from "./services/pendingReport";
 import { applyPendingEdit } from "./services/pendingEdit";
 import { onReminderTapped, syncPaymentReminders } from "./services/paymentReminders";
 import { today } from "./services/format";
+import { round2 as roundMoney } from "./services/money";
 import { isValidIsoDate } from "./services/validation";
 import { calculateTotals } from "./services/totals";
 import {
@@ -719,7 +720,7 @@ export default function App() {
     const subCategory = String(form.get("subCategory") || "").trim() || undefined;
     const type = form.get("type") === "expense" ? "expense" : "income";
     const rawAmount = Number(form.get("amount"));
-    const amount = Math.round(rawAmount * 100) / 100;
+    const amount = roundMoney(rawAmount);
     const date = String(form.get("date") || "");
 
     // A heading-only main category cannot take a new entry. An entry that
