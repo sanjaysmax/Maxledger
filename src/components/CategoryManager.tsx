@@ -587,29 +587,34 @@ export default function CategoryManager({
             const categoryEmoji = emojiFor(category.name, categories, category.type);
 
             return (
-              <article className={`cm-row mx-row${parent ? " cm-row--sub" : ""}`} key={category.id}>
-                {categoryEmoji ? (
-                  <span className="emoji-badge" aria-hidden="true">{categoryEmoji}</span>
-                ) : (
-                  <span
-                    className="cm-dot"
-                    style={{ background: category.color || "#91A86B" }}
-                  />
-                )}
+              <article
+                className={`cm-row mx-row${parent ? " cm-row--sub" : ""}${kids.length ? " cm-row--parent" : ""}`}
+                key={category.id}
+              >
+                <span className="cm-lead" aria-hidden="true">
+                  {categoryEmoji ? (
+                    <span className="emoji-badge">{categoryEmoji}</span>
+                  ) : (
+                    <span
+                      className="cm-dot"
+                      style={{ background: category.color || "#91A86B" }}
+                    />
+                  )}
+                </span>
                 <div className="cm-info">
                   <strong>{category.name}</strong>
-                  <span>
+                  {parent ? <span className="cm-sr">Sub category of {parent.name}. </span> : null}
+                  <span className={used === 0 ? "cm-unused" : undefined}>
                     {used === 0
                       ? "Not used yet"
                       : `${used} transaction${used === 1 ? "" : "s"}`}
+                    {kids.length
+                      ? ` · ${kids.length} sub categor${kids.length === 1 ? "y" : "ies"}`
+                      : ""}
                   </span>
-                  {parent ? (
-                    <span className="cm-sub-line">Sub category of {parent.name}</span>
-                  ) : null}
-                  {kids.length ? (
+                  {kids.length && own > 0 ? (
                     <span className="cm-sub-line">
-                      Heading only · {kids.map(kid => kid.name).join(" · ")}
-                      {own > 0 ? ` · ${own} older entr${own === 1 ? "y" : "ies"} here` : ""}
+                      {own} older entr{own === 1 ? "y" : "ies"} kept on this heading
                     </span>
                   ) : null}
                   {category.subCategories?.length ? (
