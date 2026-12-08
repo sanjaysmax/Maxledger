@@ -13,6 +13,8 @@ interface Props {
   /** False when the person chose reduced motion. */
   animate: boolean;
   formatMoney: (amount: number) => string;
+  /** Colour for the slice at this rank. Defaults to the red spending ramp. */
+  colorFor?: (index: number) => string;
 }
 
 /**
@@ -20,7 +22,12 @@ interface Props {
  * Slice colours come from spendingColor(rank), the same colours the category
  * list uses for its dots, so the two always match.
  */
-export default function SpendingPieChart({ data, animate, formatMoney }: Props) {
+export default function SpendingPieChart({
+  data,
+  animate,
+  formatMoney,
+  colorFor = spendingColor
+}: Props) {
   const theme = useMemo(() => readChartTheme(), []);
 
   return (
@@ -51,7 +58,7 @@ export default function SpendingPieChart({ data, animate, formatMoney }: Props) 
           animationEasing="ease-out"
         >
           {data.map((slice, index) => (
-            <Cell key={slice.name} fill={spendingColor(index)} />
+            <Cell key={slice.name} fill={colorFor(index)} />
           ))}
         </Pie>
       </PieChart>
