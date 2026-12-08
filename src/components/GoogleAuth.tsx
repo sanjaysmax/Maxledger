@@ -2,7 +2,12 @@ import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { signInWithGoogle } from "../services/supabase";
 
-export default function GoogleAuth() {
+interface Props {
+  /** Open the app without signing in. Data stays on this device. */
+  onGuest?: () => void;
+}
+
+export default function GoogleAuth({ onGuest }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -72,11 +77,24 @@ export default function GoogleAuth() {
           {loading ? "Connecting…" : "Continue with Google"}
         </button>
 
+        {onGuest && (
+          <button
+            type="button"
+            className="auth-guest"
+            onClick={onGuest}
+            disabled={loading}
+          >
+            Continue as guest
+          </button>
+        )}
+
         {error && <p role="alert" className="auth-error">{error}</p>}
 
         <small className="auth-note">
           <ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" />
-          Your existing local data stays on this device.
+          {onGuest
+            ? "Guest data stays on this device only, with no cloud backup."
+            : "Your existing local data stays on this device."}
         </small>
       </section>
     </main>
