@@ -266,20 +266,6 @@ async function saveReport(options: ReportOptions): Promise<void> {
   }
 }
 
-export function printFinancialReport(data: AppData): void {
-  const title = "MaxLedger Financial Report";
-
-  void saveReport({
-    title,
-    subtitles: [`Financial Report · Generated ${formatDateTime12()}`],
-    transactions: data.transactions,
-    pendingPayments: data.pendingPayments,
-    netLabel: "Net balance",
-    includeMonthly: true,
-    categories: data.categories
-  });
-}
-
 export function printPeriodFinancialReport(
   transactions: Transactions,
   periodLabel: string,
