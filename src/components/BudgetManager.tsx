@@ -21,6 +21,7 @@ import EmptyState from "./EmptyState";
 import { monthKey } from "../services/dateRanges";
 import { showToast } from "../services/toast";
 import { isReducedMotion } from "../services/motionPref";
+import { categoryPath, childrenOf, rolledUpAmount } from "../services/categoryTree";
 import MoneyText from "./MoneyText";
 
 export type { Budget } from "../types";
@@ -103,6 +104,28 @@ export default function BudgetManager({
         (item.month || getCurrentMonth()) === selectedMonth
     );
 
+    // A main category's budget already includes its sub categories, so a
+    // budget on both would count the same spending twice.
+    const chosen = categories.find(c => c.name === category && c.type === "expense");
+    const overlapIds = chosen
+      ? [
+          chosen.parentId,
+          ...childrenOf(categories, chosen.id).map(child => child.id)
+        ].filter(Boolean)
+      : [];
+    const overlap = monthBudgets.find(item =>
+      overlapIds.some(id => categories.find(c => c.id === id)?.name === item.category)
+    );
+
+    if (!existing && overlap) {
+      showToast(
+        chosen?.parentId
+          ? `"${overlap.category}" already has a budget that includes "${category}". Remove it first to budget "${category}" on its own.`
+          : `"${overlap.category}" has its own budget, which "${category}" already includes. Remove it first to budget the whole of "${category}".`
+      );
+      return;
+    }
+
     if (existing) {
       onChange(
         budgets.map(item =>
@@ -157,7 +180,10 @@ export default function BudgetManager({
   }
 
   function getSpent(name: string) {
-    return name === "Overall" ? totalSpent : spending[name] || 0;
+    // A main category counts its own entries plus all its sub categories.
+    return name === "Overall"
+      ? totalSpent
+      : rolledUpAmount(categories, spending, name, "expense");
   }
 
   function getBudgetStatus(item: Budget): Exclude<BudgetStatusFilter, "all"> {
@@ -354,7 +380,7 @@ export default function BudgetManager({
               .filter(item => item.type === "expense")
               .map(item => (
                 <option key={item.id} value={item.name}>
-                  {item.name}
+                  {categoryPath(categories, item)}
                 </option>
               ))}
           </select>
@@ -538,6 +564,21 @@ export default function BudgetManager({
                     <span>{Math.round(percentage)}%</span>
                   </div>
                 </div>
+
+                {(() => {
+                  const parts = childrenOf(
+                    categories,
+                    categories.find(c => c.name === item.category && c.type === "expense")?.id ?? ""
+                  )
+                    .map(child => ({ name: child.name, value: spending[child.name] || 0 }))
+                    .filter(part => part.value > 0);
+
+                  return parts.length > 0 ? (
+                    <p className="cm-hint">
+                      Includes {parts.map(part => `${part.name} ${currency(part.value)}`).join(" · ")}
+                    </p>
+                  ) : null;
+                })()}
               </article>
             );
           })
