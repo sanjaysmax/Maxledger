@@ -27,10 +27,19 @@ import { labelWithEmoji } from "../services/emoji";
 import { isReducedMotion } from "../services/motionPref";
 import MoneyText from "./MoneyText";
 import { calculateTotals } from "../services/totals";
+import { subMoney, sumMoney } from "../services/money";
 import CountUp from "./CountUp";
 
 type WidgetId = "balance" | "recent" | "pending";
 type WidgetSize = "compact" | "expanded";
+
+/** What is still to be received on a payment, never below zero. Exact in paise. */
+function pendingAmount(payment: PendingPayment): number {
+  return Math.max(
+    0,
+    subMoney(payment.expectedAmount, sumMoney(payment.receipts.map(receipt => receipt.amount)))
+  );
+}
 
 interface Props {
   balance: number;
@@ -238,22 +247,10 @@ export default function CustomDashboard({
     const activePayments = pendingPayments.filter(payment => {
     if (payment.status === "cancelled") return false;
 
-    const received = payment.receipts.reduce(
-      (sum, receipt) => sum + receipt.amount,
-      0
-    );
-
-    return payment.expectedAmount - received > 0.009;
+    return pendingAmount(payment) > 0;
   });
 
-  const outstanding = activePayments.reduce((total, payment) => {
-    const received = payment.receipts.reduce(
-      (sum, receipt) => sum + receipt.amount,
-      0
-    );
-
-    return total + Math.max(0, payment.expectedAmount - received);
-  }, 0);
+  const outstanding = sumMoney(activePayments.map(pendingAmount));
 
   // This month, by local date.
   const now = new Date();
