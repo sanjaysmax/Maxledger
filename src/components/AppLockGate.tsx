@@ -10,7 +10,8 @@ import {
 import { shouldLock } from "../services/appLockMath";
 import { authenticateBiometric } from "../services/biometric";
 import { confirmAction } from "../services/confirm";
-import { logout } from "../services/supabase";
+import { auth, logout } from "../services/supabase";
+import { setGuestMode } from "../services/guestMode";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
@@ -229,7 +230,9 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
 
   async function forgot() {
     const ok = await confirmAction(
-      "Signing out turns off the app lock on this phone. Your data stays safe in your cloud account and comes back when you sign in again.",
+      auth.currentUser
+        ? "Signing out turns off the app lock on this phone. Your data stays safe in your cloud account and comes back when you sign in again."
+        : "This turns off the app lock and returns to the sign-in screen. Guest data stays on this phone, and you can open it again with Continue as guest.",
       {
         title: info?.hasPin ? "Forgot PIN?" : "Can't unlock?",
         confirmLabel: "Sign out",
@@ -241,6 +244,7 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
 
     try {
       await logout();
+      if (!auth.currentUser) await setGuestMode(false);
       await removeAppLock();
     } catch {
       setMessage("Could not sign out. Check your connection and try again.");
