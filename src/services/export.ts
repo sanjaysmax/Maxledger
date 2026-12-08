@@ -1,4 +1,5 @@
-import type { PendingPayment, Transaction } from "../types";
+import type { Category, PendingPayment, Transaction } from "../types";
+import { categoryPlace } from "./categoryTree";
 import { PENDING_STATUS_LABELS, pendingStatusKey, receivedTotal, remainingAmount } from "./pendingMath";
 import { saveFileToDevice } from "./files";
 import { showError, showToast } from "./toast";
@@ -40,8 +41,49 @@ function buildCsv(headers: string[], rows: CsvCell[][]): string {
   return "\uFEFF" + lines.join("\r\n") + "\r\n";
 }
 
+/**
+ * The transactions CSV as text. Category is the main category and Sub Category
+ * the sub category (empty when there is none). Pass the category list so an
+ * entry filed under a sub category shows both.
+ */
+export function buildTransactionsCsv(
+  transactions: Transaction[],
+  categories: readonly Category[] = []
+): string {
+  const headers = [
+    "Date",
+    "Title",
+    "Type",
+    "Category",
+    "Sub Category",
+    "Amount",
+    "Event Attended Date",
+    "Payment Date",
+    "Notes"
+  ];
+
+  const rows = transactions.map(transaction => {
+    const place = categoryPlace(categories, transaction);
+
+    return [
+      transaction.date,
+      transaction.title,
+      capitalise(transaction.type),
+      place.main,
+      place.sub,
+      transaction.amount,
+      transaction.eventAttendedDate || "",
+      transaction.paymentDate || "",
+      transaction.notes || ""
+    ];
+  });
+
+  return buildCsv(headers, rows);
+}
+
 export async function exportTransactionsCSV(
-  transactions: Transaction[]
+  transactions: Transaction[],
+  categories: readonly Category[] = []
 ): Promise<void> {
   if (!transactions.length) {
     showToast("No transactions available to export.");
@@ -49,31 +91,9 @@ export async function exportTransactionsCSV(
   }
 
   try {
-    const headers = [
-      "Date",
-      "Title",
-      "Type",
-      "Category",
-      "Amount",
-      "Event Attended Date",
-      "Payment Date",
-      "Notes"
-    ];
-
-    const rows = transactions.map(transaction => [
-      transaction.date,
-      transaction.title,
-      capitalise(transaction.type),
-      transaction.category,
-      transaction.amount,
-      transaction.eventAttendedDate || "",
-      transaction.paymentDate || "",
-      transaction.notes || ""
-    ]);
-
     await saveFileToDevice(
       `MaxLedger-Transactions-${localToday()}.csv`,
-      { text: buildCsv(headers, rows) },
+      { text: buildTransactionsCsv(transactions, categories) },
       "text/csv;charset=utf-8"
     );
   } catch (error) {
