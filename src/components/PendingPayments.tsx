@@ -1,3 +1,4 @@
+import { entryCategories } from "../services/categoryTree";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Plus,
@@ -173,8 +174,8 @@ export default function PendingPayments({
   // "Pending payment" stays the default, then the person's own income categories.
   const incomeCategoryNames = [
     DEFAULT_INCOME_CATEGORY,
-    ...categories
-      .filter(item => item.type === "income" && item.name !== DEFAULT_INCOME_CATEGORY)
+    ...entryCategories(categories, "income")
+      .filter(item => item.name !== DEFAULT_INCOME_CATEGORY)
       .map(item => item.name)
   ];
 
