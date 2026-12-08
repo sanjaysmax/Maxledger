@@ -7,6 +7,7 @@ import { emojiFor } from "../services/emoji";
 import EmojiPicker from "./EmojiPicker";
 import EmptyState from "./EmptyState";
 import { isReducedMotion } from "../services/motionPref";
+import { childrenOf, hasChildren, parentProblem } from "../services/categoryTree";
 
 const MAX_SUBS = 30;
 
@@ -38,9 +39,11 @@ export default function CategoryManager({
   const [emoji, setEmoji] = useState("");
   const [subs, setSubs] = useState<string[]>([]);
   const [subInput, setSubInput] = useState("");
+  const [parentId, setParentId] = useState("");
 
   function resetForm() {
     setName("");
+    setParentId("");
     setEmoji("");
     setSubs([]);
     setSubInput("");
@@ -52,6 +55,7 @@ export default function CategoryManager({
   // Open an empty form for the tab that is showing, with the next palette colour.
   function openAddForm() {
     setEditingId(null);
+    setParentId("");
     setName("");
     setEmoji("");
     setSubs([]);
@@ -126,6 +130,30 @@ export default function CategoryManager({
 
     const finalSubs = addSub();
 
+    const parentError = parentProblem(categories, editingId, type, parentId);
+
+    if (parentError) {
+      showToast(parentError);
+      return;
+    }
+
+    // Entries already filed directly under the chosen main category stay
+    // there and still count in its total, but new entries need a sub category.
+    const chosenParent = parentId ? categories.find(c => c.id === parentId) : undefined;
+    const directEntries = chosenParent && chosenParent.id !== categories.find(c => c.id === editingId)?.parentId
+      && !hasChildren(categories, chosenParent.id)
+      ? transactions.filter(t => t.category === chosenParent.name && t.type === chosenParent.type).length
+      : 0;
+
+    if (chosenParent && directEntries > 0) {
+      const ok = await confirmAction(
+        `"${chosenParent.name}" already has ${directEntries} entr${directEntries === 1 ? "y" : "ies"}. They stay and still count in its total. After this, new entries must use a sub category of "${chosenParent.name}".`,
+        { title: "Add a sub category", confirmLabel: "Continue" }
+      );
+
+      if (!ok) return;
+    }
+
     if (editingId) {
       const oldCategory = categories.find(c => c.id === editingId);
       if (!oldCategory) return;
@@ -137,6 +165,13 @@ export default function CategoryManager({
       );
 
       const typeChanged = oldCategory.type !== type;
+
+      if (typeChanged && (oldCategory.parentId || hasChildren(categories, oldCategory.id))) {
+        showToast(
+          `"${oldCategory.name}" is part of a main category with sub categories. Move or remove them before changing its type.`
+        );
+        return;
+      }
 
       if (
         typeChanged &&
@@ -162,7 +197,7 @@ export default function CategoryManager({
 
       const updatedCategories = categories.map(c =>
         c.id === editingId
-          ? { ...c, name: cleanName, type, color, emoji, subCategories: finalSubs.length ? finalSubs : undefined, updatedAt: now }
+          ? { ...c, name: cleanName, type, color, emoji, subCategories: finalSubs.length ? finalSubs : undefined, parentId: parentId || undefined, updatedAt: now }
           : c
       );
 
@@ -192,6 +227,7 @@ export default function CategoryManager({
         icon: "circle",
         emoji: emoji || undefined,
         subCategories: finalSubs.length ? finalSubs : undefined,
+        parentId: parentId || undefined,
         updatedAt: Date.now()
       };
 
@@ -209,6 +245,7 @@ export default function CategoryManager({
     setEmoji(emojiFor(category.name, categories, category.type));
     setSubs(category.subCategories ?? []);
     setSubInput("");
+    setParentId(category.parentId ?? "");
     setShowForm(true);
 
     requestAnimationFrame(() => {
@@ -245,15 +282,24 @@ export default function CategoryManager({
       return;
     }
 
+    const childCount = childrenOf(categories, category.id).length;
+
     const confirmed = await confirmAction(
-      `Delete the category "${category.name}"?`,
+      childCount > 0
+        ? `Delete the category "${category.name}"? Its ${childCount} sub categor${childCount === 1 ? "y" : "ies"} will stay and become main categories.`
+        : `Delete the category "${category.name}"?`,
       { title: "Delete category", confirmLabel: "Delete", danger: true }
     );
 
     if (!confirmed) return;
 
+    // Its sub categories become main categories again; none is deleted.
+    const now = Date.now();
+
     onChange(
-      categories.filter(c => c.id !== category.id),
+      categories
+        .filter(c => c.id !== category.id)
+        .map(c => (c.parentId === category.id ? { ...c, parentId: undefined, updatedAt: now } : c)),
       transactions,
       budgets
     );
@@ -269,15 +315,36 @@ export default function CategoryManager({
   });
 
   const query = search.trim().toLowerCase();
-  const matches = (category: Category) =>
-    !query ||
-    category.name.toLowerCase().includes(query) ||
-    (category.subCategories ?? []).some(s => s.toLowerCase().includes(query));
+  const matches = (category: Category) => {
+    if (!query) return true;
+
+    const own = (item: Category) =>
+      item.name.toLowerCase().includes(query) ||
+      (item.subCategories ?? []).some(s => s.toLowerCase().includes(query));
+
+    const parent = category.parentId ? categories.find(c => c.id === category.parentId) : undefined;
+
+    return (
+      own(category) ||
+      Boolean(parent && own(parent)) ||
+      childrenOf(categories, category.id).some(own)
+    );
+  };
 
   const incomeMatches = categories.filter(c => c.type === "income" && matches(c)).length;
   const expenseMatches = categories.filter(c => c.type === "expense" && matches(c)).length;
 
-  const items = categories.filter(c => c.type === view && matches(c));
+  const visible = categories.filter(c => c.type === view && matches(c));
+  const visibleIds = new Set(visible.map(c => c.id));
+  // Each main category is followed by its sub categories.
+  const items = visible
+    .filter(c => !c.parentId || !visibleIds.has(c.parentId))
+    .flatMap(root => [root, ...visible.filter(c => c.parentId === root.id)]);
+
+  const parentOptions = categories.filter(
+    c => c.type === type && !c.parentId && c.id !== editingId
+  );
+  const editingHasChildren = editingId ? hasChildren(categories, editingId) : false;
   const swatches = colors.includes(color) ? colors : [color, ...colors];
 
   return (
@@ -357,7 +424,7 @@ export default function CategoryManager({
               type="button"
               className={type === "expense" ? "active" : ""}
               aria-pressed={type === "expense"}
-              onClick={() => setType("expense")}
+              onClick={() => { setType("expense"); setParentId(""); }}
             >
               <TrendingDown size={18} strokeWidth={1.5} /> Expense
             </button>
@@ -365,11 +432,30 @@ export default function CategoryManager({
               type="button"
               className={type === "income" ? "active" : ""}
               aria-pressed={type === "income"}
-              onClick={() => setType("income")}
+              onClick={() => { setType("income"); setParentId(""); }}
             >
               <TrendingUp size={18} strokeWidth={1.5} /> Income
             </button>
           </div>
+
+          <label htmlFor="category-parent">Main category (optional)</label>
+          <select
+            id="category-parent"
+            value={parentId}
+            disabled={editingHasChildren}
+            onChange={e => setParentId(e.target.value)}
+            aria-describedby="category-parent-hint"
+          >
+            <option value="">None (this is a main category)</option>
+            {parentOptions.map(item => (
+              <option key={item.id} value={item.id}>{item.name}</option>
+            ))}
+          </select>
+          <p className="cm-hint" id="category-parent-hint">
+            {editingHasChildren
+              ? "This category has sub categories, so it cannot be a sub category itself."
+              : "Pick a main category to make this a sub category of it. A main category with sub categories is only a heading: entries use its sub categories."}
+          </p>
 
           <label htmlFor="category-sub">Sub categories (optional)</label>
           <div className="cm-sub-add">
@@ -441,11 +527,14 @@ export default function CategoryManager({
       {items.length ? (
         <div className="cm-list mx-card">
           {items.map(category => {
-            const used = usage[`${category.type}:${category.name}`] || 0;
+            const kids = childrenOf(categories, category.id);
+            const parent = category.parentId ? categories.find(c => c.id === category.parentId) : undefined;
+            const own = usage[`${category.type}:${category.name}`] || 0;
+            const used = kids.reduce((sum, kid) => sum + (usage[`${kid.type}:${kid.name}`] || 0), own);
             const categoryEmoji = emojiFor(category.name, categories, category.type);
 
             return (
-              <article className="cm-row mx-row" key={category.id}>
+              <article className={`cm-row mx-row${parent ? " cm-row--sub" : ""}`} key={category.id}>
                 {categoryEmoji ? (
                   <span className="emoji-badge" aria-hidden="true">{categoryEmoji}</span>
                 ) : (
@@ -461,6 +550,15 @@ export default function CategoryManager({
                       ? "Not used yet"
                       : `${used} transaction${used === 1 ? "" : "s"}`}
                   </span>
+                  {parent ? (
+                    <span className="cm-sub-line">Sub category of {parent.name}</span>
+                  ) : null}
+                  {kids.length ? (
+                    <span className="cm-sub-line">
+                      Heading only · {kids.map(kid => kid.name).join(" · ")}
+                      {own > 0 ? ` · ${own} older entr${own === 1 ? "y" : "ies"} here` : ""}
+                    </span>
+                  ) : null}
                   {category.subCategories?.length ? (
                     <span className="cm-sub-line">{category.subCategories.join(" · ")}</span>
                   ) : null}
