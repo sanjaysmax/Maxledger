@@ -123,6 +123,11 @@ export interface Category {
   emoji?: string;
   /** Sub category names under this category. Missing means none. */
   subCategories?: string[];
+  /**
+   * Id of the main category this one belongs to. Missing means this is a main
+   * category. A main category that has sub categories takes no entries itself.
+   */
+  parentId?: string;
   updatedAt?: number;
 }
 
