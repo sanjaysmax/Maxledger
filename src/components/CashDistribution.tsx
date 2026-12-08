@@ -49,6 +49,8 @@ import {
 } from "../services/distributionMath";
 import { emojiFor, labelWithEmoji } from "../services/emoji";
 import { formatDate, formatTime12, money, today } from "../services/format";
+import { round2, toPaise } from "../services/money";
+import { isValidIsoDate } from "../services/validation";
 import {
   computePeriodRange,
   eventsInRange,
@@ -565,8 +567,8 @@ export default function CashDistribution({
 
       case "pendingFirst":
         return items.sort((a, b) => {
-          const aOpen = eventPending(a) > 0.009 ? 1 : 0;
-          const bOpen = eventPending(b) > 0.009 ? 1 : 0;
+          const aOpen = eventPending(a) > 0 ? 1 : 0;
+          const bOpen = eventPending(b) > 0 ? 1 : 0;
           if (aOpen !== bOpen) return bOpen - aOpen;
           return (b.eventAttendedDate || "").localeCompare(
             a.eventAttendedDate || ""
@@ -876,6 +878,11 @@ export default function CashDistribution({
       return;
     }
 
+    if (expectedDate && !isValidIsoDate(expectedDate)) {
+      showToast("Enter a valid expected payment date, or clear it.");
+      return;
+    }
+
     if (category === CUSTOM_OPTION && !customCategory.trim()) {
       showToast("Enter a name for the custom category, or pick another one.");
       return;
@@ -938,9 +945,7 @@ export default function CashDistribution({
         teamMemberId: id,
         memberName:
           person?.name || oldMember?.memberName || "Unknown member",
-        allocatedAmount: Math.round(
-          (allocationAmounts[id] || 0) * 100
-        ) / 100,
+        allocatedAmount: round2(allocationAmounts[id] || 0),
         payments: oldMember?.payments || [],
       };
     });
@@ -1037,7 +1042,7 @@ export default function CashDistribution({
       .find((item) => item.id === paymentEventId)
       ?.members.find((item) => item.id === paymentMemberId);
 
-    if (member && amount > memberPending(member) + 0.01) {
+    if (member && toPaise(amount) > toPaise(memberPending(member))) {
       return `Payment cannot exceed the pending amount (${money(memberPending(member))}).`;
     }
 
@@ -1135,7 +1140,7 @@ export default function CashDistribution({
   // It does not transfer money.
   async function payAllPendingMembers(event: CashDistribution) {
     const pendingMembers = event.members.filter(
-      (member) => memberPending(member) > 0.009
+      (member) => memberPending(member) > 0
     );
 
     if (pendingMembers.length === 0) {
@@ -1160,7 +1165,7 @@ export default function CashDistribution({
       updatedAt: now,
       members: event.members.map((member) => {
         const pending = memberPending(member);
-        if (pending <= 0.009) return member;
+        if (pending <= 0) return member;
 
         const payment: DistributionPayment = {
           id: makeId(),
@@ -1405,7 +1410,7 @@ export default function CashDistribution({
           </span>
         </div>
 
-        {pending > 0.009 && (
+        {pending > 0 && (
           <button
             type="button"
             className="cx-pay"
@@ -2251,7 +2256,7 @@ export default function CashDistribution({
 
                       <div className="cash-event-meta">
                         <span>{formatDate(event.eventAttendedDate)}</span>
-                        {event.expectedPaymentDate && pending > 0.009 && (
+                        {event.expectedPaymentDate && pending > 0 && (
                           <span>💰 Expected {formatDate(event.expectedPaymentDate)}</span>
                         )}
                         {event.category && (
@@ -2332,10 +2337,10 @@ export default function CashDistribution({
                     })}
                   </div>
 
-                  {!expanded && pending > 0.009 && (
+                  {!expanded && pending > 0 && (
                     <div className="cx-owed">
                       {event.members
-                        .filter((member) => memberPending(member) > 0.009)
+                        .filter((member) => memberPending(member) > 0)
                         .slice(0, 3)
                         .map((member) => (
                           <div className="cx-owed-row" key={member.id}>
@@ -2356,7 +2361,7 @@ export default function CashDistribution({
                           </div>
                         ))}
                       {event.members.filter(
-                        (member) => memberPending(member) > 0.009
+                        (member) => memberPending(member) > 0
                       ).length > 3 && (
                         <button
                           type="button"
@@ -2370,7 +2375,7 @@ export default function CashDistribution({
                   )}
 
                   <div className="cash-event-actions">
-                    {pending > 0.009 && (
+                    {pending > 0 && (
                       <button
                         className="cash-btn cash-btn-primary"
                         type="button"
@@ -2764,7 +2769,7 @@ export default function CashDistribution({
                         const progress = report.allocated > 0
                           ? Math.min(100, (report.paid / report.allocated) * 100)
                           : 0;
-                        const status = report.pending <= 0.009
+                        const status = report.pending <= 0
                           ? "paid"
                           : report.paid > 0
                             ? "partial"
