@@ -13,6 +13,7 @@ import {
   type FocusEvent,
   type KeyboardEvent
 } from "react";
+import { categoryPath, entryCategories, hasChildren } from "./services/categoryTree";
 import { createPortal } from "react-dom";
 
 import {
@@ -407,9 +408,8 @@ export default function App() {
     return names;
   })();
 
-  const availableCategories = data.categories.filter(
-    category => category.type === formType
-  );
+  // A main category that has sub categories is a heading: entries use its sub categories.
+  const availableCategories = entryCategories(data.categories, formType);
 
   const visibleTransactions = useMemo(() => {
   const query = search.trim().toLowerCase();
@@ -564,9 +564,7 @@ export default function App() {
       : "₹••••••";
 
   function openAddFormOfType(type: TransactionType) {
-    const firstCategory = data.categories.find(
-      category => category.type === type
-    );
+    const firstCategory = entryCategories(data.categories, type)[0];
 
     cancelSheetClose();
     sheetDirtyRef.current = false;
@@ -654,9 +652,7 @@ export default function App() {
     setFieldErrors(current => ({ ...current, category: undefined }));
     setFormType(type);
 
-    const firstCategory = data.categories.find(
-      category => category.type === type
-    );
+    const firstCategory = entryCategories(data.categories, type)[0];
 
     setSelectedCategory(firstCategory?.name || "");
     setSelectedSub("");
@@ -726,10 +722,15 @@ export default function App() {
     const amount = Math.round(rawAmount * 100) / 100;
     const date = String(form.get("date") || "");
 
+    // A heading-only main category cannot take a new entry. An entry that
+    // already has it (saved before it got sub categories) may keep it.
+    const chosen = data.categories.find(
+      item => item.name === category && item.type === type
+    );
+
     const categoryExists =
-      data.categories.some(
-        item => item.name === category && item.type === type
-      ) || category === editingTransaction?.category;
+      Boolean(chosen && !hasChildren(data.categories, chosen.id)) ||
+      category === editingTransaction?.category;
 
     const optionalDateValue =
       type === "income" ? String(form.get("eventAttendedDate") || "") : "";
@@ -1600,7 +1601,9 @@ export default function App() {
 
                         {availableCategories.map(category => (
                           <option key={category.id} value={category.name}>
-                            {labelWithEmoji(category.name, data.categories, category.type)}
+                            {category.parentId
+                              ? categoryPath(data.categories, category)
+                              : labelWithEmoji(category.name, data.categories, category.type)}
                           </option>
                         ))}
                       </select>
@@ -2049,6 +2052,7 @@ export default function App() {
 
           {analyticsView === "analytics" ? (
             <Analytics
+              categories={data.categories}
               transactions={data.transactions}
               pendingPayments={data.pendingPayments}
               onExportCSV={rows => void exportTransactionsCSV(rows)}
@@ -2120,9 +2124,9 @@ export default function App() {
             pendingPayments={data.pendingPayments}
             onPendingPaymentsChange={handlePendingChange}
             transactions={data.transactions}
-            expenseCategories={data.categories
-              .filter(item => item.type === "expense")
-              .map(item => item.name)}
+            expenseCategories={entryCategories(data.categories, "expense").map(
+              item => item.name
+            )}
             onAddEventExpense={expense =>
               setData(current => ({
                 ...current,
