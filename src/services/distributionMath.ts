@@ -49,7 +49,7 @@ export const compareByExpectedDate = (
   b: CashDistribution
 ): number => {
   const rank = (event: CashDistribution): number =>
-    eventPending(event) <= 0.009 ? 2 : event.expectedPaymentDate ? 0 : 1;
+    eventPending(event) <= 0 ? 2 : event.expectedPaymentDate ? 0 : 1;
 
   const difference = rank(a) - rank(b);
   if (difference !== 0) return difference;
