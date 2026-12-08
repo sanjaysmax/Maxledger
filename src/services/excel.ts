@@ -665,20 +665,6 @@ export function fullDataSheets(data: AppData): SheetDefinition[] {
 /* One-call export helpers used by the UI                              */
 /* ------------------------------------------------------------------ */
 
-export function exportTransactionsExcel(
-  transactions: Transaction[],
-  categories: readonly Category[] = []
-): Promise<void> {
-  if (!transactions.length) {
-    showToast("No transactions available to export.");
-    return Promise.resolve();
-  }
-
-  return saveWorkbook("MaxLedger-Transactions", [
-    transactionsSheet(transactions, "Transactions", categories)
-  ]);
-}
-
 export function exportFinancialReportExcel(
   transactions: Transaction[],
   label: string,
