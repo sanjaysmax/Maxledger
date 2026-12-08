@@ -260,10 +260,3 @@ export async function saveData(
     );
   }
 }
-
-export async function clearLocalData(): Promise<void> {
-  for (const key of [getStorageKey(), getLegacyStorageKey()]) {
-    await Preferences.remove({ key });
-    localStorage.removeItem(key);
-  }
-}
