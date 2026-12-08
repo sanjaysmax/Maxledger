@@ -3,12 +3,13 @@
  * transactions. The text PDF and the HTML fallback both read from this, so
  * they can never disagree. Nothing here changes or invents financial data.
  */
-import type { Transaction } from "../types";
+import type { Category, Transaction } from "../types";
+import { categoryPlace, rollUpByMain } from "./categoryTree";
 import { addMoney, round2, subMoney, sumMoney } from "./money";
 
 type Item = Pick<
   Transaction,
-  "id" | "title" | "amount" | "category" | "type" | "date" | "notes" | "eventAttendedDate" | "paymentDate"
+  "id" | "title" | "amount" | "category" | "subCategory" | "type" | "date" | "notes" | "eventAttendedDate" | "paymentDate"
 >;
 
 export interface TypeStats {
@@ -20,12 +21,23 @@ export interface TypeStats {
   highest: Item | null;
 }
 
+export interface SubCategoryRow {
+  name: string;
+  total: number;
+  count: number;
+  /** Share of the type's total (not of the main category), 0-100. */
+  share: number;
+}
+
 export interface CategoryRow {
+  /** The main category's name. A sub category's amount is inside it. */
   category: string;
   total: number;
   count: number;
   /** Share of the type's total, 0-100. */
   share: number;
+  /** Sub categories inside this main, largest first. Missing when it has none. */
+  subs?: SubCategoryRow[];
 }
 
 export interface MonthRow {
@@ -91,28 +103,41 @@ function stats(items: Item[]): TypeStats {
   };
 }
 
-function categories(items: Item[], total: number): CategoryRow[] {
-  const map = new Map<string, { total: number; count: number }>();
+function categories(
+  items: Item[],
+  total: number,
+  list: readonly Category[]
+): CategoryRow[] {
+  const share = (amount: number) => (total > 0 ? (amount / total) * 100 : 0);
 
-  for (const item of items) {
-    const key = item.category || "Uncategorised";
-    const entry = map.get(key) ?? { total: 0, count: 0 };
-    entry.total = addMoney(entry.total, amountOf(item));
-    entry.count += 1;
-    map.set(key, entry);
-  }
-
-  return [...map.entries()]
-    .map(([category, entry]) => ({
-      category,
-      total: entry.total,
-      count: entry.count,
-      share: total > 0 ? (entry.total / total) * 100 : 0
+  return rollUpByMain(list, items, amountOf)
+    .map(group => ({
+      category: group.main || "Uncategorised",
+      total: group.total,
+      count: group.count,
+      share: share(group.total),
+      ...(group.subs.length > 0
+        ? {
+            subs: group.subs.map(sub => ({
+              name: sub.name,
+              total: sub.total,
+              count: sub.count,
+              share: share(sub.total)
+            }))
+          }
+        : {})
     }))
     .sort((a, b) => b.total - a.total || a.category.localeCompare(b.category));
 }
 
-export function buildLedgerModel(source: readonly Item[]): LedgerModel {
+/**
+ * Pass the category list so entries under a sub category are listed inside
+ * their main category. Without it every entry is listed by its own name.
+ */
+export function buildLedgerModel(
+  source: readonly Item[],
+  categoryList: readonly Category[] = []
+): LedgerModel {
   const seen = new Set<string>();
   const transactions = source
     .filter(item => {
@@ -160,8 +185,8 @@ export function buildLedgerModel(source: readonly Item[]): LedgerModel {
     savingsRate: income.total > 0 ? (net / income.total) * 100 : 0,
     average: all.average,
     highest: all.highest,
-    incomeCategories: categories(incomeItems, income.total),
-    expenseCategories: categories(expenseItems, expense.total),
+    incomeCategories: categories(incomeItems, income.total, categoryList),
+    expenseCategories: categories(expenseItems, expense.total, categoryList),
     months,
     positiveMonths: months.filter(m => m.net > 0).length,
     negativeMonths: months.filter(m => m.net < 0).length,
@@ -187,6 +212,16 @@ export function noteText(
   if (item.eventAttendedDate) parts.push(`Event: ${fmt(item.eventAttendedDate)}`);
   if (item.paymentDate) parts.push(`Paid: ${fmt(item.paymentDate)}`);
   return parts.join("\n");
+}
+
+/** An entry's category for a details table: the main category, with its sub category on a second line. */
+export function categoryCell(
+  list: readonly Category[],
+  item: Pick<Transaction, "category" | "subCategory" | "type">
+): string {
+  const { main, sub } = categoryPlace(list, item);
+
+  return sub ? `${main}\n${sub}` : main;
 }
 
 const MAX_POINTS = 12;
