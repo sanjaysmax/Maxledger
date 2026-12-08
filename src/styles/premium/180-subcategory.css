@@ -13,3 +13,82 @@
 /* Real sub categories (a category with a main category). */
 .cm-row--sub { margin-left: var(--space-4); border-left: 2px solid var(--border-subtle); }
 .cm-hint { margin: 4px 0 0; color: var(--muted); font-size: var(--text-caption); }
+
+/* ---------- Categories list: parents and their sub categories read as one group ---------- */
+
+/* Icon slot: emoji badge and colour dot share one column, so names line up. */
+.app-shell .category-manager.cm7 .cm-lead {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+}
+
+.app-shell .category-manager.cm7 .cm-info span.cm-unused {
+  color: var(--muted);
+}
+
+/* A parent starts a new group: a little more air above it than between its children. */
+.app-shell .category-manager.cm7 .cm-row--parent,
+.app-shell .category-manager.cm7 .cm-row:not(.cm-row--sub) {
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+
+.app-shell .category-manager.cm7 .cm-row:not(.cm-row--sub) + .cm-row:not(.cm-row--sub) {
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Sub categories: indented under the parent's icon, joined by a green guide line,
+   with no rule between siblings. */
+.app-shell .category-manager.cm7 .cm-row--sub,
+.app-shell .category-manager.cm7 .cm-row + .cm-row--sub {
+  position: relative;
+  margin-left: 17px; /* centre of the parent's 34px icon slot */
+  padding: var(--space-1) 0 var(--space-1) var(--space-4);
+  border-top: 0;
+  border-left: 2px solid var(--green-line);
+  gap: var(--space-2);
+  min-height: 52px;
+}
+
+.app-shell .category-manager.cm7 .cm-row--sub + .cm-row:not(.cm-row--sub) {
+  border-top: 1px solid var(--border-subtle);
+  margin-top: var(--space-1);
+}
+
+/* Smaller icon and name than the parent, so the hierarchy shows at a glance. */
+.app-shell .category-manager.cm7 .cm-row--sub .cm-lead {
+  flex-basis: 28px;
+  width: 28px;
+  height: 28px;
+}
+
+.app-shell .category-manager.cm7 .cm-row--sub .emoji-badge {
+  width: 28px;
+  height: 28px;
+  font-size: 15px;
+}
+
+.app-shell .category-manager.cm7 .cm-row--sub .cm-info strong {
+  font-size: var(--text-label);
+}
+
+/* Delete is a quiet red until pressed, so a column of bins doesn't shout. */
+.app-shell .category-manager.cm7 .cm-actions button.cm-danger {
+  opacity: 0.72;
+}
+
+.app-shell .category-manager.cm7 .cm-actions button.cm-danger:active {
+  opacity: 1;
+}
+
+.cm-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
