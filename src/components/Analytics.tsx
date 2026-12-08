@@ -1,4 +1,4 @@
-import { parentOf } from "../services/categoryTree";
+import { exportCategoryOptions, matchesExportSelection, parentOf } from "../services/categoryTree";
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { useMotion } from "../services/motionPref";
 import {
@@ -430,19 +430,18 @@ export default function Analytics({
     [mode, transactions, selectedYear]
   );
 
-  // Categories that exist in the chosen period, for the export filter.
+  // Choices for the export filter, from the chosen period: each main category,
+  // then its sub categories. A main takes in all its sub categories.
   const exportCategories = useMemo(
-    () =>
-      [...new Set(filteredTransactions.map(item => item.category))]
-        .filter(Boolean)
-        .sort((a, b) => a.localeCompare(b)),
-    [filteredTransactions]
+    () => exportCategoryOptions(categories, filteredTransactions),
+    [categories, filteredTransactions]
   );
 
   // Chosen categories that exist in the current period. If none are left
   // (for example after changing the period), the export covers all categories.
   const activeCategories = useMemo(
-    () => exportSelected.filter(name => exportCategories.includes(name)),
+    () =>
+      exportSelected.filter(key => exportCategories.some(option => option.key === key)),
     [exportSelected, exportCategories]
   );
   const allCategories = activeCategories.length === 0;
@@ -452,9 +451,9 @@ export default function Analytics({
       allCategories
         ? filteredTransactions
         : filteredTransactions.filter(item =>
-            activeCategories.includes(item.category)
+            matchesExportSelection(categories, item, activeCategories)
           ),
-    [filteredTransactions, activeCategories, allCategories]
+    [categories, filteredTransactions, activeCategories, allCategories]
   );
 
   const exportLabel = allCategories
@@ -493,12 +492,13 @@ export default function Analytics({
       exportLabel,
       // Pending payments have no category, so only add them to the full report.
       allCategories ? pendingPayments : undefined,
-      { from: reportRange.from, to: reportRange.to }
+      { from: reportRange.from, to: reportRange.to },
+      categories
     );
   };
 
   const exportExcel = () => {
-    void exportFinancialReportExcel(exportRows, exportLabel);
+    void exportFinancialReportExcel(exportRows, exportLabel, categories);
   };
 
   // Step the chosen month back or forward. A cleared month input is ignored.
@@ -650,20 +650,20 @@ export default function Analytics({
               >
                 All categories
               </button>
-              {exportCategories.map(name => {
-                const selected = activeCategories.includes(name);
+              {exportCategories.map(option => {
+                const selected = activeCategories.includes(option.key);
                 return (
                   <button
-                    key={name}
+                    key={option.key}
                     type="button"
                     className={`filter-chip${
                       selected ? " filter-chip-active" : ""
                     }`}
                     aria-pressed={selected}
-                    onClick={() => toggleExportCategory(name)}
+                    onClick={() => toggleExportCategory(option.key)}
                     disabled={invalidRange}
                   >
-                    {name}
+                    {option.key}
                   </button>
                 );
               })}
