@@ -46,6 +46,14 @@
   font-weight: 700;
 }
 
+.app-shell.auth-screen .auth-logo {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
 .app-shell.auth-screen .auth-wordmark {
   color: var(--text);
   font-size: 18px;
