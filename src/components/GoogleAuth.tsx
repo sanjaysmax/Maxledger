@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { signInWithGoogle } from "../services/supabase";
 import TechText from "./TechText";
+import { LOGO_MARK } from "../assets/logoMark";
 
 interface Props {
   /** Open the app without signing in. Data stays on this device. */
@@ -37,7 +38,7 @@ export default function GoogleAuth({ onGuest }: Props) {
       <div className="auth-main">
         <header className="auth-hero">
           <div className="auth-brand">
-            <div className="brand-icon">M</div>
+            <img className="auth-logo" src={LOGO_MARK} alt="" width={44} height={44} />
             <div className="auth-wordmark auth-wordmark-fx">
               <TechText
                 text="MaxLedger"
