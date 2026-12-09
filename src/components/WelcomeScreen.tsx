@@ -1,4 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from "react";
+import BrandMark from "./BrandMark";
 import {
   BarChart3,
   Clock3,
@@ -74,7 +75,7 @@ export default function WelcomeScreen({
     >
       <div className="welcome-card">
         <div className="welcome-body">
-          <div className="brand-icon welcome-logo">M</div>
+          <BrandMark className="welcome-mark" size={72} />
 
           <p className="welcome-kicker">
             {isNewAccount ? "Account created" : "Signed in"}
