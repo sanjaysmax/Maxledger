@@ -9,6 +9,8 @@ import type {
 } from "../types";
 import {
   DEFAULT_CATEGORIES,
+  MAX_CLOCK_AHEAD_MS,
+  effectiveTime,
   isValidData,
   mergeData,
   mergePendingPayments,
@@ -94,6 +96,59 @@ describe("mergeRecords", () => {
     const merged = mergeRecords([budget("local", 5)], [budget("cloud", 9)]);
 
     expect(merged[0].category).toBe("cloud");
+  });
+});
+
+describe("a phone with a wrong clock", () => {
+  const NOW = 1_800_000_000_000;
+  const DAY = MAX_CLOCK_AHEAD_MS;
+
+  it("counts a far-future time as now, not as a year ahead", () => {
+    const merged = mergeRecords(
+      [tx("a", NOW - 1000, { title: "good edit" })],
+      [tx("a", NOW + 400 * DAY, { title: "wrong clock" })],
+      NOW
+    );
+
+    // The wrong-clock copy counts as "now", which is still newer than an edit
+    // made a second ago, so it can win this once. It cannot keep winning.
+    expect(merged[0].title).toBe("wrong clock");
+  });
+
+  it("loses to a real edit made after it", () => {
+    const wrong = tx("a", NOW + 400 * DAY, { title: "wrong clock" });
+    const later = tx("a", NOW + 5, { title: "real later edit" });
+
+    // Counting the wrong copy as 'now' lets a genuine later edit win.
+    expect(mergeRecords([wrong], [later], NOW)[0].title).toBe("real later edit");
+    expect(mergeRecords([later], [wrong], NOW)[0].title).toBe("real later edit");
+  });
+
+  it("still lets a normal small clock difference decide", () => {
+    const merged = mergeRecords(
+      [tx("a", NOW, { title: "local" })],
+      [tx("a", NOW + DAY / 2, { title: "cloud, half a day ahead" })],
+      NOW
+    );
+
+    expect(merged[0].title).toBe("cloud, half a day ahead");
+  });
+
+  it("does not change the saved times", () => {
+    const merged = mergeRecords(
+      [tx("a", 5)],
+      [tx("a", NOW + 400 * DAY)],
+      NOW
+    );
+
+    expect(merged[0].updatedAt).toBe(NOW + 400 * DAY);
+  });
+
+  it("effectiveTime caps only times more than a day ahead", () => {
+    expect(effectiveTime({ updatedAt: NOW + DAY }, NOW)).toBe(NOW + DAY);
+    expect(effectiveTime({ updatedAt: NOW + DAY + 1 }, NOW)).toBe(NOW);
+    expect(effectiveTime({ createdAt: 7 }, NOW)).toBe(7);
+    expect(effectiveTime({}, NOW)).toBe(0);
   });
 });
 
