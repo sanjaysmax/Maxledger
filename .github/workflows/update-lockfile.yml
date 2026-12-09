@@ -1,12 +1,19 @@
 name: Update lockfile
 
 # Runs when package.json changes (or when you tap "Run workflow" in the
-# Actions tab), then commits an updated package-lock.json if needed.
+# Actions tab). It refreshes package-lock.json, optionally applies safe
+# security fixes, checks that the app still type-checks, passes its tests and
+# builds, and only then commits the new lockfile.
 on:
   push:
     paths:
       - package.json
   workflow_dispatch:
+    inputs:
+      fix_audit:
+        description: "Also apply safe security fixes (npm audit fix, no breaking changes)"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -24,14 +31,53 @@ jobs:
       - name: Refresh package-lock.json
         run: npm install --package-lock-only --ignore-scripts
 
-      - name: Commit lockfile if it changed
+      - name: Apply safe security fixes
+        if: github.event_name == 'workflow_dispatch' && inputs.fix_audit
+        run: npm audit fix --package-lock-only --ignore-scripts
+
+      - name: Check whether the lockfile changed
+        id: changed
         run: |
           if git diff --quiet -- package-lock.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "Lockfile already up to date."
           else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add package-lock.json
-            git commit -m "chore: update package-lock.json"
-            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
+
+      # Nothing is committed unless the app still works with the new versions.
+      - name: Install from the new lockfile
+        if: steps.changed.outputs.changed == 'true'
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Type check
+        if: steps.changed.outputs.changed == 'true'
+        run: npm run typecheck
+
+      - name: Run tests
+        if: steps.changed.outputs.changed == 'true'
+        run: npm test
+
+      - name: Build
+        if: steps.changed.outputs.changed == 'true'
+        run: npm run build
+
+      - name: Commit lockfile
+        if: steps.changed.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "chore: update package-lock.json"
+          git push
+
+      # Shows what is still reported, so a warning is not silently ignored.
+      - name: Remaining audit findings
+        if: always()
+        run: |
+          {
+            echo "### npm audit (production dependencies)"
+            echo '```'
+            npm audit --omit=dev || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
