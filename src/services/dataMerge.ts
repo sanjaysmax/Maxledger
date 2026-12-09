@@ -158,11 +158,32 @@ export function migrateData(data: AppData): AppData {
   };
 }
 
+/**
+ * How far ahead of this device's clock a saved time may be before it is
+ * treated as a wrong clock on the phone that wrote it.
+ */
+export const MAX_CLOCK_AHEAD_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The time used to decide which copy of a record is newer. A time more than a
+ * day ahead of `now` can only come from a phone whose clock is wrong, so it
+ * counts as `now`. Without this, that phone would win every conflict from then
+ * on. The saved time itself is not changed.
+ */
+export function effectiveTime(
+  item: { updatedAt?: number; createdAt?: number },
+  now: number = Date.now()
+): number {
+  const time = item.updatedAt ?? item.createdAt ?? 0;
+
+  return time > now + MAX_CLOCK_AHEAD_MS ? now : time;
+}
+
 export function mergeRecords<T extends {
   id: string;
   updatedAt?: number;
   createdAt?: number;
-}>(local: T[], cloud: T[]): T[] {
+}>(local: T[], cloud: T[], now: number = Date.now()): T[] {
   const records = new Map<string, T>();
 
   for (const item of local) {
@@ -171,10 +192,8 @@ export function mergeRecords<T extends {
 
   for (const item of cloud) {
     const existing = records.get(item.id);
-    const existingTime = existing?.updatedAt ?? existing?.createdAt ?? 0;
-    const cloudTime = item.updatedAt ?? item.createdAt ?? 0;
 
-    if (!existing || cloudTime > existingTime) {
+    if (!existing || effectiveTime(item, now) > effectiveTime(existing, now)) {
       records.set(item.id, item);
     }
   }
@@ -183,7 +202,7 @@ export function mergeRecords<T extends {
 }
 
 const stamp = (item: { updatedAt?: number; createdAt?: number }) =>
-  item.updatedAt ?? item.createdAt ?? 0;
+  effectiveTime(item);
 
 /**
  * Merges two copies of the pending payments.
@@ -312,7 +331,10 @@ function newerPreferences(
   if (!a) return b;
   if (!b) return a;
 
-  return (b.updatedAt ?? 0) > (a.updatedAt ?? 0) ? b : a;
+  return effectiveTime({ updatedAt: b.updatedAt }) >
+    effectiveTime({ updatedAt: a.updatedAt })
+    ? b
+    : a;
 }
 
 export function mergeData(local: AppData, cloud: AppData): AppData {
