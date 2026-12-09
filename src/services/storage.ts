@@ -240,6 +240,18 @@ export interface SaveOptions {
    * cloud (and other devices) at all.
    */
   localOnly?: boolean;
+  /**
+   * Skip the device write because the caller has just written this same data
+   * with `localOnly`. Lets a delayed cloud save run without writing the whole
+   * ledger to the device a second time, and without risk of writing an older
+   * copy over a newer one.
+   */
+  skipLocalWrite?: boolean;
+}
+
+/** True when a cloud account is signed in, so a save can reach the cloud. */
+export function hasCloudAccount(): boolean {
+  return Boolean(auth.currentUser);
 }
 
 export async function saveData(
@@ -248,13 +260,16 @@ export async function saveData(
 ): Promise<"synced" | "local-only"> {
   const safeData = migrateData(data);
 
-  await writeLocalData(safeData);
+  // Every save takes a number, including device-only ones. A cloud save that
+  // finishes after a newer edit was saved must not write its merged copy back
+  // over that edit (see the check below).
+  const sequence = ++saveSequence;
+
+  if (!options.skipLocalWrite) await writeLocalData(safeData);
 
   const user = auth.currentUser;
 
   if (!user || options.localOnly) return "local-only";
-
-  const sequence = ++saveSequence;
 
   try {
     const run = saveQueue
