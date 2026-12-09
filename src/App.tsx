@@ -27,7 +27,12 @@ import {
 import EmptyState from "./components/EmptyState";
 import Skeleton from "./components/Skeleton";
 
-import { LocalDataUnreadableError, loadData, saveData } from "./services/storage";
+import {
+  LocalDataUnreadableError,
+  hasCloudAccount,
+  loadData,
+  saveData
+} from "./services/storage";
 import DataUnreadable from "./components/DataUnreadable";
 import { ensureEventCategories } from "./services/eventCategories";
 import { labelWithEmoji } from "./services/emoji";
@@ -68,8 +73,12 @@ import { exportPendingPaymentsPdf } from "./services/pendingReport";
 import { applyPendingEdit } from "./services/pendingEdit";
 import { onReminderTapped, syncPaymentReminders } from "./services/paymentReminders";
 import { today } from "./services/format";
-import { addMoney, round2 as roundMoney, subMoney, sumMoney } from "./services/money";
-import { isValidIsoDate } from "./services/validation";
+import { addMoney, round2 as roundMoney } from "./services/money";
+import {
+  deletePendingPaymentEntry,
+  deleteTransactionEntry,
+  receivePayment
+} from "./services/pendingActions";
 import { calculateTotals } from "./services/totals";
 import {
   exportPendingPaymentsExcel,
@@ -164,6 +173,10 @@ const NAV_TABS: { id: Tab; label: string; Icon: typeof Wallet }[] = [
 
 // The Home list entrance plays once per app session, not on every tab visit.
 let homeListPlayed = false;
+
+// A change is saved on the device at once. The cloud copy is uploaded once
+// edits have paused for this long, so a burst of edits is one upload.
+const CLOUD_SAVE_QUIET_MS = 1500;
 
 type SyncState = "idle" | "syncing" | "synced" | "local" | "offline" | "error";
 
@@ -276,6 +289,10 @@ export default function App() {
   // devices; once the toast is gone the delete is final and syncs normally.
   const holdCloudRef = useRef(false);
   const undoEntryRef = useRef<object | null>(null);
+  // The cloud save waiting for the quiet period to end, if any, and the last
+  // retry number seen (a new number means "upload now", not "wait").
+  const pendingCloudRef = useRef<(() => void) | null>(null);
+  const lastRetryTickRef = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -311,37 +328,84 @@ export default function App() {
     };
   }, []);
 
+  // Saving on the device is immediate. The upload to the cloud waits until
+  // edits have paused, then sends the ledger once.
   useEffect(() => {
     if (!loaded) return;
 
     const run = ++syncRunRef.current;
+    const retried = retryTick !== lastRetryTickRef.current;
+    lastRetryTickRef.current = retryTick;
+    let timer: number | undefined;
+
+    const fail = (error: unknown) => {
+      if (run !== syncRunRef.current) return;
+
+      // Offline is expected, not an error. The data is safe on the device
+      // and syncs automatically when the connection returns.
+      if (!navigator.onLine) {
+        setStorageError("");
+        setSyncState("offline");
+        return;
+      }
+
+      setSyncState("error");
+      setStorageError(
+        error instanceof Error
+          ? error.message
+          : "Unable to save your data. Your local data may still be available."
+      );
+    };
+
+    const pushToCloud = () => {
+      window.clearTimeout(timer);
+      if (pendingCloudRef.current === pushToCloud) pendingCloudRef.current = null;
+      if (run !== syncRunRef.current) return;
+
+      // An Undo is showing: the cloud save is sent when it ends.
+      if (holdCloudRef.current) {
+        setSyncState("local");
+        return;
+      }
+
+      saveData(data, { skipLocalWrite: true })
+        .then(status => {
+          if (run !== syncRunRef.current) return;
+
+          setStorageError("");
+          setSyncState(status === "synced" ? "synced" : "local");
+        })
+        .catch(fail);
+    };
+
     setSyncState("syncing");
 
-    saveData(data, { localOnly: holdCloudRef.current })
-      .then(status => {
+    saveData(data, { localOnly: true })
+      .then(() => {
         if (run !== syncRunRef.current) return;
 
         setStorageError("");
-        setSyncState(status === "synced" ? "synced" : "local");
-      })
-      .catch(error => {
-        if (run !== syncRunRef.current) return;
 
-        // Offline is expected, not an error. The data is safe on the device
-        // and syncs automatically when the connection returns.
-        if (!navigator.onLine) {
-          setStorageError("");
-          setSyncState("offline");
+        if (holdCloudRef.current || !hasCloudAccount()) {
+          setSyncState("local");
           return;
         }
 
-        setSyncState("error");
-        setStorageError(
-          error instanceof Error
-            ? error.message
-            : "Unable to save your data. Your local data may still be available."
-        );
-      });
+        // Upload now after a retry or when the app is not on screen;
+        // otherwise wait for a pause in editing.
+        pendingCloudRef.current = pushToCloud;
+        const wait =
+          retried || document.visibilityState === "hidden"
+            ? 0
+            : CLOUD_SAVE_QUIET_MS;
+        timer = window.setTimeout(pushToCloud, wait);
+      })
+      .catch(fail);
+
+    return () => {
+      window.clearTimeout(timer);
+      if (pendingCloudRef.current === pushToCloud) pendingCloudRef.current = null;
+    };
   }, [data, loaded, retryTick]);
 
   // Keeps phone reminders in step with the saved payments. A reminder is
@@ -378,22 +442,24 @@ export default function App() {
   // Tapping a reminder opens the Pending tab.
   useEffect(() => onReminderTapped(() => setActiveTab("pending")), []);
 
-  // Leaving the app makes a pending delete final, so it is not left unsynced.
+  // Leaving the app makes a pending delete final, and sends any cloud save
+  // that was still waiting, so neither is left unsynced.
   useEffect(() => {
-    const finalizePendingDelete = () => {
+    const onLeave = () => {
       if (undoEntryRef.current) dismissToast();
+      pendingCloudRef.current?.();
     };
 
     const onVisibility = () => {
-      if (document.visibilityState === "hidden") finalizePendingDelete();
+      if (document.visibilityState === "hidden") onLeave();
     };
 
     document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("pagehide", finalizePendingDelete);
+    window.addEventListener("pagehide", onLeave);
 
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("pagehide", finalizePendingDelete);
+      window.removeEventListener("pagehide", onLeave);
     };
   }, []);
 
@@ -869,36 +935,12 @@ export default function App() {
   }
 
   function deleteTransaction(id: string) {
-    const current = dataRef.current;
-    const removed = current.transactions.find(item => item.id === id);
+    const result = deleteTransactionEntry(dataRef.current, id, Date.now());
 
-    if (!removed) return;
+    if (!result) return;
 
     snapshotList(id);
-    applyUndoable(
-      {
-        ...current,
-        transactions: current.transactions.filter(item => item.id !== id),
-        pendingPayments:
-          removed.paymentId && removed.receiptId
-            ? current.pendingPayments.map(payment =>
-                payment.id === removed.paymentId
-                  ? {
-                      ...payment,
-                      receipts: payment.receipts.filter(
-                        receipt => receipt.id !== removed.receiptId
-                      ),
-                      updatedAt: Date.now()
-                    }
-                  : payment
-              )
-            : current.pendingPayments,
-        deletedTransactionIds: [
-          ...new Set([...(current.deletedTransactionIds || []), id])
-        ]
-      },
-      removed.paymentId ? "Payment entry deleted" : "Transaction deleted"
-    );
+    applyUndoable(result.data, result.label);
   }
 
   /**
@@ -906,26 +948,11 @@ export default function App() {
    * its received payments created. Undo brings all of it back.
    */
   function deletePendingPayment(id: string) {
-    const current = dataRef.current;
-    const removed = current.pendingPayments.find(item => item.id === id);
+    const next = deletePendingPaymentEntry(dataRef.current, id);
 
-    if (!removed) return;
+    if (!next) return;
 
-    const linkedIds = current.transactions
-      .filter(item => item.paymentId === id)
-      .map(item => item.id);
-
-    applyUndoable(
-      {
-        ...current,
-        pendingPayments: current.pendingPayments.filter(item => item.id !== id),
-        transactions: current.transactions.filter(item => item.paymentId !== id),
-        deletedTransactionIds: [
-          ...new Set([...(current.deletedTransactionIds || []), id, ...linkedIds])
-        ]
-      },
-      "Payment deleted"
-    );
+    applyUndoable(next, "Payment deleted");
   }
 
   function handleDistributionsChange(items: DistributionRecord[]) {
@@ -1071,85 +1098,13 @@ export default function App() {
     receipt: PaymentReceipt,
     category?: string
   ) {
-    setData(current => {
-      const payment = current.pendingPayments.find(
-        item => item.id === paymentId
-      );
-
-      // Cancelled payments never accept money, whatever the UI shows.
-      if (!payment || payment.status === "cancelled") return current;
-
-      // The same receipt can never be applied twice.
-      if (payment.receipts.some(item => item.id === receipt.id)) {
-        return current;
-      }
-
-      // Money can be recorded for an earlier day, but the date must be a real
-      // day and not in the future.
-      if (
-        !isValidIsoDate(receipt.receivedDate) ||
-        receipt.receivedDate > today()
-      ) {
-        return current;
-      }
-
-      const amount = roundMoney(receipt.amount);
-
-      const alreadyReceived = sumMoney(
-        payment.receipts.map(item => item.amount)
-      );
-
-      const remaining = subMoney(payment.expectedAmount, alreadyReceived);
-
-      if (!Number.isFinite(amount) || amount <= 0 || amount > remaining) {
-        return current;
-      }
-
-      const now = Date.now();
-
-      // A fast double tap creates a second receipt with a new id. Treat an
-      // identical income entry created moments ago as the same tap.
-      const looksLikeDoubleTap = current.transactions.some(
-        item =>
-          item.paymentId === paymentId &&
-          item.amount === amount &&
-          now - item.createdAt < 3000
-      );
-
-      if (looksLikeDoubleTap) return current;
-
-      const safeReceipt: PaymentReceipt = { ...receipt, amount };
-
-      const updatedPayment = {
-        ...payment,
-        receipts: [...payment.receipts, safeReceipt],
-        updatedAt: now
-      };
-
-      const incomeTransaction: Transaction = {
-        id: crypto.randomUUID(),
-        title: `Payment received - ${payment.customerName}`,
-        category: category?.trim() || payment.category || "Pending payment",
-        amount,
-        type: "income",
-        date: safeReceipt.receivedDate,
-        eventAttendedDate: payment.eventAttendedDate || undefined,
-        paymentDate: safeReceipt.receivedDate,
-        notes: safeReceipt.notes,
-        paymentId: payment.id,
-        receiptId: safeReceipt.id,
-        createdAt: now,
-        updatedAt: now
-      };
-
-      return {
-        ...current,
-        pendingPayments: current.pendingPayments.map(item =>
-          item.id === paymentId ? updatedPayment : item
-        ),
-        transactions: [incomeTransaction, ...current.transactions]
-      };
-    });
+    setData(current =>
+      receivePayment(current, paymentId, receipt, category, {
+        now: Date.now(),
+        today: today(),
+        newId: () => crypto.randomUUID()
+      })
+    );
   }
 
   // The add / edit form is a bottom sheet. While it is open: focus moves into
