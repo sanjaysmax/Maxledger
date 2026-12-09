@@ -13,6 +13,9 @@
     20px
     calc(20px + env(safe-area-inset-bottom, 0px));
   background: var(--bg);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
 }
 
 .app-shell.auth-screen .auth-main {
@@ -32,39 +35,6 @@
   align-items: center;
   gap: 12px;
   margin-bottom: 28px;
-}
-
-.app-shell.auth-screen .brand-icon {
-  width: 44px;
-  height: 44px;
-  margin: 0;
-  border-radius: 12px;
-  color: var(--on-green);
-  background: var(--green);
-  box-shadow: none;
-  font-size: 20px;
-  font-weight: 700;
-}
-
-.app-shell.auth-screen .auth-logo {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  object-fit: cover;
-}
-
-.app-shell.auth-screen .auth-wordmark {
-  color: var(--text);
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.app-shell.auth-screen .auth-wordmark-fx {
-  flex: 1;
-  min-width: 0;
-  height: 56px;
 }
 
 .app-shell.auth-screen .auth-hero h1 {
@@ -269,4 +239,137 @@
 
 :root[data-motion="reduced"] .app-shell.auth-screen .auth-google:active:not(:disabled) {
   transform: none;
+}
+
+/* ---------- Premium brand layer ---------- */
+
+/* One soft emerald aura behind the logo, fading into the page. Static, no animation. */
+.app-shell.auth-screen::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -140px;
+  left: -120px;
+  width: 520px;
+  height: 520px;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    rgba(66, 223, 152, 0.2),
+    rgba(66, 223, 152, 0.06) 55%,
+    transparent 100%
+  );
+}
+
+/* Fine grid that fades out downward, like ledger paper. */
+.app-shell.auth-screen::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(151, 177, 160, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(151, 177, 160, 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 55%);
+  mask-image: linear-gradient(180deg, #000 0%, transparent 55%);
+}
+
+.app-shell.auth-screen .auth-logo {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  box-shadow:
+    0 10px 30px rgba(66, 223, 152, 0.22),
+    0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+/* Wordmark: the scramble effect (TechText canvas) sits beside the logo. */
+.app-shell.auth-screen .auth-wordmark {
+  color: var(--text);
+}
+
+.app-shell.auth-screen .auth-wordmark-fx {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+}
+
+.app-shell.auth-screen .auth-hero h1 em {
+  font-style: normal;
+  color: var(--green);
+  background: linear-gradient(100deg, #8ff7c6 0%, #42df98 45%, #1fb877 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.app-shell.auth-screen .auth-brand {
+  gap: 14px;
+}
+
+/* Sample ledger: glass panel with a gradient hairline and a growth sparkline. */
+.app-shell.auth-screen .auth-preview {
+  position: relative;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(21, 31, 25, 0.92), rgba(12, 18, 15, 0.96)) padding-box,
+    linear-gradient(160deg, rgba(66, 223, 152, 0.5), rgba(151, 177, 160, 0.12) 40%, rgba(151, 177, 160, 0.06)) border-box;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.app-shell.auth-screen .auth-spark {
+  display: block;
+  width: 100%;
+  height: 40px;
+  margin-top: 12px;
+}
+
+.app-shell.auth-screen .auth-preview-total strong {
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+}
+
+/* Primary action: bright pill with a faint green lift. */
+.app-shell.auth-screen .auth-google {
+  box-shadow:
+    0 8px 28px rgba(66, 223, 152, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12);
+}
+
+/* Short phones: the sparkline is the first thing to go. */
+@media (max-height: 760px) {
+  .app-shell.auth-screen .auth-spark {
+    display: none;
+  }
+}
+
+/* ---------- Brand mark elsewhere ---------- */
+
+.app-shell .topbar .brand-mark {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(66, 223, 152, 0.14);
+}
+
+.welcome-screen.wl9 .welcome-mark {
+  display: block;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto var(--space-5);
+  border-radius: 20px;
+  box-shadow:
+    0 0 0 8px rgba(66, 223, 152, 0.06),
+    0 14px 40px rgba(66, 223, 152, 0.22);
+  animation: welcome-pop 520ms var(--ease-spring) both;
+}
+
+:root[data-motion="reduced"] .welcome-screen.wl9 .welcome-mark {
+  animation: none;
 }
