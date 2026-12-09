@@ -1,12 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import BrandMark from "./BrandMark";
-import {
-  BarChart3,
-  Clock3,
-  CloudUpload,
-  FileSpreadsheet,
-  Users
-} from "lucide-react";
+import { BarChart3, Clock3, CloudUpload, FileSpreadsheet, Users } from "lucide-react";
 
 type Props = {
   displayName: string;
@@ -82,9 +76,15 @@ export default function WelcomeScreen({
           </p>
 
           <h1 id="welcome-title">
-            {isNewAccount
-              ? `Welcome to MaxLedger, ${firstName}!`
-              : `Welcome back, ${firstName}!`}
+            {isNewAccount ? (
+              <>
+                Welcome to MaxLedger, <em>{firstName}</em>!
+              </>
+            ) : (
+              <>
+                Welcome back, <em>{firstName}</em>!
+              </>
+            )}
           </h1>
 
           <p className="welcome-lead">
@@ -126,11 +126,7 @@ export default function WelcomeScreen({
               Start Tutorial
             </button>
             <div className="welcome-actions-row">
-              <button
-                type="button"
-                className="welcome-secondary"
-                onClick={onContinue}
-              >
+              <button type="button" className="welcome-secondary" onClick={onContinue}>
                 Explore MaxLedger
               </button>
               {onSkip && (
