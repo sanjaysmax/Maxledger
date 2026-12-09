@@ -189,6 +189,73 @@ describe("mergeCashDistributions", () => {
   });
 });
 
+describe("mergeCashDistributions members", () => {
+  it("keeps a member added on one phone when the other phone edits the event later", () => {
+    // Phone B added m2 with a payment at 10:00; phone A renamed the event at 10:05.
+    const phoneA = [ev("e1", 105, [mem("m1")], { eventName: "Renamed" })];
+    const phoneB = [
+      ev("e1", 100, [mem("m1"), mem("m2", [pay("p-b", 400, "2026-11-05")])])
+    ];
+
+    for (const merged of [
+      mergeCashDistributions(phoneA, phoneB),
+      mergeCashDistributions(phoneB, phoneA)
+    ]) {
+      expect(merged[0].eventName).toBe("Renamed");
+      expect(merged[0].members.map(item => item.id).sort()).toEqual(["m1", "m2"]);
+      expect(total(merged)).toBe(400);
+    }
+  });
+
+  it("does not bring back a member that was deleted", () => {
+    const merged = mergeCashDistributions(
+      [ev("e1", 20, [mem("m1")])],
+      [ev("e1", 10, [mem("m1"), mem("m2", [pay("p-x", 100, "2026-11-05")])])],
+      new Set(["m2", "p-x"])
+    );
+
+    expect(merged[0].members.map(item => item.id)).toEqual(["m1"]);
+    expect(total(merged)).toBe(0);
+  });
+
+  it("lists the newer copy's members first, then the others", () => {
+    const merged = mergeCashDistributions(
+      [ev("e1", 20, [mem("m2"), mem("m1")])],
+      [ev("e1", 10, [mem("m1"), mem("m3")])]
+    );
+
+    expect(merged[0].members.map(item => item.id)).toEqual(["m2", "m1", "m3"]);
+  });
+
+  it("combines the payments of a member found on both sides", () => {
+    const merged = mergeCashDistributions(
+      [ev("e1", 20, [mem("m1", [pay("p-a", 100, "2026-11-05")])])],
+      [ev("e1", 10, [mem("m1", [pay("p-b", 50, "2026-11-06")]), mem("m2")])]
+    );
+
+    expect(merged[0].members).toHaveLength(2);
+    expect(paymentIds(merged)).toEqual(["p-a", "p-b"]);
+  });
+});
+
+describe("member deletes through mergeData", () => {
+  it("keeps the member from the older phone but drops a deleted one", () => {
+    const keepMember = mergeData(
+      withEvents([ev("e1", 105, [mem("m1")])]),
+      withEvents([ev("e1", 100, [mem("m1"), mem("m2")])])
+    );
+
+    expect(keepMember.cashDistributions?.[0].members).toHaveLength(2);
+
+    const dropMember = mergeData(
+      withEvents([ev("e1", 105, [mem("m1")])], ["m2"]),
+      withEvents([ev("e1", 100, [mem("m1"), mem("m2")])])
+    );
+
+    expect(dropMember.cashDistributions?.[0].members.map(item => item.id)).toEqual(["m1"]);
+  });
+});
+
 describe("mergeData with cash distribution payments", () => {
   it("keeps payments from both devices", () => {
     const merged = mergeData(
