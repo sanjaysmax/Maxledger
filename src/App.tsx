@@ -27,7 +27,8 @@ import {
 import EmptyState from "./components/EmptyState";
 import Skeleton from "./components/Skeleton";
 
-import { loadData, saveData } from "./services/storage";
+import { LocalDataUnreadableError, loadData, saveData } from "./services/storage";
+import DataUnreadable from "./components/DataUnreadable";
 import { ensureEventCategories } from "./services/eventCategories";
 import { labelWithEmoji } from "./services/emoji";
 import type {
@@ -56,7 +57,7 @@ import BackupReminder from "./components/BackupReminder";
 import FilterChips from "./components/FilterChips";
 import { RANGE_PRESETS, presetForRange, rangeForPreset, type RangePreset } from "./services/dateRanges";
 import CashDistribution from "./components/CashDistribution";
-import { distributionPaymentIds } from "./services/dataMerge";
+import { distributionMemberIds, distributionPaymentIds } from "./services/dataMerge";
 
 import { exportPendingPaymentsCSV, exportTransactionsCSV } from "./services/export";
 import { exportBackup } from "./services/backup";
@@ -67,7 +68,7 @@ import { exportPendingPaymentsPdf } from "./services/pendingReport";
 import { applyPendingEdit } from "./services/pendingEdit";
 import { onReminderTapped, syncPaymentReminders } from "./services/paymentReminders";
 import { today } from "./services/format";
-import { round2 as roundMoney } from "./services/money";
+import { addMoney, round2 as roundMoney, subMoney, sumMoney } from "./services/money";
 import { isValidIsoDate } from "./services/validation";
 import { calculateTotals } from "./services/totals";
 import {
@@ -103,14 +104,20 @@ const EMPTY_DATA: AppData = {
   teamMembers: [],
   cashDistributions: []
 };
-/** Adds the ids of payments removed from cash distribution events, so another device cannot bring them back. */
+/** Adds the ids of payments and members removed from cash distribution events, so another device cannot bring them back. */
 function withDeletedPayments(
   deleted: string[],
   before: DistributionRecord[] | undefined,
   after: DistributionRecord[]
 ): string[] {
-  const kept = new Set(distributionPaymentIds(after));
-  const removed = distributionPaymentIds(before).filter(id => !kept.has(id));
+  const kept = new Set([
+    ...distributionPaymentIds(after),
+    ...distributionMemberIds(after)
+  ]);
+  const removed = [
+    ...distributionPaymentIds(before),
+    ...distributionMemberIds(before)
+  ].filter(id => !kept.has(id));
 
   return removed.length ? Array.from(new Set([...deleted, ...removed])) : deleted;
 }
@@ -238,6 +245,8 @@ export default function App() {
   }, [activeTab]);
   useBackClose(showForm, closeForm);
   const [storageError, setStorageError] = useState("");
+  // True when the saved ledger exists but cannot be read. Nothing is saved then.
+  const [dataUnreadable, setDataUnreadable] = useState(false);
   const [formType, setFormType] = useState<TransactionType>("income");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedSub, setSelectedSub] = useState("");
@@ -284,11 +293,17 @@ export default function App() {
           setLoaded(true);
         }
       })
-      .catch(() => {
-        if (active) {
-          setStorageError("Unable to load saved data.");
-          setLoaded(true);
+      .catch(error => {
+        if (!active) return;
+
+        // Keep "loaded" false so no save runs and the stored ledger stays as is.
+        if (error instanceof LocalDataUnreadableError) {
+          setDataUnreadable(true);
+          return;
         }
+
+        setStorageError("Unable to load saved data.");
+        setLoaded(true);
       });
 
     return () => {
@@ -533,11 +548,11 @@ export default function App() {
 
   const visibleIncome = visibleTransactions
     .filter(item => item.type === "income")
-    .reduce((sum, item) => sum + item.amount, 0);
+    .reduce((sum, item) => addMoney(sum, item.amount), 0);
 
   const visibleExpenses = visibleTransactions
     .filter(item => item.type === "expense")
-    .reduce((sum, item) => sum + item.amount, 0);
+    .reduce((sum, item) => addMoney(sum, item.amount), 0);
 
   function clearTransactionFilters() {
     snapshotList();
@@ -1078,15 +1093,13 @@ export default function App() {
         return current;
       }
 
-      const round2 = (value: number) => Math.round(value * 100) / 100;
+      const amount = roundMoney(receipt.amount);
 
-      const amount = round2(receipt.amount);
-
-      const alreadyReceived = round2(
-        payment.receipts.reduce((sum, item) => sum + item.amount, 0)
+      const alreadyReceived = sumMoney(
+        payment.receipts.map(item => item.amount)
       );
 
-      const remaining = round2(payment.expectedAmount - alreadyReceived);
+      const remaining = subMoney(payment.expectedAmount, alreadyReceived);
 
       if (!Number.isFinite(amount) || amount <= 0 || amount > remaining) {
         return current;
@@ -1333,6 +1346,8 @@ export default function App() {
 
   // Recurring entries waiting for the person to add or skip them.
   const recurringDueCount = dueForConfirmation(data.recurringEntries, today()).length;
+
+  if (dataUnreadable) return <DataUnreadable />;
 
   if (!loaded) {
     return (
