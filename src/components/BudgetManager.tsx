@@ -23,6 +23,7 @@ import { showToast } from "../services/toast";
 import { isReducedMotion } from "../services/motionPref";
 import { categoryPath, childrenOf, rolledUpAmount } from "../services/categoryTree";
 import MoneyText from "./MoneyText";
+import { addMoney, subMoney, sumMoney } from "../services/money";
 
 export type { Budget } from "../types";
 
@@ -76,17 +77,16 @@ export default function BudgetManager({
           transaction.date.slice(0, 7) === selectedMonth
       )
       .forEach(transaction => {
-        result[transaction.category] =
-          (result[transaction.category] || 0) + transaction.amount;
+        result[transaction.category] = addMoney(
+          result[transaction.category] || 0,
+          transaction.amount
+        );
       });
 
     return result;
   }, [transactions, selectedMonth]);
 
-  const totalSpent = Object.values(spending).reduce(
-    (sum, value) => sum + value,
-    0
-  );
+  const totalSpent = sumMoney(Object.values(spending));
 
   function saveBudget(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -240,7 +240,7 @@ export default function BudgetManager({
   const overallBudget = monthBudgets.find(item => item.category === "Overall");
   const budgeted = overallBudget
     ? overallBudget.amount
-    : monthBudgets.reduce((sum, item) => sum + item.amount, 0);
+    : sumMoney(monthBudgets.map(item => item.amount));
   const usedPercent = budgeted > 0 ? (totalSpent / budgeted) * 100 : 0;
 
   const statusText = {
@@ -475,7 +475,7 @@ export default function BudgetManager({
           monthlyBudgets.map(item => {
             const spent = getSpent(item.category);
             const percentage = (spent / item.amount) * 100;
-            const remaining = item.amount - spent;
+            const remaining = subMoney(item.amount, spent);
             const status = getBudgetStatus(item);
 
             return (
