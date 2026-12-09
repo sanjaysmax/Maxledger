@@ -1,3 +1,4 @@
+import BrandMark from "./components/BrandMark";
 import BottomNav from "./components/BottomNav";
 import {
   lazy,
@@ -1346,9 +1347,7 @@ export default function App() {
     <main className="app-shell">
       <header className="topbar">
         <div className="brand">
-          <div className="brand-icon">
-            <Wallet />
-          </div>
+          <BrandMark className="brand-mark" size={40} />
 
           <div>
             <h1>MaxLedger</h1>
