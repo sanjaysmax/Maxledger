@@ -141,6 +141,21 @@ describe("event report", () => {
     expect(html).not.toContain("<A&B>");
   });
 
+  it("escapes customer, member and expense text so none of it runs as HTML", () => {
+    const bad = "<img src=x onerror=alert(1)>";
+    const hostile = buildEventReport(
+      { ...event, members: [{ ...event.members[0], memberName: bad }] },
+      [customer({ customerName: bad })],
+      [expense({ title: bad })],
+      TODAY
+    );
+
+    const html = buildEventReportHtml(hostile);
+
+    expect(html).not.toContain("<img");
+    expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
+  });
+
   it("offers presets first and merges custom categories without repeats", () => {
     expect(eventExpenseCategoryOptions(["food", "Props", " "]).slice(0, 8)).toEqual([
       "Venue",
