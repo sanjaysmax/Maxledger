@@ -100,6 +100,19 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      # The Capacitor template turns Android backup on. That would copy the
+      # ledger, the sign-in token and the app lock out of the phone into Google
+      # backups, so it is switched off here and checked.
+      - name: Turn off Android backup
+        run: |
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:allowBackup="true"/android:allowBackup="false"/' "$MANIFEST"
+          if ! grep -q 'android:allowBackup="false"' "$MANIFEST"; then
+            echo "::error::Could not turn off Android backup in the manifest."
+            exit 1
+          fi
+          grep -n "allowBackup" "$MANIFEST"
+
       - name: Install the permanent signing key
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
@@ -178,6 +191,18 @@ jobs:
             exit 1
           fi
           echo "Release APK is not debuggable." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check the release APK has Android backup turned off
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          BT="$SDK/build-tools/$(ls "$SDK/build-tools" | sort -V | tail -n 1)"
+          TREE=$("$BT/aapt2" dump xmltree --file AndroidManifest.xml android/app/build/outputs/apk/release/app-release.apk)
+          echo "$TREE" | grep -i "allowBackup" || true
+          if ! echo "$TREE" | grep -i "allowBackup" | grep -q "=false"; then
+            echo "::error::The release APK still allows Android backup."
+            exit 1
+          fi
+          echo "Android backup is turned off in the release APK." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Generate signing fingerprints
         run: |
