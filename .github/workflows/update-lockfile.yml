@@ -33,7 +33,10 @@ jobs:
 
       - name: Apply safe security fixes
         if: github.event_name == 'workflow_dispatch' && inputs.fix_audit
-        run: npm audit fix --package-lock-only --ignore-scripts
+        # npm audit fix exits 1 whenever any finding still needs a breaking
+        # change. That is reported in the summary below, so it must not fail
+        # the job (and block the lockfile commit).
+        run: npm audit fix --package-lock-only --ignore-scripts || true
 
       - name: Check whether the lockfile changed
         id: changed
