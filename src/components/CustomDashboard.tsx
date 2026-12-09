@@ -497,9 +497,8 @@ export default function CustomDashboard({
                   <p className="premium-muted">No pending payments.</p>
                 ) : (
                   activePayments.slice(0, 5).map(payment => {
-                    const received = payment.receipts.reduce(
-                      (sum, receipt) => sum + receipt.amount,
-                      0
+                    const received = sumMoney(
+                      payment.receipts.map(receipt => receipt.amount)
                     );
 
                     return (
@@ -512,7 +511,7 @@ export default function CustomDashboard({
                           <MoneyText
                             text={money(Math.max(
                               0,
-                              payment.expectedAmount - received
+                              subMoney(payment.expectedAmount, received)
                             ))}
                             className="mx-money--row"
                           />
