@@ -40,6 +40,9 @@ async function renderHtmlPdf(
 
   const iframe = document.createElement("iframe");
   iframe.setAttribute("aria-hidden", "true");
+  // No scripts may run inside the report. The page must stay same-origin so
+  // its layout can be measured and drawn into the PDF.
+  iframe.setAttribute("sandbox", "allow-same-origin");
   iframe.style.cssText =
     `position:fixed;left:-10000px;top:0;width:${PAGE_WIDTH_PX}px;` +
     "height:1200px;border:0;visibility:hidden;";
