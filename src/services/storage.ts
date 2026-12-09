@@ -55,13 +55,49 @@ function getLegacyStorageKey(): string {
     : "maxledger_data_v1_guest";
 }
 
-async function readFromKey(key: string): Promise<AppData | null> {
+type ReadResult =
+  | { status: "ok"; data: AppData }
+  | { status: "missing" }
+  | { status: "unreadable" };
+
+/**
+ * Thrown when the current ledger is stored on this device but cannot be read.
+ * The old copy must not be used instead, because saving it would overwrite
+ * the newer ledger that is still stored.
+ */
+export class LocalDataUnreadableError extends Error {
+  constructor() {
+    super(
+      "Your saved ledger is on this device but could not be read. It has not been changed."
+    );
+    this.name = "LocalDataUnreadableError";
+  }
+}
+
+function tryDecode(raw: string): AppData | null {
+  try {
+    const parsed = decodeLedger(JSON.parse(raw));
+
+    return isValidData(parsed) ? migrateData(parsed) : null;
+  } catch (error) {
+    console.error("Unable to read stored data:", error);
+
+    return null;
+  }
+}
+
+async function readFromKey(key: string): Promise<ReadResult> {
+  let foundValue = false;
+
   try {
     const result = await Preferences.get({ key });
 
     if (result.value) {
-      const parsed = decodeLedger(JSON.parse(result.value));
-      if (isValidData(parsed)) return migrateData(parsed);
+      foundValue = true;
+
+      const data = tryDecode(result.value);
+
+      if (data) return { status: "ok", data };
     }
   } catch (error) {
     console.warn("Capacitor storage unavailable:", error);
@@ -71,14 +107,17 @@ async function readFromKey(key: string): Promise<AppData | null> {
     const saved = localStorage.getItem(key);
 
     if (saved) {
-      const parsed = decodeLedger(JSON.parse(saved));
-      if (isValidData(parsed)) return migrateData(parsed);
+      foundValue = true;
+
+      const data = tryDecode(saved);
+
+      if (data) return { status: "ok", data };
     }
   } catch (error) {
     console.error("Unable to load local data:", error);
   }
 
-  return null;
+  return foundValue ? { status: "unreadable" } : { status: "missing" };
 }
 
 /**
@@ -104,16 +143,22 @@ export async function readRawLocalData(): Promise<string | null> {
 }
 
 async function readLocalData(): Promise<AppData> {
-  const accountKey = getStorageKey();
-  const accountData = await readFromKey(accountKey);
+  const account = await readFromKey(getStorageKey());
 
-  if (accountData) return accountData;
+  if (account.status === "ok") return account.data;
 
-  // First run after the paise change: move the old rupee copy across. The old
-  // copy is left where it is.
-  const legacyData = await readFromKey(getLegacyStorageKey());
+  // A current ledger is stored but cannot be read. Do not fall back to the old
+  // copy: it would be saved over the newer ledger. Stop so the data can be
+  // rescued first.
+  if (account.status === "unreadable") throw new LocalDataUnreadableError();
 
-  if (legacyData) {
+  // First run after the paise change (nothing stored under the new key): move
+  // the old rupee copy across. The old copy is left where it is.
+  const legacy = await readFromKey(getLegacyStorageKey());
+
+  if (legacy.status === "ok") {
+    const legacyData = legacy.data;
+
     try {
       await writeLocalData(legacyData);
     } catch (error) {
