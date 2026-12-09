@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { signInWithGoogle } from "../services/supabase";
+import BrandMark from "./BrandMark";
 import TechText from "./TechText";
-import { LOGO_MARK } from "../assets/logoMark";
 
 interface Props {
   /** Open the app without signing in. Data stays on this device. */
@@ -18,7 +18,6 @@ export default function GoogleAuth({ onGuest }: Props) {
       getComputedStyle(document.documentElement).getPropertyValue("--green").trim() ||
       "#42df98"
   );
-
   async function handleSignIn() {
     setLoading(true);
     setError("");
@@ -38,7 +37,7 @@ export default function GoogleAuth({ onGuest }: Props) {
       <div className="auth-main">
         <header className="auth-hero">
           <div className="auth-brand">
-            <img className="auth-logo" src={LOGO_MARK} alt="" width={44} height={44} />
+            <BrandMark className="auth-logo" size={48} />
             <div className="auth-wordmark auth-wordmark-fx">
               <TechText
                 text="MaxLedger"
@@ -53,7 +52,9 @@ export default function GoogleAuth({ onGuest }: Props) {
               />
             </div>
           </div>
-          <h1>Income, dues and event payouts in one ledger</h1>
+          <h1>
+            Income, dues and event payouts in <em>one ledger</em>
+          </h1>
           <p>Sign in with Google to open your ledger.</p>
         </header>
 
@@ -63,6 +64,27 @@ export default function GoogleAuth({ onGuest }: Props) {
             <span>Balance</span>
             <strong>₹84,350</strong>
           </div>
+          <svg className="auth-spark" viewBox="0 0 240 40" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="auth-spark-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#42df98" stopOpacity="0.28" />
+                <stop offset="1" stopColor="#42df98" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M0 32 L30 26 L58 29 L90 18 L124 22 L158 11 L196 14 L240 3 L240 40 L0 40 Z"
+              fill="url(#auth-spark-fill)"
+            />
+            <path
+              d="M0 32 L30 26 L58 29 L90 18 L124 22 L158 11 L196 14 L240 3"
+              fill="none"
+              stroke="#42df98"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
           <ul>
             <li>
               <span>Wedding event payout</span>
