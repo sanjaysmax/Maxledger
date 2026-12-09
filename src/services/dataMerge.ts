@@ -239,21 +239,28 @@ export function distributionPaymentIds(
   );
 }
 
+/** Ids of every member listed inside the given cash distribution events. */
+export function distributionMemberIds(
+  events: CashDistribution[] | undefined
+): string[] {
+  return (events || []).flatMap(event => event.members.map(member => member.id));
+}
+
 /**
  * Merges two copies of the cash distribution events.
  *
- * The newer copy of an event decides its own fields and its list of members,
- * but the payments of each member are combined by id. Without this, two
- * devices that each record a payment on the same event would overwrite each
- * other and one payment, which is real money, would silently disappear.
+ * The newer copy of an event decides its own fields. Its members and their
+ * payments are combined by id with the other copy. Without this, two devices
+ * that each change the same event would overwrite each other and a member or
+ * a payment, which is real money, would silently disappear.
  *
- * Payments listed in `removedPaymentIds` were deleted on some device, so a
- * device that has not synced yet cannot bring them back.
+ * Members and payments listed in `removedIds` were deleted on some device,
+ * so a device that has not synced yet cannot bring them back.
  */
 export function mergeCashDistributions(
   local: CashDistribution[],
   cloud: CashDistribution[],
-  removedPaymentIds: ReadonlySet<string> = new Set()
+  removedIds: ReadonlySet<string> = new Set()
 ): CashDistribution[] {
   const localById = new Map(local.map(event => [event.id, event]));
   const cloudById = new Map(cloud.map(event => [event.id, event]));
@@ -263,13 +270,20 @@ export function mergeCashDistributions(
     const fromCloud = cloudById.get(newest.id);
     const other = newest === fromLocal ? fromCloud : fromLocal;
 
-    const members = newest.members.map(member => {
+    // Members from the newer copy first, then any member only the other copy
+    // has (added on the other device), unless that member was deleted.
+    const newestIds = new Set(newest.members.map(member => member.id));
+    const extraMembers = (other?.members || []).filter(
+      member => !newestIds.has(member.id) && !removedIds.has(member.id)
+    );
+
+    const members = [...newest.members, ...extraMembers].map(member => {
       const otherMember = other?.members.find(item => item.id === member.id);
       const seen = new Set<string>();
       const payments: DistributionPayment[] = [];
 
       for (const payment of [...(member.payments || []), ...(otherMember?.payments || [])]) {
-        if (seen.has(payment.id) || removedPaymentIds.has(payment.id)) continue;
+        if (seen.has(payment.id) || removedIds.has(payment.id)) continue;
 
         seen.add(payment.id);
         payments.push(payment);
