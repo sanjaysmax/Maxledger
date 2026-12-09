@@ -373,3 +373,62 @@
 :root[data-motion="reduced"] .welcome-screen.wl9 .welcome-mark {
   animation: none;
 }
+
+/* ---------- Welcome screen: same brand layer as sign-in ---------- */
+
+/* Emerald aura behind the logo; it scrolls with nothing, so it never covers content. */
+.welcome-screen.wl9 {
+  background:
+    radial-gradient(
+      70% 34% at 50% 6%,
+      rgba(66, 223, 152, 0.2),
+      rgba(66, 223, 152, 0.05) 60%,
+      transparent 100%
+    ),
+    var(--bg);
+}
+
+.welcome-screen.wl9 .welcome-mark {
+  margin-bottom: var(--space-6);
+}
+
+/* "Account created" as a small pill. */
+.welcome-screen.wl9 .welcome-kicker {
+  display: inline-block;
+  padding: 4px 12px;
+  border: 1px solid var(--green-line);
+  border-radius: var(--radius-pill);
+  background: var(--green-soft);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+}
+
+.welcome-screen.wl9 .welcome-card h1 {
+  font-size: 1.875rem;
+  letter-spacing: var(--tracking-display);
+}
+
+.welcome-screen.wl9 .welcome-card h1 em {
+  font-style: normal;
+  color: var(--green);
+  background: linear-gradient(100deg, #8ff7c6 0%, #42df98 50%, #1fb877 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Feature rows: gradient hairline like the sign-in preview card. */
+.welcome-screen.wl9 .welcome-features li {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(21, 31, 25, 0.92), rgba(12, 18, 15, 0.96)) padding-box,
+    linear-gradient(160deg, rgba(66, 223, 152, 0.3), rgba(151, 177, 160, 0.1) 45%, rgba(151, 177, 160, 0.06)) border-box;
+}
+
+.welcome-screen.wl9 .welcome-feature-icon {
+  border: 1px solid var(--green-line);
+}
+
+.welcome-screen.wl9 .welcome-button {
+  box-shadow: 0 8px 28px rgba(66, 223, 152, 0.18);
+}
