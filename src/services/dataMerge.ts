@@ -266,6 +266,28 @@ export function distributionMemberIds(
 }
 
 /**
+ * Adds the ids of payments and members removed from cash distribution events,
+ * so another device cannot bring them back. Returns `deleted` itself when
+ * nothing was removed.
+ */
+export function withDeletedPayments(
+  deleted: string[],
+  before: CashDistribution[] | undefined,
+  after: CashDistribution[]
+): string[] {
+  const kept = new Set([
+    ...distributionPaymentIds(after),
+    ...distributionMemberIds(after)
+  ]);
+  const removed = [
+    ...distributionPaymentIds(before),
+    ...distributionMemberIds(before)
+  ].filter(id => !kept.has(id));
+
+  return removed.length ? Array.from(new Set([...deleted, ...removed])) : deleted;
+}
+
+/**
  * Merges two copies of the cash distribution events.
  *
  * The newer copy of an event decides its own fields. Its members and their
