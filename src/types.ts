@@ -220,6 +220,8 @@ export interface AppData {
   /** Undefined in data saved before recurring entries existed. */
   recurringEntries?: RecurringEntry[];
   deletedTransactionIds?: string[];
+  /** When each id in `deletedTransactionIds` was deleted (ms). Ids older than about a year are dropped. */
+  deletedAt?: Record<string, number>;
   /** Set when a backup is restored. The side with the newer value wins the sync outright, so deleted items cannot come back from another device. */
   restoreEpoch?: number;
   /** Dashboard widget order, visibility and size. Newest updatedAt wins when syncing. */
