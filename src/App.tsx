@@ -73,7 +73,7 @@ import { exportPendingPaymentsPdf } from "./services/pendingReport";
 import { applyPendingEdit } from "./services/pendingEdit";
 import { onReminderTapped, syncPaymentReminders } from "./services/paymentReminders";
 import { today } from "./services/format";
-import { addMoney, round2 as roundMoney } from "./services/money";
+import { addMoney, subMoney, round2 as roundMoney } from "./services/money";
 import {
   deletePendingPaymentEntry,
   deleteTransactionEntry,
@@ -1820,7 +1820,9 @@ export default function App() {
               groupedTransactions.map(group => {
                 const dayNet = group.items.reduce(
                   (sum, item) =>
-                    item.type === "income" ? sum + item.amount : sum - item.amount,
+                    item.type === "income"
+                      ? addMoney(sum, item.amount)
+                      : subMoney(sum, item.amount),
                   0
                 );
 
