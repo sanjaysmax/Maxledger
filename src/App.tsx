@@ -62,7 +62,7 @@ import BackupReminder from "./components/BackupReminder";
 import FilterChips from "./components/FilterChips";
 import { RANGE_PRESETS, presetForRange, rangeForPreset, type RangePreset } from "./services/dateRanges";
 import CashDistribution from "./components/CashDistribution";
-import { distributionMemberIds, distributionPaymentIds } from "./services/dataMerge";
+import { withDeletedPayments } from "./services/dataMerge";
 
 import { exportPendingPaymentsCSV, exportTransactionsCSV } from "./services/export";
 import { exportBackup } from "./services/backup";
@@ -113,23 +113,6 @@ const EMPTY_DATA: AppData = {
   teamMembers: [],
   cashDistributions: []
 };
-/** Adds the ids of payments and members removed from cash distribution events, so another device cannot bring them back. */
-function withDeletedPayments(
-  deleted: string[],
-  before: DistributionRecord[] | undefined,
-  after: DistributionRecord[]
-): string[] {
-  const kept = new Set([
-    ...distributionPaymentIds(after),
-    ...distributionMemberIds(after)
-  ]);
-  const removed = [
-    ...distributionPaymentIds(before),
-    ...distributionMemberIds(before)
-  ].filter(id => !kept.has(id));
-
-  return removed.length ? Array.from(new Set([...deleted, ...removed])) : deleted;
-}
 
 function withDeleted<T extends { id: string }>(
   current: AppData,
