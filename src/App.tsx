@@ -62,7 +62,7 @@ import BackupReminder from "./components/BackupReminder";
 import FilterChips from "./components/FilterChips";
 import { RANGE_PRESETS, presetForRange, rangeForPreset, type RangePreset } from "./services/dateRanges";
 import CashDistribution from "./components/CashDistribution";
-import { withDeletedPayments } from "./services/dataMerge";
+import { settleDeletedIds, withDeletedPayments } from "./services/dataMerge";
 
 import { exportPendingPaymentsCSV, exportTransactionsCSV } from "./services/export";
 import { exportBackup } from "./services/backup";
@@ -283,13 +283,15 @@ export default function App() {
     loadData()
       .then(saved => {
         if (active) {
-          setData({
-            ...saved,
-            budgets: saved.budgets || [],
-            teamMembers: saved.teamMembers || [],
-            eventCategories: saved.eventCategories,
-            cashDistributions: saved.cashDistributions || []
-          });
+          setData(
+            settleDeletedIds({
+              ...saved,
+              budgets: saved.budgets || [],
+              teamMembers: saved.teamMembers || [],
+              eventCategories: saved.eventCategories,
+              cashDistributions: saved.cashDistributions || []
+            })
+          );
           setLoaded(true);
         }
       })
