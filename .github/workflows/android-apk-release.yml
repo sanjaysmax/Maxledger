@@ -58,19 +58,25 @@ jobs:
           cp native/android/MainActivity.java "$DIR/MainActivity.java"
           ls -la "$DIR"
 
+      # Only the three folders the app saves exports into can be opened or
+      # shared from other apps. The app's private files, its cache and the
+      # rest of the phone's storage are not exposed.
       - name: Allow opening exported files (FileProvider paths)
         run: |
           mkdir -p android/app/src/main/res/xml
           cat > android/app/src/main/res/xml/file_paths.xml <<'XML'
           <?xml version="1.0" encoding="utf-8"?>
           <paths xmlns:android="http://schemas.android.com/apk/res/android">
-              <files-path name="files" path="." />
-              <cache-path name="cache" path="." />
-              <external-files-path name="external-files" path="." />
-              <external-cache-path name="external-cache" path="." />
-              <external-path name="external" path="." />
+              <external-path name="downloads_maxledger" path="Download/MaxLedger/" />
+              <external-path name="documents_maxledger" path="Documents/MaxLedger/" />
+              <external-files-path name="app_exports" path="MaxLedger/" />
           </paths>
           XML
+          if grep -q 'path="\."' android/app/src/main/res/xml/file_paths.xml; then
+            echo "::error::file_paths.xml exposes a whole folder."
+            exit 1
+          fi
+          cat android/app/src/main/res/xml/file_paths.xml
       
       - name: Allow payment reminder notifications (Android 13+)
         run: |
@@ -113,19 +119,50 @@ jobs:
           fi
           grep -n "allowBackup" "$MANIFEST"
 
+      # The key password comes from the repository secret
+      # ANDROID_KEYSTORE_PASSWORD. Until that secret is set, the old password
+      # still works so builds do not stop, and the log shows a warning.
       - name: Install the permanent signing key
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          set -euo pipefail
           if [ -z "$KEYSTORE_B64" ]; then
-            echo "::error::No permanent signing key found. Run 'Create permanent signing key' once first (see the "Android signing" section of README.md)."
+            echo "::error::No permanent signing key found. Run 'Create permanent signing key' once first (see the 'Android signing' section of README.md)."
             exit 1
           fi
-          mkdir -p "$HOME/.android" "$HOME/.config/.android"
-          echo "$KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
-          cp "$HOME/.android/debug.keystore" "$HOME/.config/.android/debug.keystore"
-          SHA1=$(keytool -list -v -keystore "$HOME/.android/debug.keystore" \
-            -alias androiddebugkey -storepass android \
+          KS="$RUNNER_TEMP/maxledger-release.keystore"
+          echo "$KEYSTORE_B64" | base64 -d > "$KS"
+
+          opens() {
+            keytool -list -keystore "$KS" -alias androiddebugkey \
+              -storepass:env CANDIDATE >/dev/null 2>&1
+          }
+
+          PASS=""
+          if [ -n "$KEYSTORE_PASSWORD" ]; then
+            CANDIDATE="$KEYSTORE_PASSWORD"; export CANDIDATE
+            if opens; then PASS="$KEYSTORE_PASSWORD"; fi
+          fi
+          if [ -z "$PASS" ]; then
+            CANDIDATE="android"; export CANDIDATE
+            if opens; then
+              PASS="android"
+              echo "::warning::The signing key still uses the old public password. Follow the 'Android signing' section of README.md to give it a strong one."
+            else
+              echo "::error::The signing key could not be opened. Check the secrets ANDROID_DEBUG_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD."
+              exit 1
+            fi
+          fi
+
+          if [ "$PASS" != "android" ]; then echo "::add-mask::$PASS"; fi
+          echo "MAXLEDGER_KEYSTORE=$KS" >> "$GITHUB_ENV"
+          echo "MAXLEDGER_KEYSTORE_PASSWORD=$PASS" >> "$GITHUB_ENV"
+
+          CANDIDATE="$PASS"; export CANDIDATE
+          SHA1=$(keytool -list -v -keystore "$KS" -alias androiddebugkey \
+            -storepass:env CANDIDATE \
             | awk -F': ' '/SHA1:/{gsub(":","",$2); print tolower($2)}')
           echo "EXPECTED_SHA1=$SHA1" >> "$GITHUB_ENV"
           echo "Signing key SHA-1: $SHA1"
@@ -134,14 +171,16 @@ jobs:
         run: |
           cat >> android/app/build.gradle <<'GRADLE'
 
-          // MaxLedger: sign release builds with the same permanent key.
+          // MaxLedger: sign release builds with the same permanent key. The
+          // key file and password come from the build environment, so no
+          // password is written into this file.
           android {
               signingConfigs {
                   maxledgerRelease {
-                      storeFile file(System.getProperty("user.home") + "/.android/debug.keystore")
-                      storePassword "android"
+                      storeFile file(System.getenv("MAXLEDGER_KEYSTORE"))
+                      storePassword System.getenv("MAXLEDGER_KEYSTORE_PASSWORD")
                       keyAlias "androiddebugkey"
-                      keyPassword "android"
+                      keyPassword System.getenv("MAXLEDGER_KEYSTORE_PASSWORD")
                   }
               }
               buildTypes {
@@ -221,3 +260,7 @@ jobs:
           path: android/app/build/outputs/apk/release/Maxledger.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Remove the key file from the runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/maxledger-release.keystore"
