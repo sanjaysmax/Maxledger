@@ -51,7 +51,7 @@ import {
 } from "../services/distributionMath";
 import { emojiFor, labelWithEmoji } from "../services/emoji";
 import { formatDate, formatTime12, money, today } from "../services/format";
-import { round2, toPaise } from "../services/money";
+import { round2, subMoney, sumMoney, toPaise } from "../services/money";
 import { isValidIsoDate } from "../services/validation";
 import {
   computePeriodRange,
@@ -622,9 +622,9 @@ export default function CashDistribution({
         ...person,
         rows,
         eventCount: rows.length,
-        allocated: rows.reduce((sum, row) => sum + row.allocated, 0),
-        paid: rows.reduce((sum, row) => sum + row.paid, 0),
-        pending: rows.reduce((sum, row) => sum + row.pending, 0),
+        allocated: sumMoney(rows.map(row => row.allocated)),
+        paid: sumMoney(rows.map(row => row.paid)),
+        pending: sumMoney(rows.map(row => row.pending)),
       };
     }),
     [teamMembers, distributions]
@@ -861,9 +861,7 @@ export default function CashDistribution({
   // In Custom Amount mode the total is always the sum of the member amounts,
   // so adding or changing a person never causes a mismatch.
   const customTotal = useMemo(
-    () => Math.round(
-      selected.reduce((sum, id) => sum + (Number(amounts[id]) || 0), 0) * 100
-    ) / 100,
+    () => sumMoney(selected.map(id => Number(amounts[id]) || 0)),
     [selected, amounts]
   );
 
@@ -907,8 +905,7 @@ export default function CashDistribution({
       const each =
         Math.floor((totalValue / selected.length) * 100) / 100;
 
-      const remainder =
-        Math.round((totalValue - each * selected.length) * 100) / 100;
+      const remainder = subMoney(totalValue, each * selected.length);
 
       selected.forEach((id, index) => {
         allocationAmounts[id] = each + (index === 0 ? remainder : 0);
@@ -1083,7 +1080,7 @@ export default function CashDistribution({
 
     const payment: DistributionPayment = {
       id: makeId(),
-      amount: Math.round(amount * 100) / 100,
+      amount: round2(amount),
       paidDate: paymentDate,
       referenceNote: paymentNote.trim() || undefined,
       createdAt: Date.now(),
@@ -1171,7 +1168,7 @@ export default function CashDistribution({
 
         const payment: DistributionPayment = {
           id: makeId(),
-          amount: Math.round(pending * 100) / 100,
+          amount: round2(pending),
           paidDate: today(),
           referenceNote: "Recorded using Pay All",
           createdAt: now,
