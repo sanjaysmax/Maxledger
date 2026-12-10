@@ -22,8 +22,8 @@ interface SaveTarget {
 const TARGETS: SaveTarget[] = [
   {
     directory: Directory.ExternalStorage,
-    path: fileName => `Download/${fileName}`,
-    label: "Downloads"
+    path: fileName => `Download/MaxLedger/${fileName}`,
+    label: "Downloads/MaxLedger"
   },
   {
     directory: Directory.Documents,
