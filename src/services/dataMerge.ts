@@ -9,6 +9,7 @@ import type {
   PendingPayment
 } from "../types";
 import { ensureEventCategories } from "./eventCategories";
+import { mergeDeletedAt, pruneDeletedIds } from "./deletedIds";
 
 /**
  * Pure data helpers used when syncing: validate the shape of stored data,
@@ -359,7 +360,20 @@ function newerPreferences(
     : a;
 }
 
-export function mergeData(local: AppData, cloud: AppData): AppData {
+/** Dates new deleted ids and drops the ones older than a year. */
+export function settleDeletedIds(data: AppData, now: number = Date.now()): AppData {
+  return pruneDeletedIds(
+    data,
+    now,
+    new Set(DEFAULT_CATEGORIES.map(category => category.id))
+  );
+}
+
+export function mergeData(
+  local: AppData,
+  cloud: AppData,
+  now: number = Date.now()
+): AppData {
   // A restore on one device must win outright; merging would bring
   // deleted items back from the other device.
   const localEpoch = local.restoreEpoch ?? 0;
@@ -391,7 +405,7 @@ export function mergeData(local: AppData, cloud: AppData): AppData {
     }
   }
 
-  return migrateData({
+  return settleDeletedIds(migrateData({
     transactions,
     pendingPayments: keep(
       mergePendingPayments(
@@ -434,13 +448,14 @@ export function mergeData(local: AppData, cloud: AppData): AppData {
             mergeRecords(local.recurringEntries || [], cloud.recurringEntries || [])
           ),
     deletedTransactionIds: Array.from(deletedIds),
+    deletedAt: mergeDeletedAt(local.deletedAt, cloud.deletedAt),
     // Keep the restore marker so it is not wiped by the next ordinary save.
     restoreEpoch: localEpoch || undefined,
     dashboardPreferences: newerPreferences(
       local.dashboardPreferences,
       cloud.dashboardPreferences
     )
-  });
+  }), now);
 }
 
 export function mergeWithCloud(local: AppData, cloud: unknown): AppData {
