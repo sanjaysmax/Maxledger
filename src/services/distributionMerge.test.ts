@@ -8,7 +8,8 @@ import type {
 import {
   distributionPaymentIds,
   mergeCashDistributions,
-  mergeData
+  mergeData,
+  withDeletedPayments
 } from "./dataMerge";
 import { revertDelete } from "./undo";
 
@@ -315,5 +316,51 @@ describe("undoing a payment delete", () => {
 
     expect(paymentIds(undone.cashDistributions || [])).toEqual(["p-1"]);
     expect(undone.deletedTransactionIds).toEqual([]);
+  });
+});
+
+describe("removing a member from an event (the edit-event path)", () => {
+  const before = [
+    ev("e1", 100, [mem("m1"), mem("m2", [pay("p-2", 400, "2026-11-05")])])
+  ];
+  const after = [ev("e1", 200, [mem("m1")])];
+
+  it("records the removed member and their payments as deleted", () => {
+    expect(withDeletedPayments([], before, after).sort()).toEqual(["m2", "p-2"]);
+  });
+
+  it("keeps earlier deleted ids and adds each id only once", () => {
+    const result = withDeletedPayments(["old", "m2"], before, after);
+
+    expect(result.filter(id => id === "m2")).toHaveLength(1);
+    expect(result).toContain("old");
+    expect(result).toContain("p-2");
+  });
+
+  it("records nothing when no member or payment was removed", () => {
+    const deleted = ["old"];
+
+    expect(withDeletedPayments(deleted, before, before)).toBe(deleted);
+  });
+
+  it("does not record a payment that moved to another member", () => {
+    const moved = [
+      ev("e1", 200, [mem("m1", [pay("p-2", 400, "2026-11-05")]), mem("m2")])
+    ];
+
+    expect(withDeletedPayments([], before, moved)).toEqual([]);
+  });
+
+  it("stops a phone that still has the member from bringing them back", () => {
+    const deleted = withDeletedPayments([], before, after);
+    const phoneA = withEvents(after, deleted);
+    const phoneB = withEvents(before);
+
+    for (const merged of [mergeData(phoneA, phoneB), mergeData(phoneB, phoneA)]) {
+      const event = merged.cashDistributions?.[0];
+
+      expect(event?.members.map(item => item.id)).toEqual(["m1"]);
+      expect(total(merged.cashDistributions || [])).toBe(0);
+    }
   });
 });
