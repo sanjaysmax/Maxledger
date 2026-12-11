@@ -11,6 +11,44 @@ import { childrenOf, hasChildren, parentProblem } from "../services/categoryTree
 
 const MAX_SUBS = 30;
 
+/** Every colour offered in the picker. The first eight are the original soft shades. */
+const COLOR_OPTIONS: { name: string; hex: string }[] = [
+  { name: "Sage", hex: "#91A86B" },
+  { name: "Steel blue", hex: "#6D9CC8" },
+  { name: "Lavender", hex: "#A18BC4" },
+  { name: "Sand", hex: "#C69A62" },
+  { name: "Dusty rose", hex: "#C77F78" },
+  { name: "Seafoam", hex: "#6EAAA0" },
+  { name: "Olive", hex: "#B4A56B" },
+  { name: "Slate", hex: "#8995A5" },
+  { name: "Red", hex: "#EF4444" },
+  { name: "Rose", hex: "#F43F5E" },
+  { name: "Pink", hex: "#EC4899" },
+  { name: "Fuchsia", hex: "#D946EF" },
+  { name: "Purple", hex: "#A855F7" },
+  { name: "Violet", hex: "#8B5CF6" },
+  { name: "Indigo", hex: "#6366F1" },
+  { name: "Blue", hex: "#3B82F6" },
+  { name: "Sky", hex: "#0EA5E9" },
+  { name: "Cyan", hex: "#06B6D4" },
+  { name: "Teal", hex: "#14B8A6" },
+  { name: "Emerald", hex: "#10B981" },
+  { name: "Green", hex: "#22C55E" },
+  { name: "Lime", hex: "#84CC16" },
+  { name: "Yellow", hex: "#EAB308" },
+  { name: "Amber", hex: "#F59E0B" },
+  { name: "Orange", hex: "#F97316" },
+  { name: "Brown", hex: "#A16207" },
+  { name: "Grey", hex: "#9CA3AF" },
+  { name: "Light grey", hex: "#E5E7EB" }
+];
+
+const PALETTE = COLOR_OPTIONS.map(option => option.hex);
+
+/** The colour input only accepts #rrggbb, so anything else falls back to the first colour. */
+const asPickerValue = (value: string): string =>
+  /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : PALETTE[0].toLowerCase();
+
 interface Props {
   categories: Category[];
   transactions: Transaction[];
@@ -34,7 +72,7 @@ export default function CategoryManager({
   const [search, setSearch] = useState("");
   const [view, setView] = useState<"income" | "expense">("expense");
   const [showForm, setShowForm] = useState(false);
-  const colors = ["#91A86B", "#6D9CC8", "#A18BC4", "#C69A62", "#C77F78", "#6EAAA0", "#B4A56B", "#8995A5"];
+  const colors = PALETTE;
   const [color, setColor] = useState(colors[0]);
   const [emoji, setEmoji] = useState("");
   const [subs, setSubs] = useState<string[]>([]);
@@ -372,7 +410,9 @@ export default function CategoryManager({
         c => c.type === type && !c.parentId && c.id !== editingId && !hasChildren(categories, c.id)
       );
   const editingHasChildren = editingId ? hasChildren(categories, editingId) : false;
-  const swatches = colors.includes(color) ? colors : [color, ...colors];
+  const inPalette = colors.some(item => item.toLowerCase() === color.toLowerCase());
+  // A custom colour is shown first, so the picked one is always visible and selected.
+  const swatches = inPalette ? colors : [color, ...colors];
 
   return (
     <section className="category-manager category-redesign cm cm7">
@@ -546,17 +586,31 @@ export default function CategoryManager({
 
           <span className="cm-label" id="category-color-label">Colour</span>
           <div className="cm-swatches" role="group" aria-labelledby="category-color-label">
-            {swatches.map((swatch, index) => (
-              <button
-                type="button"
-                key={swatch}
-                className={swatch === color ? "active" : ""}
-                style={{ background: swatch }}
-                aria-label={`Colour ${index + 1} of ${swatches.length}`}
-                aria-pressed={swatch === color}
-                onClick={() => setColor(swatch)}
+            {swatches.map(swatch => {
+              const option = COLOR_OPTIONS.find(item => item.hex.toLowerCase() === swatch.toLowerCase());
+              const active = swatch.toLowerCase() === color.toLowerCase();
+
+              return (
+                <button
+                  type="button"
+                  key={swatch}
+                  className={active ? "active" : ""}
+                  style={{ background: swatch }}
+                  aria-label={option ? option.name : `Custom colour ${swatch}`}
+                  aria-pressed={active}
+                  onClick={() => setColor(swatch)}
+                />
+              );
+            })}
+
+            <label className="cm-custom-color">
+              <input
+                type="color"
+                value={asPickerValue(color)}
+                aria-label="Pick any colour"
+                onChange={event => setColor(event.target.value)}
               />
-            ))}
+            </label>
           </div>
 
           <button
