@@ -4,6 +4,7 @@ import EmptyState from "./EmptyState";
 import ChartBoundary from "./ChartBoundary";
 import ChartSkeleton from "./ChartSkeleton";
 import MoneyText from "./MoneyText";
+import PlannerStartControl from "./PlannerStartControl";
 import {
   buildForecast,
   forecastWindow,
@@ -19,7 +20,7 @@ import { addDays } from "../services/recurrence";
 import { localToday } from "../services/pendingMath";
 import { balanceChangeRows, flowBarWidths } from "../services/forecastView";
 import { useMotion } from "../services/motionPref";
-import { loadPlannerStart, parseStartAmount, savePlannerStart } from "../services/plannerStart";
+import { loadPlannerStart, savePlannerStart, type PlannerStart } from "../services/plannerStart";
 
 const PERIODS: { id: ForecastPeriod; label: string }[] = [
   { id: "7d", label: "7 days" },
@@ -115,18 +116,18 @@ export default function Forecast(props: ForecastInput) {
   const [customFrom, setCustomFrom] = useState(today);
   const [customTo, setCustomTo] = useState(() => addDays(today, 29));
   const [withEstimate, setWithEstimate] = useState(false);
-  const [startPaise, setStartPaise] = useState<number | null>(null);
-  const [startDraft, setStartDraft] = useState("");
-  const [startError, setStartError] = useState("");
+  const [start, setStart] = useState<PlannerStart | null>(null);
+  const [undoStart, setUndoStart] = useState<PlannerStart | null>(null);
+  const [popKey, setPopKey] = useState(0);
+  const [announcement, setAnnouncement] = useState("");
+
+  const startPaise = start?.paise ?? null;
 
   useEffect(() => {
     let alive = true;
 
     void loadPlannerStart().then(saved => {
-      if (!alive || saved === null) return;
-
-      setStartPaise(saved);
-      setStartDraft(String(saved / 100));
+      if (alive && saved) setStart(saved);
     });
 
     return () => {
@@ -134,25 +135,14 @@ export default function Forecast(props: ForecastInput) {
     };
   }, []);
 
-  const applyStart = () => {
-    const parsed = parseStartAmount(startDraft);
+  // The "back to recorded balance" undo is only offered for a few seconds.
+  useEffect(() => {
+    if (!undoStart) return;
 
-    if (parsed === null) {
-      setStartError("Enter an amount in rupees, for example 100 or 250.50.");
-      return;
-    }
+    const timer = window.setTimeout(() => setUndoStart(null), 8000);
 
-    setStartError("");
-    setStartPaise(parsed);
-    void savePlannerStart(parsed);
-  };
-
-  const resetStart = () => {
-    setStartError("");
-    setStartDraft("");
-    setStartPaise(null);
-    void savePlannerStart(null);
-  };
+    return () => window.clearTimeout(timer);
+  }, [undoStart]);
 
   const range = useMemo(
     () => forecastWindow(period, today, { from: customFrom, to: customTo }),
@@ -185,6 +175,35 @@ export default function Forecast(props: ForecastInput) {
   const flowBars = useMemo(() => flowBarWidths(result?.buckets ?? []), [result]);
 
   const changeRows = useMemo(() => balanceChangeRows(result?.rows ?? []), [result]);
+
+  const settle = (next: PlannerStart | null, message: string) => {
+    setStart(next);
+    setPopKey(key => key + 1);
+    setAnnouncement(message);
+    void savePlannerStart(next);
+  };
+
+  const applyStart = (paise: number) => {
+    if (!result) return;
+
+    setUndoStart(null);
+    settle(
+      { paise, setOn: today },
+      `Forecast now starts from ${rupees(paise)}. Projected balance on ${formatDate(result.window.to)}: ${rupees(result.closingPaise + paise - result.currentBalancePaise)}.`
+    );
+  };
+
+  const resetStart = () => {
+    setUndoStart(start);
+    settle(null, "Forecast now starts from your recorded balance.");
+  };
+
+  const undoReset = () => {
+    if (!undoStart) return;
+
+    settle(undoStart, `Forecast starts from ${rupees(undoStart.paise)} again.`);
+    setUndoStart(null);
+  };
 
   const chartSummary = result
     ? `Projected balance from ${formatDate(result.window.from)} to ${formatDate(result.window.to)}. It starts at ${rupees(result.openingPaise)}, ends at ${rupees(result.closingPaise)}, and is lowest at ${rupees(result.lowest.balancePaise)} on ${formatDate(result.lowest.date)}.`
@@ -238,55 +257,24 @@ export default function Forecast(props: ForecastInput) {
 
       {range?.note && <p className="pl-notice">{range.note}</p>}
 
-      <div className="pl-card pl-start">
-        <h3>Starting amount</h3>
+      {result && (
+        <PlannerStartControl
+          start={start}
+          today={today}
+          actualPaise={result.actualBalancePaise}
+          currentPaise={result.currentBalancePaise}
+          closingPaise={result.closingPaise}
+          closingDate={result.window.to}
+          canUndo={undoStart !== null}
+          onApply={applyStart}
+          onReset={resetStart}
+          onUndo={undoReset}
+        />
+      )}
 
-        <p className="pl-muted">
-          Use your own starting amount, for example the cash you have right now. Only the forecast
-          changes. Your records and Home totals stay as they are.
-        </p>
-
-        <div className="pl-start-row">
-          <label>
-            Start from (₹)
-            <input
-              type="text"
-              inputMode="decimal"
-              value={startDraft}
-              placeholder="e.g. 100"
-              aria-invalid={startError ? true : undefined}
-              aria-describedby={startError ? "pl-start-error" : undefined}
-              onChange={event => setStartDraft(event.target.value)}
-              onKeyDown={event => {
-                if (event.key === "Enter") applyStart();
-              }}
-            />
-          </label>
-
-          <button type="button" className="mx-chip" onClick={applyStart}>
-            Apply
-          </button>
-
-          {startPaise !== null && (
-            <button type="button" className="mx-chip" onClick={resetStart}>
-              Use actual balance
-            </button>
-          )}
-        </div>
-
-        {startError && (
-          <p id="pl-start-error" className="pl-notice" role="alert">
-            {startError}
-          </p>
-        )}
-
-        {startPaise !== null && (
-          <p className="pl-notice">
-            Forecast starts from {rupees(startPaise)}, not your recorded balance
-            {result ? ` of ${rupees(result.actualBalancePaise)}` : ""}.
-          </p>
-        )}
-      </div>
+      <p className="pl-sr-only" role="status" aria-live="polite">
+        {announcement}
+      </p>
 
       {result?.status === "empty" && (
         <EmptyState
@@ -300,8 +288,9 @@ export default function Forecast(props: ForecastInput) {
         <>
           <article className="pl-hero mx-card mx-card--hero">
             <p className="pl-badge">Forecast, not a record</p>
+            {result.startOverridden && <p className="pl-badge pl-badge-custom">Starts from your amount</p>}
             <span>Projected balance on {formatDate(result.window.to)}</span>
-            <strong className="pl-hero-amount">
+            <strong key={popKey} className={popKey > 0 && !reduced ? "pl-hero-amount pl-pop" : "pl-hero-amount"}>
               <MoneyText text={rupees(result.closingPaise)} />
             </strong>
 
