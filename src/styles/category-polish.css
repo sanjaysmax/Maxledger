@@ -212,6 +212,24 @@
   outline-offset: 2px;
 }
 
+/* A colour another category already uses: dimmed, struck through, not tappable. */
+.category-manager.cm .cm-swatches button:disabled {
+  position: relative;
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.category-manager.cm .cm-swatches button:disabled::before {
+  position: absolute;
+  top: 15%;
+  bottom: 15%;
+  left: calc(50% - 1px);
+  width: 2px;
+  background: var(--text);
+  content: "";
+  transform: rotate(45deg);
+}
+
 .category-manager.cm .cm-swatches button.active {
   border-color: var(--text);
   box-shadow: 0 0 0 2px var(--surface-2) inset;
