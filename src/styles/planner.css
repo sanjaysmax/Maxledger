@@ -534,3 +534,26 @@
 .pc-week-day .pc-today-label {
   color: var(--green);
 }
+
+.pl-start-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.pl-start-row label {
+  display: grid;
+  flex: 1 1 140px;
+  gap: 4px;
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+
+.pl-start-row input {
+  min-height: var(--tap-min);
+}
+
+.pl-start-row button {
+  min-height: var(--tap-min);
+}
