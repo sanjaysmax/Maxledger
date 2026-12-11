@@ -75,11 +75,11 @@ numbers, a target.
   backups are in `users/{uid}/ledgerBackups`. The older `users/{uid}` document
   and `users/{uid}/backups` hold the old rupee copy, so phones on an older
   version never read paise as rupees.
-- **Cloud size limit:** the ledger is one Firestore document (about 1 MB).
-  Larger ledgers are compressed (gzip, then base64) before saving, and the limit
-  is checked on the compressed size. Ledgers under about 60 KB stay plain JSON.
-  If the app warns you are close to the limit, export a backup and archive old
-  entries.
+- **Cloud size limit:** the ledger is stored in Supabase as one jsonb value.
+  Larger ledgers are compressed (gzip, then base64) before saving, and the app
+  stops syncing at 8 MB on the compressed size. Ledgers under about 60 KB stay
+  plain JSON. If the app warns you are close to the limit, export a backup and
+  remove old entries.
 
 ## Firebase setup
 
