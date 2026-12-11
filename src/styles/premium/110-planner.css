@@ -64,7 +64,6 @@
 }
 
 .pl-page .pl-custom input,
-.pl-page .pl-start-row input,
 .pl-page .pc-select select,
 .pl-page .pc-form input,
 .pl-page .pc-form select {
@@ -78,7 +77,6 @@
 }
 
 .pl-page .pl-custom input:focus-visible,
-.pl-page .pl-start-row input:focus-visible,
 .pl-page .pc-select select:focus-visible,
 .pl-page .pc-form input:focus-visible,
 .pl-page .pc-form select:focus-visible {
