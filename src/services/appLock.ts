@@ -234,8 +234,22 @@ export async function removeAppLock(): Promise<void> {
   await save(null);
 }
 
+// PIN checks run one at a time. The failed count is read, then a slow hash
+// runs, then count + 1 is saved. Run in parallel, several guesses would read
+// the same count and be counted as one failure.
+let verifyQueue: Promise<unknown> = Promise.resolve();
+
 /** Checks a PIN, counting wrong tries and slowing down repeated guesses. */
-export async function verifyAppLockPin(pin: string): Promise<UnlockResult> {
+export function verifyAppLockPin(pin: string): Promise<UnlockResult> {
+  const run = verifyQueue.then(() => verifyPinOnce(pin));
+
+  // A failed check must not stop the checks queued behind it.
+  verifyQueue = run.catch(() => undefined);
+
+  return run;
+}
+
+async function verifyPinOnce(pin: string): Promise<UnlockResult> {
   const record = await load();
   if (!record) return { ok: true };
   if (!hasPinHash(record)) return { ok: false, wait: 0 };
