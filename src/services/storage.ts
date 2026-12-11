@@ -17,7 +17,7 @@ import {
   createAutomaticCloudBackup
 } from "./supabase";
 
-const CLOUD_SIZE_WARNING_BYTES = 6_000_000;
+const CLOUD_SIZE_WARNING_BYTES = 16_000_000;
 const AUTO_BACKUP_MIN_INTERVAL_MS = 15 * 60 * 1000;
 
 let saveQueue: Promise<unknown> = Promise.resolve();
@@ -309,7 +309,7 @@ export async function saveData(
 
     if (bytes > CLOUD_SIZE_WARNING_BYTES) {
       showToast(
-        `Your ledger is ${Math.round(bytes / 1024)} KB after compression. Cloud sync stops at about 8000 KB, so export a backup and remove old entries soon.`,
+        `Your ledger is ${Math.round(bytes / 1024)} KB after compression. Cloud sync stops at about 20000 KB, so export a backup and remove old entries soon.`,
         9000
       );
     }
