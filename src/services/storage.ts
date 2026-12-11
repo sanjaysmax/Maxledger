@@ -13,7 +13,6 @@ import {
 import {
   auth,
   getCloudData,
-  saveCloudData,
   saveCloudDataMerged,
   createAutomaticCloudBackup
 } from "./supabase";
@@ -205,8 +204,17 @@ export async function loadData(): Promise<AppData> {
     const cloudRecord = await getCloudData(user.uid);
 
     if (!cloudRecord) {
-      await saveCloudData(user.uid, localData);
-      return localData;
+      // No cloud copy yet. The merged save creates it, and merges instead of
+      // overwriting if another phone creates it at the same moment.
+      const first = await saveCloudDataMerged(
+        user.uid,
+        localData,
+        mergeWithCloud
+      );
+
+      await writeLocalData(first.merged);
+
+      return first.merged;
     }
 
     const cloudPayload = cloudRecord.data;
