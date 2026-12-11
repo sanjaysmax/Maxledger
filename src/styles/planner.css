@@ -535,25 +535,231 @@
   color: var(--green);
 }
 
-.pl-start-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
+.pl-start {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  transition: border-color 160ms ease-out, background-color 160ms ease-out;
 }
 
-.pl-start-row label {
+.pl-start[data-custom="true"] {
+  border-color: var(--green-line);
+  background: var(--green-soft);
+}
+
+.pl-start-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pl-start-summary > div {
   display: grid;
-  flex: 1 1 140px;
   gap: 4px;
+  min-width: 0;
+}
+
+.pl-start-summary small {
   color: var(--muted);
   font-size: var(--text-label);
 }
 
-.pl-start-row input {
-  min-height: var(--tap-min);
+.pl-start-summary strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.pl-start-row button {
+.pl-start-tag {
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 500;
+}
+
+.pl-start[data-custom="true"] .pl-start-tag {
+  color: var(--green);
+}
+
+.pl-start-meta {
+  text-wrap: pretty;
+}
+
+.pl-start-undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+
+.pl-start-undo button {
   min-height: var(--tap-min);
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font: inherit;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+
+.pl-start-editor {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  animation: pl-start-in 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pl-start-editor label {
+  color: var(--text);
+  font-size: var(--text-label);
+  font-weight: 500;
+}
+
+.pl-start-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  transition: border-color 120ms ease-out;
+}
+
+.pl-start-field:focus-within {
+  border-color: var(--green);
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.pl-start-field:has(input[aria-invalid="true"]) {
+  border-color: var(--red);
+}
+
+.pl-start-field span {
+  color: var(--muted);
+  font-size: 1.375rem;
+}
+
+.pl-start-field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pl-start-quick,
+.pl-start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Two lines reserved, so the form does not jump as the message changes. */
+.pl-start-help {
+  min-height: 2.6em;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-label);
+  text-wrap: pretty;
+}
+
+.pl-start-bad {
+  color: var(--red);
+}
+
+.pl-start-quick button,
+.pl-start-actions button,
+.pl-start-summary button {
+  min-height: var(--tap-min);
+  touch-action: manipulation;
+}
+
+.pl-start-apply {
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--green);
+  color: #04130c;
+  font: inherit;
+  font-weight: 600;
+  transition: opacity 120ms ease-out;
+}
+
+.pl-start-apply:active {
+  opacity: 0.8;
+}
+
+.pl-start-reset {
+  margin-left: auto;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  text-decoration: underline;
+}
+
+.pl-start-apply:focus-visible,
+.pl-start-reset:focus-visible,
+.pl-start-undo button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@keyframes pl-start-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* One quiet pop on the number that changed, so the eye follows the change. */
+.pl-pop {
+  transform-origin: left center;
+  animation: pl-pop 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes pl-pop {
+  40% {
+    transform: scale(1.05);
+  }
+}
+
+:root[data-motion="reduced"] .pl-start-editor,
+:root[data-motion="reduced"] .pl-pop {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-start-editor,
+  .pl-pop {
+    animation: none;
+  }
+}
+
+.pl-badge-custom {
+  background: var(--green-soft);
+  color: var(--green);
+  border-color: var(--green-line);
 }
