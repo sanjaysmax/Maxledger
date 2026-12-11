@@ -768,7 +768,8 @@ async function reauthenticateWithGoogle(): Promise<string | null> {
 
 /**
  * Permanently deletes this account's cloud data (ledger, backups) and the
- * sign-in account itself, plus the old Firebase copy if there is one. Returns
+ * sign-in account itself, plus the old Firebase copy if there is one (removed
+ * first, so a failure there leaves the account intact for a retry). Returns
  * the id local data is stored under so the caller can wipe it from this device.
  *
  * Re-confirming the Google account comes first, so a cancelled sign-in leaves
@@ -782,20 +783,24 @@ export async function deleteAccountAndCloudData(): Promise<string> {
   const localId = user.uid;
   const idToken = await reauthenticateWithGoogle();
 
-  const { error } = await supabase.rpc("delete_my_account");
-
-  if (error) throw new Error(error.message);
-
+  // The old Firebase copy goes first. Once the Supabase account is deleted
+  // the person cannot sign in to retry, so if this step fails we stop here,
+  // with everything still in place, and show the error.
   if (idToken) {
     try {
       const legacy = await import("./legacyFirebase");
       await legacy.deleteLegacyAccount(idToken);
     } catch (legacyError) {
-      // The account is already gone from Supabase. The old copy can be
-      // removed later from the Firebase console.
       console.warn("The old Firebase copy was not removed:", legacyError);
+      throw new Error(
+        "Your old cloud copy could not be deleted, so nothing was removed. Check your connection and try again."
+      );
     }
   }
+
+  const { error } = await supabase.rpc("delete_my_account");
+
+  if (error) throw new Error(error.message);
 
   if (Capacitor.isNativePlatform()) {
     try {
