@@ -6,6 +6,9 @@
 const SPENDING_PALETTE = ["#ff8982", "#e5575f", "#ffb199", "#c23b57", "#ff6f91", "#f2a0a8"];
 const SPENDING_OTHER = "#8a9a90";
 
+/** Neutral colour for grouped "Other" slices. */
+export const OTHER_COLOR = SPENDING_OTHER;
+
 /**
  * Income slice colours: a ramp of the app's theme green (--green #42df98), so
  * money in reads as green. Light and dark steps alternate so neighbouring
