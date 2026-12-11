@@ -179,6 +179,39 @@
   cursor: pointer;
 }
 
+/* "Any colour" picker: a rainbow circle. The real colour input sits invisibly on top. */
+.category-manager.cm .cm-custom-color {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: conic-gradient(#ef4444, #eab308, #22c55e, #06b6d4, #6366f1, #d946ef, #ef4444);
+  cursor: pointer;
+}
+
+.category-manager.cm .cm-custom-color::after {
+  position: absolute;
+  inset: -4px;
+  content: "";
+}
+
+.category-manager.cm .cm-custom-color input {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.category-manager.cm .cm-custom-color:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 .category-manager.cm .cm-swatches button.active {
   border-color: var(--text);
   box-shadow: 0 0 0 2px var(--surface-2) inset;
