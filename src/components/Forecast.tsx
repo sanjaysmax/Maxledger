@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Info, TrendingUp } from "lucide-react";
 import EmptyState from "./EmptyState";
 import ChartBoundary from "./ChartBoundary";
@@ -19,6 +19,7 @@ import { addDays } from "../services/recurrence";
 import { localToday } from "../services/pendingMath";
 import { balanceChangeRows, flowBarWidths } from "../services/forecastView";
 import { useMotion } from "../services/motionPref";
+import { loadPlannerStart, parseStartAmount, savePlannerStart } from "../services/plannerStart";
 
 const PERIODS: { id: ForecastPeriod; label: string }[] = [
   { id: "7d", label: "7 days" },
@@ -114,6 +115,44 @@ export default function Forecast(props: ForecastInput) {
   const [customFrom, setCustomFrom] = useState(today);
   const [customTo, setCustomTo] = useState(() => addDays(today, 29));
   const [withEstimate, setWithEstimate] = useState(false);
+  const [startPaise, setStartPaise] = useState<number | null>(null);
+  const [startDraft, setStartDraft] = useState("");
+  const [startError, setStartError] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+
+    void loadPlannerStart().then(saved => {
+      if (!alive || saved === null) return;
+
+      setStartPaise(saved);
+      setStartDraft(String(saved / 100));
+    });
+
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const applyStart = () => {
+    const parsed = parseStartAmount(startDraft);
+
+    if (parsed === null) {
+      setStartError("Enter an amount in rupees, for example 100 or 250.50.");
+      return;
+    }
+
+    setStartError("");
+    setStartPaise(parsed);
+    void savePlannerStart(parsed);
+  };
+
+  const resetStart = () => {
+    setStartError("");
+    setStartDraft("");
+    setStartPaise(null);
+    void savePlannerStart(null);
+  };
 
   const range = useMemo(
     () => forecastWindow(period, today, { from: customFrom, to: customTo }),
@@ -125,10 +164,10 @@ export default function Forecast(props: ForecastInput) {
       range
         ? buildForecast(
             { transactions, pendingPayments, recurringEntries, cashDistributions, deletedTransactionIds },
-            { window: range, today }
+            { window: range, today, startingBalancePaise: startPaise }
           )
         : null,
-    [range, today, transactions, pendingPayments, recurringEntries, cashDistributions, deletedTransactionIds]
+    [range, today, startPaise, transactions, pendingPayments, recurringEntries, cashDistributions, deletedTransactionIds]
   );
 
   const showEstimate = withEstimate && !!result?.estimate.available;
@@ -198,6 +237,56 @@ export default function Forecast(props: ForecastInput) {
       )}
 
       {range?.note && <p className="pl-notice">{range.note}</p>}
+
+      <div className="pl-card pl-start">
+        <h3>Starting amount</h3>
+
+        <p className="pl-muted">
+          Use your own starting amount, for example the cash you have right now. Only the forecast
+          changes. Your records and Home totals stay as they are.
+        </p>
+
+        <div className="pl-start-row">
+          <label>
+            Start from (₹)
+            <input
+              type="text"
+              inputMode="decimal"
+              value={startDraft}
+              placeholder="e.g. 100"
+              aria-invalid={startError ? true : undefined}
+              aria-describedby={startError ? "pl-start-error" : undefined}
+              onChange={event => setStartDraft(event.target.value)}
+              onKeyDown={event => {
+                if (event.key === "Enter") applyStart();
+              }}
+            />
+          </label>
+
+          <button type="button" className="mx-chip" onClick={applyStart}>
+            Apply
+          </button>
+
+          {startPaise !== null && (
+            <button type="button" className="mx-chip" onClick={resetStart}>
+              Use actual balance
+            </button>
+          )}
+        </div>
+
+        {startError && (
+          <p id="pl-start-error" className="pl-notice" role="alert">
+            {startError}
+          </p>
+        )}
+
+        {startPaise !== null && (
+          <p className="pl-notice">
+            Forecast starts from {rupees(startPaise)}, not your recorded balance
+            {result ? ` of ${rupees(result.actualBalancePaise)}` : ""}.
+          </p>
+        )}
+      </div>
 
       {result?.status === "empty" && (
         <EmptyState
@@ -348,7 +437,7 @@ export default function Forecast(props: ForecastInput) {
             <div>
               <dt>Balance today (actual)</dt>
               <dd>
-                <MoneyText text={rupees(result.currentBalancePaise)} />
+                <MoneyText text={rupees(result.actualBalancePaise)} />
               </dd>
               <small>All recorded transactions, same as Home</small>
             </div>
@@ -470,7 +559,7 @@ export default function Forecast(props: ForecastInput) {
           </div>
 
           <p className="pl-method">
-            How it works: balance today (all recorded transactions) + expected receipts (remaining
+            How it works: {startPaise !== null ? "your custom starting amount" : "balance today (all recorded transactions)"} + expected receipts (remaining
             amount of pending payments with an expected date) - recurring payments not yet recorded.
             Received money only changes your balance when you record it. Paid and cancelled payments,
             and recurring entries already recorded, are left out.
