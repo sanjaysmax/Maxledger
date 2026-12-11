@@ -192,6 +192,14 @@ async function writeLocalData(data: AppData): Promise<void> {
   } catch (error) {
     throw new Error("Unable to save MaxLedger data: " + String(error));
   }
+
+  // Reads try Preferences first. If an older value is still there, the next
+  // launch would read it and ignore this newer copy, so clear it.
+  try {
+    await Preferences.remove({ key });
+  } catch {
+    // Preferences is unavailable. Nothing stale can be read from it either.
+  }
 }
 
 export async function loadData(): Promise<AppData> {
