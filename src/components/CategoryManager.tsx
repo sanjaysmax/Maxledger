@@ -80,6 +80,14 @@ export default function CategoryManager({
   const [parentId, setParentId] = useState("");
   const [adoptIds, setAdoptIds] = useState<string[]>([]);
 
+  // Colours other categories already use (lower case), with the category's name.
+  // The category being edited does not count against itself.
+  const colorOwners = new Map<string, string>();
+
+  categories.forEach(item => {
+    if (item.id !== editingId && item.color) colorOwners.set(item.color.toLowerCase(), item.name);
+  });
+
   function resetForm() {
     setName("");
     setParentId("");
@@ -102,7 +110,9 @@ export default function CategoryManager({
     setSubs([]);
     setSubInput("");
     setType(view);
-    setColor(colors[categories.length % colors.length]);
+    // First palette colour no other category uses (all are taken: start from the first).
+    const taken = new Set(categories.map(item => (item.color || "").toLowerCase()));
+    setColor(colors.find(item => !taken.has(item.toLowerCase())) ?? colors[0]);
     setShowForm(true);
   }
 
@@ -191,6 +201,15 @@ export default function CategoryManager({
 
     if (parentError) {
       showToast(parentError);
+      return;
+    }
+
+    // One colour, one category: the charts tell categories apart by colour.
+    const clashOwner = colorOwners.get(color.toLowerCase());
+    const originalColor = editingId ? categories.find(c => c.id === editingId)?.color : undefined;
+
+    if (clashOwner && originalColor?.toLowerCase() !== color.toLowerCase()) {
+      showToast(`That colour is already used by "${clashOwner}". Pick a different colour.`);
       return;
     }
 
@@ -589,6 +608,9 @@ export default function CategoryManager({
             {swatches.map(swatch => {
               const option = COLOR_OPTIONS.find(item => item.hex.toLowerCase() === swatch.toLowerCase());
               const active = swatch.toLowerCase() === color.toLowerCase();
+              const owner = colorOwners.get(swatch.toLowerCase());
+              const taken = Boolean(owner) && !active;
+              const label = option ? option.name : `Custom colour ${swatch}`;
 
               return (
                 <button
@@ -596,8 +618,10 @@ export default function CategoryManager({
                   key={swatch}
                   className={active ? "active" : ""}
                   style={{ background: swatch }}
-                  aria-label={option ? option.name : `Custom colour ${swatch}`}
+                  aria-label={taken ? `${label}, already used by ${owner}` : label}
+                  title={taken ? `Already used by ${owner}` : label}
                   aria-pressed={active}
+                  disabled={taken}
                   onClick={() => setColor(swatch)}
                 />
               );
@@ -608,7 +632,17 @@ export default function CategoryManager({
                 type="color"
                 value={asPickerValue(color)}
                 aria-label="Pick any colour"
-                onChange={event => setColor(event.target.value)}
+                onChange={event => {
+                  const picked = event.target.value;
+                  const owner = colorOwners.get(picked.toLowerCase());
+
+                  if (owner) {
+                    showToast(`That colour is already used by "${owner}". Pick a different colour.`);
+                    return;
+                  }
+
+                  setColor(picked);
+                }}
               />
             </label>
           </div>
