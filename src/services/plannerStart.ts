@@ -5,12 +5,19 @@ import { toPaise } from "./money";
  * Custom starting amount for the Planner forecast (a what-if).
  * - Saved on this device only (Capacitor Preferences), not in the app data,
  *   so backups, sync and every total on Home stay exactly as recorded.
- * - Stored as whole paise.
+ * - Stored as whole paise, with the day it was set, because "money I have
+ *   today" goes out of date as days pass.
  */
 const KEY = "maxledger_planner_start_paise";
 
 /** Largest amount accepted, in rupees. Guards against typing mistakes. */
 export const MAX_START_RUPEES = 100_000_000;
+
+export interface PlannerStart {
+  paise: number;
+  /** Local date (YYYY-MM-DD) the amount was set on. Empty for older saves. */
+  setOn: string;
+}
 
 /**
  * Turns what the person typed into whole paise, or null if it is not a valid
@@ -19,7 +26,7 @@ export const MAX_START_RUPEES = 100_000_000;
 export function parseStartAmount(input: string): number | null {
   const cleaned = input.replace(/[₹,\s]/g, "");
 
-  if (!/^-?\d+(\.\d{1,2})?$/.test(cleaned)) return null;
+  if (!/^-?(\d+\.?\d{0,2}|\.\d{1,2})$/.test(cleaned)) return null;
 
   const rupees = Number(cleaned);
 
@@ -28,16 +35,54 @@ export function parseStartAmount(input: string): number | null {
   return toPaise(rupees);
 }
 
-/** Reads a saved value back. Anything unreadable counts as "not set". */
-export function parseStoredStart(value: string | null | undefined): number | null {
-  if (value === null || value === undefined || value === "") return null;
+/**
+ * Tidies a field while the person types: keeps digits, one minus at the start
+ * and at most one decimal point with two decimals, and groups the whole part
+ * the Indian way (12,34,567). Anything else typed is dropped.
+ */
+export function formatAmountInput(raw: string): string {
+  const text = raw.replace(/[₹,\s]/g, "");
+  const negative = text.startsWith("-");
+  const body = text.replace(/[^0-9.]/g, "");
+  const dot = body.indexOf(".");
+  const whole = (dot === -1 ? body : body.slice(0, dot)).replace(/^0+(?=\d)/, "");
+  const decimals = dot === -1 ? null : body.slice(dot + 1).replace(/\./g, "").slice(0, 2);
 
-  const paise = Number(value);
+  const grouped =
+    whole.length > 3
+      ? `${whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${whole.slice(-3)}`
+      : whole;
 
-  return Number.isSafeInteger(paise) ? paise : null;
+  return `${negative ? "-" : ""}${grouped}${decimals === null ? "" : `.${decimals}`}`;
 }
 
-export async function loadPlannerStart(): Promise<number | null> {
+/** Reads a saved value back. Anything unreadable counts as "not set". */
+export function parseStoredStart(value: string | null | undefined): PlannerStart | null {
+  if (value === null || value === undefined || value === "") return null;
+
+  // Older saves were just the number of paise.
+  if (/^-?\d+$/.test(value)) {
+    const paise = Number(value);
+
+    return Number.isSafeInteger(paise) ? { paise, setOn: "" } : null;
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(value);
+
+    if (typeof parsed !== "object" || parsed === null) return null;
+
+    const { paise, setOn } = parsed as { paise?: unknown; setOn?: unknown };
+
+    if (typeof paise !== "number" || !Number.isSafeInteger(paise)) return null;
+
+    return { paise, setOn: typeof setOn === "string" ? setOn : "" };
+  } catch {
+    return null;
+  }
+}
+
+export async function loadPlannerStart(): Promise<PlannerStart | null> {
   try {
     const { value } = await Preferences.get({ key: KEY });
 
@@ -48,10 +93,10 @@ export async function loadPlannerStart(): Promise<number | null> {
 }
 
 /** Pass null to go back to the actual balance. Never throws. */
-export async function savePlannerStart(paise: number | null): Promise<void> {
+export async function savePlannerStart(start: PlannerStart | null): Promise<void> {
   try {
-    if (paise === null) await Preferences.remove({ key: KEY });
-    else await Preferences.set({ key: KEY, value: String(paise) });
+    if (start === null) await Preferences.remove({ key: KEY });
+    else await Preferences.set({ key: KEY, value: JSON.stringify(start) });
   } catch {
     // The choice still applies for this session.
   }
