@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseStartAmount, parseStoredStart } from "./plannerStart";
+import { formatAmountInput, parseStartAmount, parseStoredStart } from "./plannerStart";
 import { buildForecast, forecastWindow, type ForecastInput } from "./forecast";
 import type { Transaction } from "../types";
 
@@ -29,6 +29,8 @@ describe("parseStartAmount", () => {
     expect(parseStartAmount("100")).toBe(10000);
     expect(parseStartAmount("₹1,250.50")).toBe(125050);
     expect(parseStartAmount("0")).toBe(0);
+    expect(parseStartAmount("250.")).toBe(25000);
+    expect(parseStartAmount(".5")).toBe(50);
     expect(parseStartAmount("-40")).toBe(-4000);
   });
 
@@ -40,13 +42,54 @@ describe("parseStartAmount", () => {
   });
 });
 
+describe("formatAmountInput", () => {
+  it("groups the whole part the Indian way", () => {
+    expect(formatAmountInput("100")).toBe("100");
+    expect(formatAmountInput("1000")).toBe("1,000");
+    expect(formatAmountInput("123456")).toBe("1,23,456");
+    expect(formatAmountInput("12345678")).toBe("1,23,45,678");
+    expect(formatAmountInput("1,23,456")).toBe("1,23,456");
+  });
+
+  it("keeps a trailing dot, limits decimals to two and drops junk", () => {
+    expect(formatAmountInput("250.")).toBe("250.");
+    expect(formatAmountInput("250.567")).toBe("250.56");
+    expect(formatAmountInput("2a5b0")).toBe("250");
+    expect(formatAmountInput("1.2.3")).toBe("1.23");
+    expect(formatAmountInput("007")).toBe("7");
+  });
+
+  it("keeps a leading minus and handles empty input", () => {
+    expect(formatAmountInput("-1500")).toBe("-1,500");
+    expect(formatAmountInput("")).toBe("");
+    expect(formatAmountInput("-")).toBe("-");
+  });
+
+  it("round-trips through parseStartAmount", () => {
+    expect(parseStartAmount(formatAmountInput("1234567.5"))).toBe(123456750);
+  });
+});
+
 describe("parseStoredStart", () => {
   it("treats missing or bad values as not set", () => {
     expect(parseStoredStart(null)).toBeNull();
     expect(parseStoredStart("")).toBeNull();
     expect(parseStoredStart("x")).toBeNull();
-    expect(parseStoredStart("10000")).toBe(10000);
-    expect(parseStoredStart("0")).toBe(0);
+    expect(parseStoredStart('{"paise":"1"}')).toBeNull();
+    expect(parseStoredStart("[]")).toBeNull();
+  });
+
+  it("reads the saved amount and the day it was set", () => {
+    expect(parseStoredStart('{"paise":10000,"setOn":"2026-12-11"}')).toEqual({
+      paise: 10000,
+      setOn: "2026-12-11"
+    });
+    expect(parseStoredStart('{"paise":0,"setOn":"2026-12-11"}')?.paise).toBe(0);
+  });
+
+  it("still reads the older plain-number save", () => {
+    expect(parseStoredStart("10000")).toEqual({ paise: 10000, setOn: "" });
+    expect(parseStoredStart("0")).toEqual({ paise: 0, setOn: "" });
   });
 });
 
