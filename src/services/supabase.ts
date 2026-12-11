@@ -406,36 +406,47 @@ export async function saveCloudDataMerged<T>(
   throw new Error("Cloud sync is busy right now. Please try again.");
 }
 
-/** Replaces the cloud ledger with `stored`, whatever is there now. */
+/**
+ * Replaces the cloud ledger with `stored`, whatever is there now. The write is
+ * version-checked, so two saves at once cannot overwrite each other unseen.
+ */
 async function writeLedger(id: string, stored: unknown): Promise<void> {
-  const { data: row, error } = await supabase
-    .from("ledgers")
-    .select("version")
-    .eq("user_id", id)
-    .maybeSingle();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { data: row, error } = await supabase
+      .from("ledgers")
+      .select("version")
+      .eq("user_id", id)
+      .maybeSingle();
 
-  if (error) throw new Error(error.message);
+    if (error) throw new Error(error.message);
 
-  const { error: writeError } = await supabase.from("ledgers").upsert(
-    {
-      user_id: id,
-      data: stored,
-      version: row ? Number(row.version) + 1 : 1,
-      updated_at: new Date().toISOString()
-    },
-    { onConflict: "user_id" }
-  );
+    if (row) {
+      const { data: updated, error: updateError } = await supabase
+        .from("ledgers")
+        .update({
+          data: stored,
+          version: Number(row.version) + 1,
+          updated_at: new Date().toISOString()
+        })
+        .eq("user_id", id)
+        .eq("version", row.version)
+        .select("version");
 
-  if (writeError) throw new Error(writeError.message);
-}
+      if (updateError) throw new Error(updateError.message);
+      if (updated && updated.length > 0) return;
+    } else {
+      const { error: insertError } = await supabase
+        .from("ledgers")
+        .insert({ user_id: id, data: stored });
 
-export async function saveCloudData(_userId: string, data: unknown) {
-  const id = await cloudUserId();
-  const { stored, bytes } = await prepareForCloud(data);
+      if (!insertError) return;
 
-  await writeLedger(id, stored);
+      // 23505: another save created the row first. Try again.
+      if (insertError.code !== "23505") throw new Error(insertError.message);
+    }
+  }
 
-  return bytes;
+  throw new Error("Cloud sync is busy right now. Please try again.");
 }
 
 // ------------------------------------------------------------ cloud backups
