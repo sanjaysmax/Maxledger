@@ -1021,7 +1021,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
       "Watch the bar. A note appears when it is getting full or almost full."
     ],
     notes: [
-      "When almost full, cloud sync stops at 8 MB. Export a backup and remove old entries before then.",
+      "When almost full, cloud sync stops at 20 MB. Export a backup and remove old entries before then.",
       "Nothing is shown until your usage has been measured."
     ]
   }
