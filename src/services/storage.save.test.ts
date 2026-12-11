@@ -19,7 +19,6 @@ vi.mock("@capacitor/preferences", () => ({
 vi.mock("./supabase", () => ({
   auth: fakeAuth,
   getCloudData: vi.fn(),
-  saveCloudData: vi.fn(),
   saveCloudDataMerged,
   createAutomaticCloudBackup: vi.fn()
 }));
