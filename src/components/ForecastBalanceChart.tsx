@@ -77,13 +77,17 @@ export default function ForecastBalanceChart({
         />
         <Tooltip
           cursor={{ stroke: theme.cursor }}
+          isAnimationActive={false}
+          wrapperStyle={{ zIndex: 5, maxWidth: "100%" }}
           labelFormatter={label => formatLongDate(String(label))}
           formatter={value => formatMoney(Number(value))}
           contentStyle={{
             background: theme.tooltipBg,
             border: `1px solid ${theme.tooltipBorder}`,
             borderRadius: 10,
-            color: theme.text
+            color: theme.text,
+            whiteSpace: "normal",
+            maxWidth: 200
           }}
           itemStyle={{ color: theme.text }}
           labelStyle={{ color: theme.text }}
