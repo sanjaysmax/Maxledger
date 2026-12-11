@@ -77,7 +77,7 @@ numbers, a target.
   version never read paise as rupees.
 - **Cloud size limit:** the ledger is stored in Supabase as one jsonb value.
   Larger ledgers are compressed (gzip, then base64) before saving, and the app
-  stops syncing at 8 MB on the compressed size. Ledgers under about 60 KB stay
+  stops syncing at 20 MB on the compressed size. Ledgers under about 60 KB stay
   plain JSON. If the app warns you are close to the limit, export a backup and
   remove old entries.
 
