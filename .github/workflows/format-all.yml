@@ -1,0 +1,46 @@
+name: Format all files (one-time)
+
+# Run once from the Actions tab. It formats every file with Prettier and pushes
+# the result to a new branch called "format-all", so the formatting is one
+# separate, reviewable commit. Merge that branch yourself. Nothing is pushed to
+# main by this workflow.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Format every file
+        run: npm run format
+
+      - name: Commit and push to the format-all branch
+        run: |
+          if git diff --quiet; then
+            echo "Nothing to format. Every file already passes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b format-all
+          git add -A
+          git commit -m "Format all files with Prettier (no code changes)"
+          git push --force origin format-all
+          git diff --stat HEAD~1 | tail -1
