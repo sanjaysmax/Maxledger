@@ -341,8 +341,12 @@ export interface ForecastResult {
   window: ForecastWindow;
   /** "empty" when there is nothing recorded to forecast from. */
   status: "empty" | "ok";
-  /** Actual balance today: all recorded transactions. */
+  /** Balance the forecast starts from: the custom starting amount if one is set, else the actual balance. */
   currentBalancePaise: number;
+  /** Actual balance today: all recorded transactions. Never changed by a custom starting amount. */
+  actualBalancePaise: number;
+  /** True when the forecast starts from a custom amount instead of the actual balance. */
+  startOverridden: boolean;
   /** Projected balance at the start of the window. Equals current when it starts today. */
   openingPaise: number;
   incomePaise: number;
@@ -428,7 +432,7 @@ function buildWarnings(args: {
       severity: "critical",
       title: "Balance may go below zero",
       message: `The lowest projected balance is ${fmt(lowest.balancePaise)} on ${lowest.date}.`,
-      basis: `Balance today ${fmt(result.currentBalancePaise)} + expected receipts ${fmt(upTo.inPaise)} - scheduled payments ${fmt(upTo.outPaise)}, counted up to ${lowest.date}. Only dated receipts and recurring entries are included.`
+      basis: `${result.startOverridden ? "Your custom starting amount" : "Balance today"} ${fmt(result.currentBalancePaise)} + expected receipts ${fmt(upTo.inPaise)} - scheduled payments ${fmt(upTo.outPaise)}, counted up to ${lowest.date}. Only dated receipts and recurring entries are included.`
     });
   } else if (result.expensesPaise > 0 && lowest.balancePaise * 10 < result.expensesPaise) {
     warnings.push({
@@ -531,6 +535,11 @@ function buildWarnings(args: {
 export interface ForecastOptions {
   window: ForecastWindow;
   today: string;
+  /**
+   * Optional what-if starting balance in paise. When set, the forecast starts
+   * from it instead of the recorded balance. Records are never changed.
+   */
+  startingBalancePaise?: number | null;
 }
 
 /** Builds the full forecast for one window. */
@@ -538,7 +547,10 @@ export function buildForecast(input: ForecastInput, options: ForecastOptions): F
   const { window, today } = options;
   const transactions = input.transactions ?? [];
 
-  const currentBalancePaise = toPaise(calculateTotals(transactions).savings);
+  const actualBalancePaise = toPaise(calculateTotals(transactions).savings);
+  const startOverridden =
+    typeof options.startingBalancePaise === "number" && Number.isFinite(options.startingBalancePaise);
+  const currentBalancePaise = startOverridden ? (options.startingBalancePaise as number) : actualBalancePaise;
   const collected = collectItems(input, today, window.to);
   const estimate = estimateUsualSpending(transactions, today);
   const dailyEstimate = estimate.available ? estimate.dailyPaise : 0;
@@ -616,6 +628,8 @@ export function buildForecast(input: ForecastInput, options: ForecastOptions): F
         ? "empty"
         : "ok",
     currentBalancePaise,
+    actualBalancePaise,
+    startOverridden,
     openingPaise,
     incomePaise,
     expensesPaise,
