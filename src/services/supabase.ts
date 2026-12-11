@@ -298,7 +298,8 @@ function removeUndefined(value: unknown): unknown {
   return cleaned;
 }
 
-const CLOUD_LIMIT_BYTES = 1_000_000;
+/** Supabase stores the ledger as jsonb, so this is a safety cap, not a database limit. */
+const CLOUD_LIMIT_BYTES = 8_000_000;
 
 /**
  * Cleans a ledger, packs it (gzip + base64 when large) and checks the size
@@ -318,7 +319,7 @@ async function prepareForCloud(
 
   if (bytes > CLOUD_LIMIT_BYTES) {
     throw new Error(
-      `Your ledger is ${Math.round(bytes / 1024)} KB after compression, over the 1 MB cloud limit. Export a backup and archive old entries.`
+      `Your ledger is ${Math.round(bytes / 1024)} KB after compression, over the 8 MB cloud limit. Export a backup and remove old entries.`
     );
   }
 
