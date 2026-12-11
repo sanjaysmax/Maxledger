@@ -1,7 +1,10 @@
 name: MaxLedger Build Check
 
-# Manual only: open the Actions tab, pick this workflow and tap "Run workflow".
+# Runs on every push and pull request, so a commit made from the phone is
+# checked automatically. It can still be started by hand from the Actions tab.
 on:
+  push:
+  pull_request:
   workflow_dispatch:
 
 permissions:
