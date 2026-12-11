@@ -17,7 +17,7 @@ import ChartSkeleton from "./ChartSkeleton";
 import ChartBoundary from "./ChartBoundary";
 import MoneyText from "./MoneyText";
 import CountUp from "./CountUp";
-import { spendingColor, incomeColor } from "../services/chartTheme";
+import { spendingColor, incomeColor, OTHER_COLOR } from "../services/chartTheme";
 import { printPeriodFinancialReport } from "../services/report";
 import { exportFinancialReportExcel } from "../services/excel";
 import {
@@ -398,6 +398,30 @@ export default function Analytics({
     () => incomeSourceRows.map(row => ({ name: row.category, value: row.total })),
     [incomeSourceRows]
   );
+
+  // Each category's own colour (the one picked in Categories), so the charts
+  // and lists match the rest of the app. A category with no colour falls back
+  // to the old green / red ramp.
+  const categoryColors = useMemo(() => {
+    const map = new Map<string, string>();
+
+    categories.forEach(item => {
+      if (item.color) map.set(`${item.type}:${item.name}`, item.color);
+    });
+
+    return map;
+  }, [categories]);
+
+  const incomeSliceColor = (index: number): string => {
+    const name = incomeSourceRows[index]?.category ?? "";
+
+    if (/^Other sources \(\d+\)$/.test(name)) return OTHER_COLOR;
+
+    return categoryColors.get(`income:${name}`) ?? incomeColor(index);
+  };
+
+  const expenseColor = (name: string, index: number): string =>
+    categoryColors.get(`expense:${name}`) ?? spendingColor(index);
 
   // Monthly view only: which income sources moved against the month before.
   const incomeChanges = useMemo(() => {
@@ -990,7 +1014,7 @@ export default function Analytics({
                         data={incomeSlices}
                         animate={!reduced}
                         formatMoney={currency}
-                        colorFor={incomeColor}
+                        colorFor={incomeSliceColor}
                       />
                     </Suspense>
                   </ChartBoundary>
@@ -1003,7 +1027,7 @@ export default function Analytics({
                           <span
                             className="an-dot an-dot-income"
                             aria-hidden="true"
-                            style={{ background: incomeColor(index) }}
+                            style={{ background: incomeSliceColor(index) }}
                           />
                           <span className="an-cat-name">{item.category}</span>
                           <span className="an-cat-share">
@@ -1015,7 +1039,7 @@ export default function Analytics({
                         <div className="an-cat-bar">
                           <span
                             className="mx-grow-x an-fill-income"
-                            style={{ width: `${item.share}%` }}
+                            style={{ width: `${item.share}%`, background: incomeSliceColor(index) }}
                           />
                         </div>
                       </div>
@@ -1113,7 +1137,7 @@ export default function Analytics({
                             <i
                               className="an-cat-dot"
                               aria-hidden="true"
-                              style={{ background: spendingColor(index) }}
+                              style={{ background: expenseColor(item.name, index) }}
                             />
                             {item.name}
                           </span>
@@ -1122,7 +1146,10 @@ export default function Analytics({
                         </div>
 
                         <div className="an-cat-bar">
-                          <span className="mx-grow-x an-fill-rank" style={{ width: `${share}%` }} />
+                          <span
+                            className="mx-grow-x an-fill-rank"
+                            style={{ width: `${share}%`, background: expenseColor(item.name, index) }}
+                          />
                         </div>
 
                         {subData[item.name] && (
