@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           PW=$(openssl rand -hex 24)
-          echo "::add-mask::$PW"
+          # Not masked on purpose: GitHub would replace the password with *** in the summary.
           echo "KEY_PW=$PW" >> "$GITHUB_ENV"
           keytool -genkeypair \
             -keystore "$RUNNER_TEMP/debug.keystore" \
