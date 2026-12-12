@@ -117,37 +117,6 @@
   background: rgba(219, 164, 68, .12);
 }
 
-.cash-event-summary {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 17px;
-}
-
-.cash-event-summary > div {
-  min-width: 0;
-  padding: 11px 9px;
-  border: 1px solid rgba(184, 204, 190, .08);
-  border-radius: 13px;
-  background: rgba(7, 12, 9, .42);
-}
-
-.cash-event-summary span {
-  display: block;
-  margin-bottom: 7px;
-  color: var(--muted);
-  font-size: 9px;
-  font-weight: var(--weight-medium);
-  letter-spacing: 0.005em;
-}
-
-.cash-event-summary strong {
-  display: block;
-  color: var(--text);
-  font-size: var(--text-caption);
-  overflow-wrap: anywhere;
-}
-
 .cash-positive {
   color: #55d995 !important;
 }
@@ -208,12 +177,6 @@
   color: var(--on-green);
   border-color: transparent;
   background: var(--green);
-}
-
-.cash-btn-danger {
-  color: #f19a91;
-  border-color: rgba(241, 125, 114, .2);
-  background: rgba(105, 37, 34, .22);
 }
 
 .cash-event-details {
@@ -480,11 +443,6 @@
   font-size: var(--text-label);
 }
 
-.cash-modal-overlay {
-  padding: 18px;
-  background: rgba(0,0,0,.86);
-}
-
 .cash-modal {
   width: min(100%, 480px);
   max-height: min(88vh, 760px);
@@ -494,36 +452,6 @@
   border-radius: 22px;
   background: var(--surface);
   box-shadow: 0 24px 80px rgba(0,0,0,.55);
-}
-
-.cash-modal-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-
-.cash-modal-head h2 {
-  margin: 0;
-  color: var(--text);
-  font-size: 19px;
-}
-
-.cash-modal-head p {
-  margin: 6px 0 0;
-  color: var(--muted);
-  font-size: var(--text-caption);
-}
-
-.cash-modal-close {
-  flex: 0 0 36px;
-  width: 36px;
-  height: 36px;
-  border: 1px solid rgba(184,204,190,.13);
-  border-radius: 11px;
-  color: #c8d5cc;
-  background: var(--surface-2);
-  font-size: 20px;
 }
 
 .cash-form-grid {
@@ -552,17 +480,6 @@
   width: 100%;
 }
 
-.cash-modal-actions {
-  display: flex;
-  gap: 9px;
-  margin-top: 18px;
-}
-
-.cash-modal-actions button {
-  flex: 1;
-  min-height: 43px;
-}
-
 @keyframes cashReveal {
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: translateY(0); }
@@ -572,7 +489,6 @@
   .cash-event-card { padding: 14px; }
   .cash-event-top { flex-direction: column; }
   .cash-event-top > button { align-self: flex-start; }
-  .cash-event-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cash-report-body { padding: 13px; }
   .cash-report-hero { padding: 17px 14px 14px; }
   .cash-report-kpis { gap: 8px; }
@@ -1036,49 +952,8 @@
 }
 
 /* Event financial summary */
-.cash-event-summary {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin: 18px 0 14px;
-}
-
-.cash-event-summary > div {
-  background: rgba(3, 8, 15, 0.42);
-  border: 1px solid rgba(148, 163, 184, 0.09);
-  border-radius: 11px;
-  padding: 13px;
-}
-
-.cash-event-summary span {
-  display: block;
-  color: #8492a6;
-  font-size: var(--text-caption);
-  letter-spacing: 0.005em;
-  font-weight: var(--weight-medium);
-  margin-bottom: 7px;
-}
-
-.cash-event-summary strong {
-  display: block;
-  font-size: var(--text-body);
-  font-weight: var(--weight-medium);
-  overflow-wrap: anywhere;
-}
 
 /* Progress */
-.cash-progress {
-  height: 6px !important;
-  background: #202b37 !important;
-  border-radius: 999px !important;
-  overflow: hidden;
-  margin: 14px 0 18px;
-}
-
-.cash-progress-bar {
-  background: var(--green) !important;
-  border-radius: 999px;
-}
 
 /* Filters */
 .cash-filter-grid {
@@ -1122,10 +997,6 @@
 
   .cash-event-card {
     padding: 15px !important;
-  }
-
-  .cash-event-summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .cash-filter-grid {
@@ -1542,24 +1413,6 @@
   line-height: 1.6;
 }
 
-.cash-event-summary > div {
-  padding: 14px 12px !important;
-  border: 1px solid rgba(184, 204, 190, 0.1) !important;
-  border-radius: 14px !important;
-  background: rgba(4, 10, 6, 0.48) !important;
-}
-
-.cash-event-summary strong {
-  font-size: var(--text-body) !important;
-  font-variant-numeric: tabular-nums;
-}
-
-.cash-progress {
-  height: 8px !important;
-  margin-top: 17px !important;
-  background: var(--surface-3) !important;
-}
-
 .cash-event-actions {
   gap: 9px;
   margin-top: 18px;
@@ -1579,10 +1432,6 @@
   .cash-event-card {
     padding: 16px !important;
     border-radius: 17px !important;
-  }
-
-  .cash-event-summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 
   .cash-event-actions {
@@ -1646,21 +1495,6 @@
   border-radius: 8px;
   font-size: var(--text-caption) !important;
   font-weight: var(--weight-medium);
-}
-
-.cash-member-row .cash-status-paid {
-  color: #75e5ad;
-  background: rgba(53, 209, 138, .12);
-}
-
-.cash-member-row .cash-status-partial {
-  color: #8ed5ee;
-  background: rgba(78, 170, 208, .12);
-}
-
-.cash-member-row .cash-status-unpaid {
-  color: #f0c879;
-  background: rgba(219, 164, 68, .12);
 }
 
 .cash-member-row .cash-button-small {
@@ -1752,36 +1586,6 @@
   height: 6px;
   flex: 0 0 6px;
   border-radius: 50%;
-}
-
-.cash-status-paid {
-  color: #75e5ad !important;
-  background: rgba(53, 209, 138, 0.11) !important;
-  border-color: rgba(53, 209, 138, 0.2) !important;
-}
-
-.cash-status-paid::before {
-  background: #55d995;
-}
-
-.cash-status-partial {
-  color: #8ed5ee !important;
-  background: rgba(78, 170, 208, 0.11) !important;
-  border-color: rgba(78, 170, 208, 0.2) !important;
-}
-
-.cash-status-partial::before {
-  background: #70c8e8;
-}
-
-.cash-status-unpaid {
-  color: #f0c879 !important;
-  background: rgba(219, 164, 68, 0.11) !important;
-  border-color: rgba(219, 164, 68, 0.2) !important;
-}
-
-.cash-status-unpaid::before {
-  background: #e9b957;
 }
 
 /* Event History filter polish */
@@ -1945,22 +1749,6 @@
     font-size: var(--text-money) !important;
   }
 
-  .cash-event-summary {
-    gap: 7px !important;
-  }
-
-  .cash-event-summary > div {
-    padding: 10px !important;
-  }
-
-  .cash-event-summary span {
-    font-size: 8px !important;
-  }
-
-  .cash-event-summary strong {
-    font-size: var(--text-caption) !important;
-  }
-
   .cash-event-actions {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 7px !important;
@@ -1977,23 +1765,11 @@
     padding: 12px !important;
   }
 
-  .cash-modal-overlay {
-    padding: 8px !important;
-  }
-
   .cash-modal {
     width: 100% !important;
     max-height: 92vh !important;
     padding: 14px !important;
     border-radius: 16px !important;
-  }
-
-  .cash-modal-actions {
-    flex-direction: column;
-  }
-
-  .cash-modal-actions button {
-    width: 100%;
   }
 }
 
@@ -2008,10 +1784,6 @@
   }
 
   .cash-filter-grid {
-    grid-template-columns: 1fr !important;
-  }
-
-  .cash-event-summary {
     grid-template-columns: 1fr !important;
   }
 
