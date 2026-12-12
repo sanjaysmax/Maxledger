@@ -1,8 +1,12 @@
 import type { CashDistribution } from "../types";
+import { splitClients } from "./clientList";
 import { matchesCategoryFilter, NO_CATEGORY } from "./eventCategories";
 import { eventsInRange, type PeriodRange } from "./periodRange";
 
-export type ExportScopeMode = "all" | "category" | "member";
+export type ExportScopeMode = "all" | "category" | "member" | "client";
+
+/** Client choice that means "events with no client". */
+export const NO_CLIENT = "__no_client__";
 
 export interface ExportScope {
   mode: ExportScopeMode;
@@ -14,6 +18,8 @@ export interface ExportScope {
   memberId: string;
   /** Used for the label when the member is no longer in the team list. */
   memberName?: string;
+  /** Client names (or NO_CLIENT). Used when mode is "client": events with any of them. */
+  clients?: string[];
 }
 
 export interface ScopedExport {
@@ -54,6 +60,26 @@ export function scopeEvents(
         names.length <= 2
           ? `Categories - ${names.map(show).join(", ")}`
           : `${names.length} categories`
+    };
+  }
+
+  if (scope.mode === "client") {
+    const names = scope.clients || [];
+    const wanted = new Set(names.map(name => name.toLowerCase()));
+    const picked = events.filter(event => {
+      const onEvent = splitClients(event.clientName);
+      return onEvent.length === 0
+        ? wanted.has(NO_CLIENT)
+        : onEvent.some(name => wanted.has(name.toLowerCase()));
+    });
+    const show = (name: string) => (name === NO_CLIENT ? "No client" : name);
+
+    return {
+      events: picked,
+      label:
+        names.length <= 2
+          ? `Client - ${names.map(show).join(", ")}`
+          : `${names.length} clients`
     };
   }
 
