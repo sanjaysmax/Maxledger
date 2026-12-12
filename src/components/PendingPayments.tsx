@@ -15,7 +15,9 @@ import {
   MapPin,
   Clock
 } from "lucide-react";
-import type { Category, PendingPayment, PaymentReceipt } from "../types";
+import type { Category, EventClient, PendingPayment, PaymentReceipt } from "../types";
+import { splitClients } from "../services/clientList";
+import ClientPicker from "./ClientPicker";
 import { confirmAction } from "../services/confirm";
 import { labelWithEmoji } from "../services/emoji";
 import { formatDate, formatTime12, today } from "../services/format";
@@ -45,6 +47,10 @@ interface Props {
   onChange: (payments: PendingPayment[]) => void;
   /** Income categories the money can be filed under. Optional. */
   categories?: Category[];
+  /** Saved clients, offered as tick boxes. */
+  eventClients: EventClient[];
+  /** Saves a client that is not in the list yet. */
+  onCreateClient: (name: string) => void;
   /** The category is the income category chosen for the money received. */
   onReceive: (paymentId: string, receipt: PaymentReceipt, category?: string) => void;
   /** Corrects a payment's details. Money already received is not changed. */
@@ -112,6 +118,8 @@ let pendingEntrancePlayed = false;
 export default function PendingPayments({
   payments,
   categories = [],
+  eventClients,
+  onCreateClient,
   onChange,
   onReceive,
   onEdit,
@@ -124,6 +132,8 @@ export default function PendingPayments({
   const [receivingId, setReceivingId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formError, setFormError] = useState("");
+  const [newClients, setNewClients] = useState<string[]>([]);
+  const [editClients, setEditClients] = useState<string[]>([]);
   // Starts on payments that are still owed (pending, partly paid or overdue).
   const [filter, setFilter] = useState("current");
   const [search, setSearch] = useState("");
@@ -152,6 +162,7 @@ export default function PendingPayments({
     setFormError("");
     setEditingId(null);
     setReceivingId(null);
+    setNewClients([]);
     setShowForm(true);
   }
 
@@ -166,6 +177,7 @@ export default function PendingPayments({
     setFormError("");
     setShowForm(false);
     setReceivingId(null);
+    setEditClients(splitClients(payments.find(item => item.id === id)?.clientName));
     setEditingId(id);
   }
 
@@ -556,9 +568,14 @@ export default function PendingPayments({
           <label htmlFor="pending-expected-receiving-date-optional">Expected receiving date (optional)</label>
           <input id="pending-expected-receiving-date-optional" name="expectedDate" type="date" />
 
-          <label htmlFor="pending-client-name">Client name (sender) (optional)</label>
-          <input id="pending-client-name" name="clientName" maxLength={100}
-            autoComplete="off" placeholder="Who sent or booked this" />
+          <ClientPicker
+            idPrefix="pending-client"
+            fieldName="clientName"
+            clients={eventClients}
+            selected={newClients}
+            onChange={setNewClients}
+            onCreate={onCreateClient}
+          />
 
           <label htmlFor="pending-location">Location (optional)</label>
           <input id="pending-location" name="location" maxLength={120}
@@ -926,10 +943,14 @@ export default function PendingPayments({
                   <input id="pending-edit-expected-date" name="expectedDate" type="date"
                     defaultValue={payment.expectedDate || ""} />
 
-                  <label htmlFor="pending-edit-client-name">Client name (sender) (optional)</label>
-                  <input id="pending-edit-client-name" name="clientName" maxLength={100}
-                    autoComplete="off" defaultValue={payment.clientName || ""}
-                    placeholder="Who sent or booked this" />
+                  <ClientPicker
+                    idPrefix="pending-edit-client"
+                    fieldName="clientName"
+                    clients={eventClients}
+                    selected={editClients}
+                    onChange={setEditClients}
+                    onCreate={onCreateClient}
+                  />
 
                   <label htmlFor="pending-edit-location">Location (optional)</label>
                   <input id="pending-edit-location" name="location" maxLength={120}
