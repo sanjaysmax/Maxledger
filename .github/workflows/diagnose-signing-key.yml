@@ -1,0 +1,78 @@
+name: Diagnose signing key (no secrets shown)
+
+# Read-only check. It tells you WHY the signing key cannot be opened, without
+# ever printing a password or the key. Safe to run on any repository.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Check the two secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set +e
+          OUT="$GITHUB_STEP_SUMMARY"
+          say() { echo "$1" >> "$OUT"; }
+          say "## Signing key check"
+          say ""
+
+          if [ -z "$KEYSTORE_B64" ]; then
+            say "- ANDROID_DEBUG_KEYSTORE_BASE64: **NOT SET**"
+            exit 0
+          fi
+          say "- ANDROID_DEBUG_KEYSTORE_BASE64: set (${#KEYSTORE_B64} characters)"
+
+          KS="$RUNNER_TEMP/diag.keystore"
+          if ! echo "$KEYSTORE_B64" | base64 -d > "$KS" 2>/dev/null || [ ! -s "$KS" ]; then
+            say "- Key text: **is not valid base64** (it was probably cut off or changed when pasted)"
+            exit 0
+          fi
+          say "- Key text: valid base64, decodes to $(stat -c %s "$KS") bytes"
+
+          if [ -z "$KEYSTORE_PASSWORD" ]; then
+            say "- ANDROID_KEYSTORE_PASSWORD: **NOT SET**"
+          else
+            say "- ANDROID_KEYSTORE_PASSWORD: set (${#KEYSTORE_PASSWORD} characters)"
+            if [ "$KEYSTORE_PASSWORD" != "$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d ' \r\n\t')" ]; then
+              say "  - It contains a **space or line break**. This is the usual cause. Re-create the secret without it."
+            fi
+          fi
+
+          try() {
+            CANDIDATE="$1"; export CANDIDATE
+            keytool -list -keystore "$KS" -storepass:env CANDIDATE >/dev/null 2>&1
+          }
+
+          RESULT="no password worked"
+          if [ -n "$KEYSTORE_PASSWORD" ] && try "$KEYSTORE_PASSWORD"; then
+            RESULT="opens with ANDROID_KEYSTORE_PASSWORD"
+          elif [ -n "$KEYSTORE_PASSWORD" ] && try "$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d ' \r\n\t')"; then
+            RESULT="opens with ANDROID_KEYSTORE_PASSWORD only after removing spaces or line breaks"
+          elif try "android"; then
+            RESULT="opens with the old password 'android'"
+          fi
+          say "- Result: **$RESULT**"
+
+          for P in "$KEYSTORE_PASSWORD" "android"; do
+            if [ -n "$P" ] && try "$P"; then
+              CANDIDATE="$P"; export CANDIDATE
+              say "- Key type: $(keytool -list -keystore "$KS" -storepass:env CANDIDATE 2>/dev/null | grep -i 'type:' | sed 's/.*: //')"
+              say "- Alias found: $(keytool -list -keystore "$KS" -storepass:env CANDIDATE 2>/dev/null | grep -i 'PrivateKeyEntry' | cut -d, -f1 | tr '\n' ' ')"
+              break
+            fi
+          done
+          rm -f "$KS"
