@@ -29,6 +29,7 @@ const labels = buildClientLabels(items, item =>
 
 describe("file names", () => {
   it("keeps letters of any language so different clients do not collide", () => {
+    // Vowel signs are combining marks, so they must be kept with the letters.
     expect(fileSafe("Mar 2026 · Client - राम")).toBe("Mar-2026-Client-राम");
     expect(fileSafe("Client - राम")).not.toBe(fileSafe("Client - कृष्ण"));
   });
@@ -119,13 +120,14 @@ describe("client details in exports", () => {
       return { drawn, surface };
     };
 
-    it("draws a Client column with names, and a dash when there is none", () => {
+    it("draws a Client column with names, and a hyphen when there is none", () => {
       const { drawn } = draw(labels);
       const texts = drawn.map(item => item.value);
 
       expect(texts).toContain("Client");
       expect(texts).toContain("Ram, Krishna");
-      expect(texts).toContain("—");
+      // The PDF writer turns an em dash into a plain hyphen.
+      expect(texts).toContain("-");
     });
 
     it("has no Client column when no clients are given", () => {
