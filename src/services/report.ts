@@ -246,7 +246,7 @@ async function saveReport(options: ReportOptions): Promise<void> {
     // Today on this phone's clock, not the UTC date.
     const stamp = localToday();
     // Keep letters and digits of any language so client names stay in the file name.
-    const safe = [...options.title.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "")]
+    const safe = [...options.title.replace(/[^\p{L}\p{N}\p{M}]+/gu, "-").replace(/^-+|-+$/g, "")]
       .slice(0, 80)
       .join("")
       .replace(/-+$/g, "");
