@@ -402,3 +402,40 @@ describe("describeBackup", () => {
     );
   });
 });
+
+describe("client name (sender)", () => {
+  it("keeps clientName on pending payments and events, and works without it", () => {
+    const payment = (id: string, extra: Record<string, unknown> = {}) => ({
+      id,
+      customerName: "Asha",
+      expectedAmount: 500,
+      status: "pending",
+      receipts: [],
+      ...extra
+    });
+
+    const event = (id: string, extra: Record<string, unknown> = {}) => ({
+      id,
+      eventName: "Wedding",
+      eventAttendedDate: "2026-11-02",
+      members: [],
+      ...extra
+    });
+
+    const result = validateAppData(
+      backupData({
+        pendingPayments: [payment("p1", { clientName: "Ravi Events" }), payment("p2")],
+        cashDistributions: [event("e1", { clientName: "Ravi Events" }), event("e2")]
+      })
+    );
+
+    expect(result.data.pendingPayments.map(item => item.clientName)).toEqual([
+      "Ravi Events",
+      undefined
+    ]);
+    expect(result.data.cashDistributions?.map(item => item.clientName)).toEqual([
+      "Ravi Events",
+      undefined
+    ]);
+  });
+});
