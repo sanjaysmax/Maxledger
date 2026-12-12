@@ -41,13 +41,17 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-/** Turns a label such as "Mar 2026 / Events" into "Mar-2026-Events". */
+/**
+ * Turns a label such as "Mar 2026 / Events" into "Mar-2026-Events". Letters
+ * and digits of any language are kept, so two clients with names in Hindi or
+ * Tamil do not both become "Report" and overwrite each other.
+ */
 export function fileSafe(label: string): string {
   return (
-    label
-      .replace(/[^a-zA-Z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 50) || "Report"
+    [...label.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "")]
+      .slice(0, 50)
+      .join("")
+      .replace(/-+$/g, "") || "Report"
   );
 }
 
