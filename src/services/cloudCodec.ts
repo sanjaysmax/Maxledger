@@ -1,14 +1,13 @@
 /**
  * Cloud storage codec.
  *
- * The whole ledger lives in one Firestore document, which Firestore caps at
- * about 1 MB. To fit more data, larger ledgers are gzipped, base64 encoded and
- * stored as a map:
+ * The whole ledger lives in one Supabase row (a jsonb column). To keep rows
+ * small, larger ledgers are gzipped, base64 encoded and stored as an object:
  *
  *   { _enc: "gzip-base64-v1", payload: "<base64>", rawBytes: <number> }
  *
- * It is still a map, so the Firestore rules (`data is map`) keep passing.
- * Small ledgers stay as plain JSON, and old plain documents still load.
+ * It is still a JSON object, the same shape as before. Small ledgers stay as
+ * plain JSON, and old plain rows still load.
  */
 
 export const CLOUD_ENCODING = "gzip-base64-v1";
