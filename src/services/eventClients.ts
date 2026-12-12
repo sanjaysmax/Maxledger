@@ -1,0 +1,78 @@
+import type { CashDistribution, EventClient } from "../types";
+import { clientOptions } from "./clientList";
+
+export const MAX_CLIENT_LENGTH = 100;
+
+export const cleanClientName = (value: string) =>
+  value.replace(/\s+/g, " ").trim().slice(0, MAX_CLIENT_LENGTH);
+
+const sameClient = (a?: string, b?: string) =>
+  cleanClientName(a || "").toLowerCase() === cleanClientName(b || "").toLowerCase();
+
+/**
+ * Id for a client found on an existing event. The same name gives the same id
+ * on every device, so two devices that both find it end up with one record
+ * after a sync.
+ */
+export function stableClientId(name: string): string {
+  const clean = cleanClientName(name).toLowerCase();
+  let hash = 0;
+  for (let i = 0; i < clean.length; i += 1) {
+    hash = (hash * 31 + clean.charCodeAt(i)) >>> 0;
+  }
+  const slug = clean.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  return `event-client-${slug}-${hash.toString(36)}`;
+}
+
+/**
+ * The client list: the saved clients, plus every client already used on an
+ * event, so old events show up without any set-up. A client the user deleted
+ * (its id is in `deletedTransactionIds`) is not brought back.
+ */
+export function ensureEventClients(data: {
+  eventClients?: EventClient[];
+  cashDistributions?: CashDistribution[];
+  deletedTransactionIds?: string[];
+}): EventClient[] {
+  const deleted = new Set(data.deletedTransactionIds || []);
+  const result = Array.isArray(data.eventClients) ? [...data.eventClients] : [];
+  const known = new Set(result.map(item => cleanClientName(item.name).toLowerCase()));
+
+  for (const raw of clientOptions(data.cashDistributions || [])) {
+    const name = cleanClientName(raw);
+    const key = name.toLowerCase();
+    const id = stableClientId(name);
+    if (!name || known.has(key) || deleted.has(id)) continue;
+
+    known.add(key);
+    result.push({ id, name, createdAt: 0, updatedAt: 0 });
+  }
+
+  return result;
+}
+
+/** How many events use each client (keys are lower case). */
+export function countEventsByClient(events: CashDistribution[]): Map<string, number> {
+  const counts = new Map<string, number>();
+
+  for (const event of events) {
+    const key = cleanClientName(event.clientName || "").toLowerCase();
+    if (key) counts.set(key, (counts.get(key) || 0) + 1);
+  }
+
+  return counts;
+}
+
+/** Renames a client on every event that uses it. */
+export function renameClientOnEvents(
+  events: CashDistribution[],
+  from: string,
+  to: string,
+  now: number
+): CashDistribution[] {
+  return events.map(event =>
+    sameClient(event.clientName, from)
+      ? { ...event, clientName: to, updatedAt: now }
+      : event
+  );
+}
