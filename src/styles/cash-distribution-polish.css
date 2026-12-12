@@ -288,20 +288,3 @@
   padding: 0;
   accent-color: var(--green);
 }
-
-/* ---------- Event form: saved client chips ---------- */
-.cash-client-chips {
-  flex-wrap: wrap;
-  max-height: 176px;
-  margin: 8px 0 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-}
-
-.cash-client-chips .filter-chip {
-  min-height: var(--tap-min);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
