@@ -126,8 +126,9 @@ jobs:
           grep -n "allowBackup" "$MANIFEST"
 
       # The key password comes from the repository secret
-      # ANDROID_KEYSTORE_PASSWORD. Until that secret is set, the old password
-      # still works so builds do not stop, and the log shows a warning.
+      # ANDROID_KEYSTORE_PASSWORD. There is no fallback password: if the secret
+      # is missing or wrong, the build stops here instead of signing with a
+      # publicly known password.
       - name: Install the permanent signing key
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
@@ -135,34 +136,25 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$KEYSTORE_B64" ]; then
-            echo "::error::No permanent signing key found. Run 'Create permanent signing key' once first (see the 'Android signing' section of README.md)."
+            echo "::error::The secret ANDROID_DEBUG_KEYSTORE_BASE64 is not set. See the 'Android signing' section of README.md."
+            exit 1
+          fi
+          if [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::The secret ANDROID_KEYSTORE_PASSWORD is not set. Add it in Settings -> Secrets and variables -> Actions."
             exit 1
           fi
           KS="$RUNNER_TEMP/maxledger-release.keystore"
           echo "$KEYSTORE_B64" | base64 -d > "$KS"
 
-          opens() {
-            keytool -list -keystore "$KS" -alias androiddebugkey \
-              -storepass:env CANDIDATE >/dev/null 2>&1
-          }
-
-          PASS=""
-          if [ -n "$KEYSTORE_PASSWORD" ]; then
-            CANDIDATE="$KEYSTORE_PASSWORD"; export CANDIDATE
-            if opens; then PASS="$KEYSTORE_PASSWORD"; fi
-          fi
-          if [ -z "$PASS" ]; then
-            CANDIDATE="android"; export CANDIDATE
-            if opens; then
-              PASS="android"
-              echo "::warning::The signing key still uses the old public password. Follow the 'Android signing' section of README.md to give it a strong one."
-            else
-              echo "::error::The signing key could not be opened. Check the secrets ANDROID_DEBUG_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD."
-              exit 1
-            fi
+          PASS="$KEYSTORE_PASSWORD"
+          CANDIDATE="$PASS"; export CANDIDATE
+          if ! keytool -list -keystore "$KS" -alias androiddebugkey \
+            -storepass:env CANDIDATE >/dev/null 2>&1; then
+            echo "::error::The signing key could not be opened with ANDROID_KEYSTORE_PASSWORD. Check the secrets ANDROID_DEBUG_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD (run 'Diagnose signing key' for help)."
+            exit 1
           fi
 
-          if [ "$PASS" != "android" ]; then echo "::add-mask::$PASS"; fi
+          echo "::add-mask::$PASS"
           echo "MAXLEDGER_KEYSTORE=$KS" >> "$GITHUB_ENV"
           echo "MAXLEDGER_KEYSTORE_PASSWORD=$PASS" >> "$GITHUB_ENV"
 
