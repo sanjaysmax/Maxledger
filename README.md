@@ -5,7 +5,7 @@ payments, budgets, and **cash distribution** for sharing event money with a
 team. Works offline, syncs to your own cloud account, and can lock with a PIN
 or fingerprint.
 
-Built with React 19, TypeScript, Vite, Capacitor (Android) and Firebase.
+Built with React 19, TypeScript, Vite, Capacitor (Android), Supabase and Firebase (Google sign-in picker and crash reports).
 
 ## Features
 
@@ -83,10 +83,9 @@ numbers, a target.
 
 ## Firebase setup
 
-Security rules are in `firestore.rules`. **Publish them in Firebase Console
-(Firestore Database, Rules) whenever they change**, or cloud sync and cloud
-backups fail with a permission error. See `FIREBASE_SECURITY.md` and
-`SECURITY-KEYS-AND-APP-CHECK.md`.
+Firebase is used only for the native Google account picker and Crashlytics.
+Cloud data lives in Supabase. See `SECURITY-KEYS-AND-APP-CHECK.md` for key
+restrictions.
 
 ## Project layout
 
