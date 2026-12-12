@@ -1,9 +1,13 @@
 name: Create permanent signing key (no token)
 
 # Use this ONLY if your repository is PRIVATE and you cannot make the ADMIN_PAT
-# token. It makes the key and shows it as text in the run summary. You copy that
-# text into the repository secret ANDROID_DEBUG_KEYSTORE_BASE64 yourself, then
+# token. It makes a NEW key with a strong random password and shows both in the
+# run summary. You copy them into the repository secrets
+# ANDROID_DEBUG_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD yourself, then
 # DELETE this run so the text disappears. See the "Android signing" section of README.md.
+#
+# A new key has a new fingerprint. Add its SHA-1 in Firebase, and uninstall the
+# old app once before installing an APK signed with the new key.
 on:
   workflow_dispatch:
 
@@ -33,36 +37,45 @@ jobs:
 
       - name: Generate the key
         run: |
+          set -euo pipefail
+          PW=$(openssl rand -hex 24)
+          echo "::add-mask::$PW"
+          echo "KEY_PW=$PW" >> "$GITHUB_ENV"
           keytool -genkeypair \
             -keystore "$RUNNER_TEMP/debug.keystore" \
             -alias androiddebugkey \
-            -storepass android -keypass android \
+            -storepass "$PW" -keypass "$PW" \
             -keyalg RSA -keysize 2048 -validity 36500 \
             -dname "CN=MaxLedger, OU=Android, O=MaxLedger, C=IN"
 
-      - name: Show the key text and fingerprints
+      - name: Show the key text, password and fingerprints
         run: |
           {
-            echo "## Your signing key"
+            echo "## Your new signing key"
             echo ""
-            echo "1. Copy ALL of the text in the first box."
-            echo "2. Repo -> Settings -> Secrets and variables -> Actions -> New repository secret."
-            echo "   Name: ANDROID_DEBUG_KEYSTORE_BASE64   Value: the text you copied."
-            echo "3. Add the SHA-1 below in Firebase -> Project settings -> your Android app -> Add fingerprint."
-            echo "4. DELETE THIS RUN afterwards (Actions -> this run -> three dots -> Delete workflow run)."
+            echo "1. Repo -> Settings -> Secrets and variables -> Actions."
+            echo "2. Create or edit the secret **ANDROID_KEYSTORE_PASSWORD** with this value:"
+            echo ""
+            echo '```'
+            echo "$KEY_PW"
+            echo '```'
+            echo ""
+            echo "3. Create or edit the secret **ANDROID_DEBUG_KEYSTORE_BASE64** with ALL of this text:"
             echo ""
             echo '```'
             base64 -w0 "$RUNNER_TEMP/debug.keystore"
             echo ""
             echo '```'
             echo ""
+            echo "4. Add the SHA-1 below in Firebase -> Project settings -> your Android app -> Add fingerprint."
+            echo "5. DELETE THIS RUN afterwards (Actions -> this run -> three dots -> Delete workflow run)."
+            echo ""
             echo '```'
             keytool -list -v -keystore "$RUNNER_TEMP/debug.keystore" \
-              -alias androiddebugkey -storepass android | grep -E "SHA1|SHA256"
+              -alias androiddebugkey -storepass "$KEY_PW" | grep -E "SHA1|SHA256"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove the key file from the runner
         if: always()
         run: rm -f "$RUNNER_TEMP/debug.keystore"
-        
