@@ -50,68 +50,80 @@ export default function ClientPicker({
     setNewName("");
   }
 
+  const shown = [...clients]
+    .sort((x, y) => x.name.localeCompare(y.name))
+    .filter((item) => item.name.toLowerCase().includes(search.trim().toLowerCase()));
+
   return (
-    <div style={{ marginTop: 16 }}>
-      <h4>
-        Select Clients (optional)
-        {selected.length > 0 && (
-          <span className="cash-muted"> · {selected.length} selected</span>
-        )}
-      </h4>
+    <div className="client-picker" role="group" aria-label="Clients">
+      <div className="cp-head">
+        <span className="cp-title">Clients (optional)</span>
+        {selected.length > 0 && <span className="cp-count">{selected.length} selected</span>}
+      </div>
 
       {fieldName && <input type="hidden" name={fieldName} value={joinClients(selected)} />}
 
-      <div className="cash-form-grid">
-        <div className="cash-field">
-          <label htmlFor={`${idPrefix}-search`}>Search Clients</label>
-          <input id={`${idPrefix}-search`}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search clients"
-          />
-        </div>
-
-        <div className="cash-field">
-          <label htmlFor={`${idPrefix}-new`}>Add Client</label>
-          <div className="cash-actions">
-            <input id={`${idPrefix}-new`}
-              value={newName}
-              maxLength={MAX_CLIENT_LENGTH}
-              onChange={(e) => setNewName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  add();
-                }
-              }}
-              placeholder="Client name"
-            />
-            <button type="button" className="cash-button" onClick={add}>
-              Add
+      {selected.length > 0 && (
+        <div className="cp-chips">
+          {selected.map((name) => (
+            <button
+              key={name}
+              type="button"
+              className="cp-chip"
+              aria-label={`Remove ${name}`}
+              onClick={() => toggle(name)}
+            >
+              {name}
+              <span aria-hidden="true">×</span>
             </button>
-          </div>
+          ))}
         </div>
+      )}
+
+      <div className="cp-add">
+        <input id={`${idPrefix}-new`}
+          aria-label="New client name"
+          value={newName}
+          maxLength={MAX_CLIENT_LENGTH}
+          autoComplete="off"
+          onChange={(e) => setNewName(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              add();
+            }
+          }}
+          placeholder="Add a new client"
+        />
+        <button type="button" onClick={add} disabled={!cleanClientName(newName)}>
+          Add
+        </button>
       </div>
 
-      <div className="cash-team-list" style={{ marginTop: 12 }}>
-        {[...clients]
-          .sort((a, b) => a.name.localeCompare(b.name))
-          .filter((item) => item.name.toLowerCase().includes(search.trim().toLowerCase()))
-          .map((item) => (
-            <div className="cash-team-row" key={item.id}>
-              <label style={{ margin: 0 }}>
-                <input
-                  type="checkbox"
-                  checked={isOn(item.name)}
-                  onChange={() => toggle(item.name)}
-                  style={{ width: "auto", marginRight: 8 }}
-                />
-                {item.name}
-              </label>
-            </div>
-          ))}
+      {clients.length > 5 && (
+        <input id={`${idPrefix}-search`}
+          className="cp-search"
+          aria-label="Search clients"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search clients"
+        />
+      )}
 
-        {clients.length === 0 && <p className="cash-muted">No clients yet. Add one above.</p>}
+      <div className="cp-list">
+        {shown.map((item) => (
+          <label className={`cp-row${isOn(item.name) ? " cp-row-on" : ""}`} key={item.id}>
+            <input
+              type="checkbox"
+              checked={isOn(item.name)}
+              onChange={() => toggle(item.name)}
+            />
+            <span>{item.name}</span>
+          </label>
+        ))}
+
+        {clients.length === 0 && <p className="cp-empty">No clients yet. Add one above.</p>}
+        {clients.length > 0 && shown.length === 0 && <p className="cp-empty">No match.</p>}
       </div>
     </div>
   );
