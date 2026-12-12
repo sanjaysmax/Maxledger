@@ -16,8 +16,10 @@ import { NO_CLIENT } from "../services/cashExportScope";
 import { splitClients } from "../services/clientList";
 import {
   buildClientLookup,
+  buildClientLabels,
   clientsInEntries,
-  matchesClientSelection
+  matchesClientSelection,
+  type ClientLabels
 } from "../services/transactionClients";
 import EmptyState from "./EmptyState";
 import ChartSkeleton from "./ChartSkeleton";
@@ -55,7 +57,7 @@ interface Props {
   /** Events, so an event expense can be tied to its client. */
   distributions?: CashDistribution[];
   /** Receives exactly the rows chosen by the period, category and client filters. */
-  onExportCSV: (transactions: Transaction[]) => void;
+  onExportCSV: (transactions: Transaction[], clients: ClientLabels) => void;
 }
 
 type ReportMode = "monthly" | "yearly" | "custom";
@@ -530,6 +532,12 @@ export default function Analytics({
     ]
   );
 
+  // Client names shown beside each exported row.
+  const exportClientLabels = useMemo(
+    () => buildClientLabels(exportRows, clientsOf),
+    [exportRows, clientsOf]
+  );
+
   const exportLabel = [
     periodLabel,
     allCategories
@@ -580,12 +588,13 @@ export default function Analytics({
       // Pending payments have no category, so only add them to the full report.
       allCategories && allClients ? pendingPayments : undefined,
       { from: reportRange.from, to: reportRange.to },
-      categories
+      categories,
+      exportClientLabels
     );
   };
 
   const exportExcel = () => {
-    void exportFinancialReportExcel(exportRows, exportLabel, categories);
+    void exportFinancialReportExcel(exportRows, exportLabel, categories, exportClientLabels);
   };
 
   // Step the chosen month back or forward. A cleared month input is ignored.
@@ -831,7 +840,7 @@ export default function Analytics({
             <button
               type="button"
               className="add-button"
-              onClick={() => onExportCSV(exportRows)}
+              onClick={() => onExportCSV(exportRows, exportClientLabels)}
               disabled={!canExport}
             >
               <Download size={18} strokeWidth={1.5} aria-hidden="true" /> CSV
