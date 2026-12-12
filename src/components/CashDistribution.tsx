@@ -16,7 +16,8 @@ import {
   renameCategoryOnEvents,
   resolveCategory,
 } from "../services/eventCategories";
-import { exportCashDistributionExcel, fileSafe } from "../services/excel";
+import { exportCashDistributionExcel, exportTeamListExcel, fileSafe } from "../services/excel";
+import { buildTeamList, buildTeamListCsv } from "../services/teamList";
 import {
   scopeEventsInPeriod,
   type ExportScopeMode,
@@ -28,12 +29,14 @@ import {
   drawEventReceipt,
   drawEventTeamList,
   drawPaymentReceipt,
+  drawTeamListReport,
 } from "../services/pdfDocuments";
 import {
   buildCashDistributionReportHtml,
   buildEventReceiptHtml,
   buildEventTeamListHtml,
   buildPaymentReceiptHtml,
+  buildTeamListReportHtml,
   eventReceiptReference,
   paymentReceiptReference,
 } from "../services/cashDocuments";
@@ -156,6 +159,9 @@ export default function CashDistribution({
   const [categoryFilter, setCategoryFilter] = useState("all");
 
   const [exportMode, setExportMode] = useState<ExportScopeMode>("all");
+  // What the Export card downloads: the event details, or the team list.
+  const [exportContent, setExportContent] = useState<"events" | "team">("events");
+  const [exportTeamAmounts, setExportTeamAmounts] = useState(false);
   // "By period" export: its own Day / Month / Year / Custom range choice, so
   // changing it never moves the Period Summary above.
   // "all" exports every date; the other choices narrow the export to that period.
@@ -482,6 +488,11 @@ export default function CashDistribution({
     ]
   );
 
+  const exportTeamCount = useMemo(
+    () => buildTeamList(exportSelection.events).length,
+    [exportSelection]
+  );
+
   const exportPeriodInvalid =
     exportPeriodChoice !== "all" && exportPeriodRange.invalid;
 
@@ -508,6 +519,23 @@ export default function CashDistribution({
     }
 
     const { events, label } = exportSelection;
+
+    if (exportContent === "team") {
+      if (exportTeamCount === 0) {
+        showToast("No team members in this selection.");
+        return;
+      }
+
+      if (kind === "excel") {
+        void exportTeamListExcel(events, label, exportTeamAmounts);
+      } else if (kind === "pdf") {
+        void exportTeamListPdf(events, label, exportTeamAmounts);
+      } else {
+        void exportTeamListCsv(events, label, exportTeamAmounts);
+      }
+
+      return;
+    }
 
     if (kind === "excel") {
       void exportCashDistributionExcel(events, label);
@@ -1356,6 +1384,44 @@ export default function CashDistribution({
     }
   }
   
+  // Team list for everything in the Export card's selection: one row per person.
+  async function exportTeamListPdf(
+    source: CashDistribution[],
+    label: string,
+    includeAmounts: boolean
+  ) {
+    const rows = buildTeamList(source);
+
+    try {
+      await savePdfDocument(
+        `MaxLedger-Team-List-${fileSafe(label)}-${today()}.pdf`,
+        "ledger",
+        (writer) => drawTeamListReport(writer, rows, label, source.length, includeAmounts),
+        () => buildTeamListReportHtml(rows, label, source.length, includeAmounts)
+      );
+    } catch (error) {
+      console.error("Team list PDF export failed:", error);
+      showToast("Unable to create the team list PDF. Please try again.");
+    }
+  }
+
+  async function exportTeamListCsv(
+    source: CashDistribution[],
+    label: string,
+    includeAmounts: boolean
+  ) {
+    try {
+      await saveFileToDevice(
+        `MaxLedger-Team-List-${fileSafe(label)}-${today()}.csv`,
+        { text: buildTeamListCsv(buildTeamList(source), includeAmounts) },
+        "text/csv;charset=utf-8"
+      );
+    } catch (error) {
+      console.error("Team list CSV export failed:", error);
+      showToast("Unable to export CSV. Please try again.");
+    }
+  }
+
   // Export just the list of team members for one event.
   async function exportEventTeamList(event: CashDistribution) {
     if (event.members.length === 0) {
@@ -2532,11 +2598,36 @@ export default function CashDistribution({
       <section className="cash-section" id="cash-export">
         <h3>Export</h3>
         <div className="cash-muted" style={{ marginBottom: 12 }}>
-          Download events as Excel, PDF or CSV. Choose a period, and
-          optionally narrow it to one category or one team member.
+          Download events or the team list as Excel, PDF or CSV. Choose a
+          period, and optionally narrow it to one category or one team member.
         </div>
 
         <div className="cash-form-grid" style={{ marginBottom: 12 }}>
+          <div className="cash-field">
+            <label htmlFor="cash-export-content">What to export</label>
+            <select id="cash-export-content"
+              className="cash-input"
+              value={exportContent}
+              onChange={(e) => setExportContent(e.target.value as "events" | "team")}
+            >
+              <option value="events">Event details</option>
+              <option value="team">Team list</option>
+            </select>
+          </div>
+
+          {exportContent === "team" && (
+            <div className="cash-field">
+              <label className="cash-check" htmlFor="cash-export-team-amounts">
+                <input id="cash-export-team-amounts"
+                  type="checkbox"
+                  checked={exportTeamAmounts}
+                  onChange={(e) => setExportTeamAmounts(e.target.checked)}
+                />{" "}
+                Include allocated, paid and pending amounts
+              </label>
+            </div>
+          )}
+
           <div className="cash-field">
             <label htmlFor="cash-export-scope">Export</label>
             <select id="cash-export-scope"
@@ -2699,9 +2790,9 @@ export default function CashDistribution({
 
         {!exportNeedsChoice && (
           <div className="cash-muted" style={{ marginBottom: 12 }}>
-            {exportSelection.events.length}{" "}
-            {exportSelection.events.length === 1 ? "event" : "events"} will be
-            exported ({exportSelection.label}).
+            {exportContent === "team"
+              ? `${exportTeamCount} team ${exportTeamCount === 1 ? "member" : "members"} from ${exportSelection.events.length} ${exportSelection.events.length === 1 ? "event" : "events"} will be exported (${exportSelection.label}).`
+              : `${exportSelection.events.length} ${exportSelection.events.length === 1 ? "event" : "events"} will be exported (${exportSelection.label}).`}
           </div>
         )}
 
