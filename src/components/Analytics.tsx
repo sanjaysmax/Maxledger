@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import type { CashDistribution, Category, PendingPayment, Transaction } from "../types";
 import { NO_CLIENT } from "../services/cashExportScope";
+import { splitClients } from "../services/clientList";
 import {
   buildClientLookup,
   clientsInEntries,
@@ -496,6 +497,19 @@ export default function Analytics({
   );
   const allClients = activeClients.length === 0;
 
+  // Clients saved on payments or events that have no entry in this period yet.
+  // Pending payments only reach the report once money is received.
+  const unusedClients = useMemo(() => {
+    const used = new Set(exportClientNames.map(name => name.toLowerCase()));
+    const saved = new Map<string, string>();
+    for (const source of [...pendingPayments, ...distributions]) {
+      for (const name of splitClients(source.clientName)) {
+        if (!used.has(name.toLowerCase())) saved.set(name.toLowerCase(), name);
+      }
+    }
+    return [...saved.values()].sort((a, b) => a.localeCompare(b));
+  }, [pendingPayments, distributions, exportClientNames]);
+
   const exportRows = useMemo(
     () =>
       allCategories && allClients
@@ -751,8 +765,13 @@ export default function Analytics({
             <span className="analytics-export-categories-title">Clients</span>
             {exportClientOptions.length === 0 ? (
               <p className="analytics-export-categories-title" role="status">
-                No clients on these transactions yet. Add a client to an event or
-                pending payment and it will show here.
+                {unusedClients.length > 0
+                  ? `${unusedClients.join(", ")} ${
+                      unusedClients.length === 1 ? "is" : "are"
+                    } saved on a payment or event, but no money has been received for ${
+                      unusedClients.length === 1 ? "it" : "them"
+                    } in this period. Receive the payment and the client will show here.`
+                  : "No clients on these transactions yet. Add a client to an event or pending payment and it will show here."}
               </p>
             ) : (
               <div className="chip-row chip-row-wrap">
