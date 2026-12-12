@@ -504,6 +504,7 @@ export function drawCashDistributionReport(
           ? `Expected ${formatDate(event.expectedPaymentDate)}`
           : "",
         event.category,
+        event.clientName ? `Client ${event.clientName}` : "",
         event.location,
       ]
         .filter(Boolean)
@@ -585,6 +586,7 @@ export function drawPaymentReceipt(
       detail("Team member", member.memberName),
       detail("Event", event.eventName),
       detail("Event date", formatDate(event.eventAttendedDate)),
+      ...(event.clientName ? [detail("Client (sender)", event.clientName)] : []),
       detail("Location", event.location || "—"),
       detail("Payment date", formatDate(payment.paidDate)),
       detail("Payment reference / note", payment.referenceNote || "—"),
@@ -626,6 +628,7 @@ function drawEventDetails(w: PdfWriter, event: CashDistribution): void {
     [
       detail("Date", formatDate(event.eventAttendedDate)),
       detail("Time", eventTimesLabel(event)),
+      ...(event.clientName ? [detail("Client (sender)", event.clientName)] : []),
       detail("Location", event.location || "—"),
       ...(event.category ? [detail("Category", event.category)] : []),
     ],
