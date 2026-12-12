@@ -19,6 +19,7 @@ import {
 import { exportCashDistributionExcel, exportTeamListExcel, fileSafe } from "../services/excel";
 import { buildEventTeamListCsv, buildTeamList } from "../services/teamList";
 import { joinClients, splitClients } from "../services/clientList";
+import ClientPicker from "./ClientPicker";
 import {
   MAX_CLIENT_LENGTH,
   cleanClientName,
@@ -95,9 +96,11 @@ interface Props {
     distributions: CashDistribution[]
   ) => void;
   eventClients: EventClient[];
+  /** `payments` is given when a rename must reach pending payments too. */
   onClientsChange: (
     clients: EventClient[],
-    distributions: CashDistribution[]
+    distributions: CashDistribution[],
+    payments?: PendingPayment[]
   ) => void;
   onDistributionsChange: (items: CashDistribution[]) => void;
   onTeamMembersChange: (items: TeamMember[]) => void;
@@ -145,8 +148,6 @@ export default function CashDistribution({
   const [eventDate, setEventDate] = useState(today());
   const [expectedDate, setExpectedDate] = useState("");
   const [selectedClients, setSelectedClients] = useState<string[]>([]);
-  const [formClientSearch, setFormClientSearch] = useState("");
-  const [formNewClient, setFormNewClient] = useState("");
   const [location, setLocation] = useState("");
   const [category, setCategory] = useState("");
   const [customCategory, setCustomCategory] = useState("");
@@ -694,8 +695,6 @@ export default function CashDistribution({
     setEventDate(today());
     setExpectedDate("");
     setSelectedClients([]);
-    setFormClientSearch("");
-    setFormNewClient("");
     setLocation("");
     setCategory("");
     setCustomCategory("");
@@ -789,38 +788,6 @@ export default function CashDistribution({
     );
   }
 
-  function toggleClient(name: string) {
-    setSelectedClients((previous) =>
-      previous.some((item) => item.toLowerCase() === name.toLowerCase())
-        ? previous.filter((item) => item.toLowerCase() !== name.toLowerCase())
-        : [...previous, name]
-    );
-  }
-
-  // Add from the event form: a saved client is just ticked, a new one is saved and ticked.
-  function addClientFromForm() {
-    const name = cleanClientName(formNewClient);
-    if (!name) return;
-
-    const saved = eventClients.find((item) => item.name.toLowerCase() === name.toLowerCase());
-
-    if (!saved) {
-      const now = Date.now();
-      onClientsChange(
-        [...eventClients, { id: makeId(), name, createdAt: now, updatedAt: now }],
-        distributions
-      );
-    }
-
-    const pick = saved?.name || name;
-    setSelectedClients((previous) =>
-      previous.some((item) => item.toLowerCase() === pick.toLowerCase())
-        ? previous
-        : [...previous, pick]
-    );
-    setFormNewClient("");
-  }
-
   function addClient() {
     const name = cleanClientName(newClientName);
     if (!name) return;
@@ -857,7 +824,8 @@ export default function CashDistribution({
       eventClients.map((item) =>
         item.id === id ? { ...item, name, updatedAt: now } : item
       ),
-      renameClientOnEvents(distributions, current.name, name, now)
+      renameClientOnEvents(distributions, current.name, name, now),
+      renameClientOnEvents(pendingPayments, current.name, name, now)
     );
 
     setSelectedClients((previous) =>
@@ -2195,77 +2163,19 @@ export default function CashDistribution({
               </div>
             </div>
 
-            <div style={{ marginTop: 16 }}>
-              <h4>
-                Select Clients (optional)
-                {selectedClients.length > 0 && (
-                  <span className="cash-muted"> · {selectedClients.length} selected</span>
-                )}
-              </h4>
-
-              <div className="cash-form-grid">
-                <div className="cash-field">
-                  <label htmlFor="cash-search-clients-form">Search Clients</label>
-                  <input id="cash-search-clients-form"
-                    value={formClientSearch}
-                    onChange={(e) => setFormClientSearch(e.target.value)}
-                    placeholder="Search clients"
-                  />
-                </div>
-
-                <div className="cash-field">
-                  <label>Add Client</label>
-                  <div className="cash-actions">
-                    <input aria-label="New client name"
-                      value={formNewClient}
-                      maxLength={MAX_CLIENT_LENGTH}
-                      onChange={(e) => setFormNewClient(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          addClientFromForm();
-                        }
-                      }}
-                      placeholder="Client name"
-                    />
-                    <button
-                      type="button"
-                      className="cash-button"
-                      onClick={addClientFromForm}
-                    >
-                      Add
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="cash-team-list" style={{ marginTop: 12 }}>
-                {[...eventClients]
-                  .sort((a, b) => a.name.localeCompare(b.name))
-                  .filter((item) =>
-                    item.name.toLowerCase().includes(formClientSearch.trim().toLowerCase())
-                  )
-                  .map((item) => (
-                    <div className="cash-team-row" key={item.id}>
-                      <label style={{ margin: 0 }}>
-                        <input
-                          type="checkbox"
-                          checked={selectedClients.some(
-                            (name) => name.toLowerCase() === item.name.toLowerCase()
-                          )}
-                          onChange={() => toggleClient(item.name)}
-                          style={{ width: "auto", marginRight: 8 }}
-                        />
-                        {item.name}
-                      </label>
-                    </div>
-                  ))}
-
-                {eventClients.length === 0 && (
-                  <p className="cash-muted">No clients yet. Add one above.</p>
-                )}
-              </div>
-            </div>
+            <ClientPicker
+              idPrefix="cash-form-client"
+              clients={eventClients}
+              selected={selectedClients}
+              onChange={setSelectedClients}
+              onCreate={(name) => {
+                const now = Date.now();
+                onClientsChange(
+                  [...eventClients, { id: makeId(), name, createdAt: now, updatedAt: now }],
+                  distributions
+                );
+              }}
+            />
 
             <div style={{ marginTop: 16 }}>
               <h4>Select Team Members</h4>
