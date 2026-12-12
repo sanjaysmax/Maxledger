@@ -79,7 +79,11 @@ numbers, a target.
   Larger ledgers are compressed (gzip, then base64) before saving, and the app
   stops syncing at 20 MB on the compressed size. Ledgers under about 60 KB stay
   plain JSON. If the app warns you are close to the limit, export a backup and
-  remove old entries.
+  remove old entries. The database also enforces this: it refuses a ledger or
+  backup over about 25 MB, keeps only the newest 5 backups of each kind per
+  person, and allows at most 20 problem reports per person per day. These rules
+  are in `supabase/migrations/0002_write_limits.sql`. Run that file once in
+  Supabase > SQL Editor.
 
 ## Firebase setup
 
@@ -107,7 +111,9 @@ builds. The key is stored as the repository secret `ANDROID_DEBUG_KEYSTORE_BASE6
    once from the Actions tab.
 2. Copy the key text from the run summary into the secret above.
 3. Add the printed SHA-1 in Firebase, under your Android app's fingerprints.
-4. Delete that workflow run so the key text disappears.
+4. The run deletes itself about 15 minutes after it finishes (workflow
+   "Auto-delete signing key runs"), so copy the key text before then. You can also
+   delete it by hand sooner.
 5. Run **Build MaxLedger Android Release APK** whenever you want a new APK.
 
 This key is an Android debug-style key. It suits sideloading. Before any Play Store
