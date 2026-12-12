@@ -3,6 +3,8 @@ import type { Transaction } from "../types";
 import { buildTransactionsCsv } from "./export";
 import { financialReportSheets } from "./excel";
 import { buildReportHtml } from "./report";
+import { createWriter, drawLedgerReport } from "./pdfDocuments";
+import type { PdfSurface } from "./pdfSurface";
 import { buildClientLabels } from "./transactionClients";
 
 // report.ts reads the signed-in user; keep the real sign-in client out of the test.
@@ -62,5 +64,67 @@ describe("client details in exports", () => {
     });
     expect(html).toContain("Client");
     expect(html).toContain("&lt;b&gt;Ram&lt;/b&gt;");
+  });
+
+  describe("normal (text) PDF", () => {
+    const draw = (clients?: ReadonlyMap<string, string>) => {
+      const drawn: { value: string; x: number; align?: string }[] = [];
+      let pages = 1;
+
+      const surface: PdfSurface = {
+        pageWidth: 210,
+        pageHeight: 297,
+        setFont: () => undefined,
+        setFontSize: () => undefined,
+        setTextColor: () => undefined,
+        setFillColor: () => undefined,
+        setDrawColor: () => undefined,
+        setLineWidth: () => undefined,
+        text: (value, x, _y, align) => void drawn.push({ value, x, align }),
+        textWidth: value => value.length * 1.6,
+        rect: () => undefined,
+        line: () => undefined,
+        polygon: () => undefined,
+        addPage: () => void (pages += 1),
+        pageCount: () => pages,
+        goToPage: () => undefined
+      };
+
+      drawLedgerReport(createWriter(surface, "ledger"), {
+        subtitles: ["Report"],
+        transactions: items,
+        netLabel: "Net",
+        includeMonthly: false,
+        clients
+      });
+
+      return { drawn, surface };
+    };
+
+    it("draws a Client column with names, and a dash when there is none", () => {
+      const { drawn } = draw(labels);
+      const texts = drawn.map(item => item.value);
+
+      expect(texts).toContain("Client");
+      expect(texts).toContain("Ram, Krishna");
+      expect(texts).toContain("—");
+    });
+
+    it("has no Client column when no clients are given", () => {
+      const texts = draw().drawn.map(item => item.value);
+      expect(texts).not.toContain("Client");
+    });
+
+    it("keeps every drawn text inside the page", () => {
+      const { drawn, surface } = draw(
+        new Map([["a", "A very long client name, Another long client name, Third"]])
+      );
+
+      for (const item of drawn) {
+        if (item.align === "right" || item.align === "center") continue;
+        expect(item.x).toBeGreaterThanOrEqual(0);
+        expect(item.x).toBeLessThan(surface.pageWidth);
+      }
+    });
   });
 });
