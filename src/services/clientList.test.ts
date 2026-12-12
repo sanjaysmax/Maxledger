@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CashDistribution } from "../types";
-import { clientOptions, matchingClients } from "./clientList";
+import { clientOptions, joinClients, splitClients } from "./clientList";
 
 const event = (
   id: string,
@@ -37,18 +37,24 @@ describe("clientOptions", () => {
   });
 });
 
-describe("matchingClients", () => {
-  const clients = ["Rajesh Sharma", "Mr. Rao", "Anita"];
-
-  it("shows everything when nothing is typed", () => {
-    expect(matchingClients(clients, "  ")).toEqual(clients);
+describe("splitClients", () => {
+  it("splits on commas, trims and drops repeats", () => {
+    expect(splitClients(" Ram 2,  Krishna 1, ram 2,, ")).toEqual(["Ram 2", "Krishna 1"]);
   });
 
-  it("filters by what is typed, ignoring letter case", () => {
-    expect(matchingClients(clients, "RA")).toEqual(["Rajesh Sharma", "Mr. Rao"]);
+  it("is empty for nothing", () => {
+    expect(splitClients(undefined)).toEqual([]);
+    expect(splitClients("  ")).toEqual([]);
   });
 
-  it("stops at the limit", () => {
-    expect(matchingClients(clients, "", 2)).toEqual(["Rajesh Sharma", "Mr. Rao"]);
+  it("joins back with a comma and a space", () => {
+    expect(joinClients(["Ram", "Krishna"])).toBe("Ram, Krishna");
+  });
+
+  it("lists each client of a many-client event on its own", () => {
+    expect(clientOptions([event("1", "2026-12-04", "Ram 2, Krishna 1")])).toEqual([
+      "Ram 2",
+      "Krishna 1"
+    ]);
   });
 });
