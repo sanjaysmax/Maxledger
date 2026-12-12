@@ -1,13 +1,11 @@
 import type { CashDistribution, EventClient } from "../types";
-import { clientOptions } from "./clientList";
+import { clientOptions, joinClients, splitClients } from "./clientList";
 
 export const MAX_CLIENT_LENGTH = 100;
 
+/** A client name has no comma, because the comma separates clients on an event. */
 export const cleanClientName = (value: string) =>
-  value.replace(/\s+/g, " ").trim().slice(0, MAX_CLIENT_LENGTH);
-
-const sameClient = (a?: string, b?: string) =>
-  cleanClientName(a || "").toLowerCase() === cleanClientName(b || "").toLowerCase();
+  value.replace(/[,\s]+/g, " ").trim().slice(0, MAX_CLIENT_LENGTH);
 
 /**
  * Id for a client found on an existing event. The same name gives the same id
@@ -56,23 +54,29 @@ export function countEventsByClient(events: CashDistribution[]): Map<string, num
   const counts = new Map<string, number>();
 
   for (const event of events) {
-    const key = cleanClientName(event.clientName || "").toLowerCase();
-    if (key) counts.set(key, (counts.get(key) || 0) + 1);
+    for (const name of splitClients(event.clientName)) {
+      const key = name.toLowerCase();
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
   }
 
   return counts;
 }
 
-/** Renames a client on every event that uses it. */
+/** Renames a client on every event that uses it, keeping the other clients. */
 export function renameClientOnEvents(
   events: CashDistribution[],
   from: string,
   to: string,
   now: number
 ): CashDistribution[] {
-  return events.map(event =>
-    sameClient(event.clientName, from)
-      ? { ...event, clientName: to, updatedAt: now }
-      : event
-  );
+  const key = cleanClientName(from).toLowerCase();
+
+  return events.map(event => {
+    const names = splitClients(event.clientName);
+    if (!names.some(name => name.toLowerCase() === key)) return event;
+
+    const renamed = names.map(name => (name.toLowerCase() === key ? to : name));
+    return { ...event, clientName: joinClients(splitClients(joinClients(renamed))), updatedAt: now };
+  });
 }
