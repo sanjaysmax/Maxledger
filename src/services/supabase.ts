@@ -10,16 +10,13 @@ import {
   SUPABASE_PUBLISHABLE_KEY,
   SUPABASE_URL
 } from "./supabaseConfig";
-import type { LegacyCloud } from "./legacyFirebase";
 
 /**
  * Cloud sync and sign-in through Supabase (replaces Firebase).
  *
  * Google sign-in on the phone still uses the native Google picker. Its ID token
- * is handed to Supabase. The first time someone signs in after the move, the
- * same token is used once to find their old Firebase account, so the data
- * already on this phone is found again and the old cloud ledger and backups are
- * copied across (see legacyFirebase.ts).
+ * is handed to Supabase. Accounts that were linked to the old Firebase account
+ * keep their old id for local data (user_metadata.legacy_uid, see toAppUser).
  */
 
 /** Same shape the screens used with Firebase, so they barely change. */
@@ -161,43 +158,6 @@ function emailInIdToken(idToken: string): string | null {
   }
 }
 
-/**
- * Finds this person's old Firebase account, so data already on this phone is
- * found again, and copies the old cloud copy across. Returns the user with the
- * link saved on it. Throws only when the old account cannot be identified.
- */
-async function linkOldAccount(user: User, idToken: string): Promise<User> {
-  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
-  const alreadyLinked = asText(meta.legacy_uid) !== null;
-  const alreadyImported = meta.legacy_imported === true;
-
-  if (alreadyLinked && alreadyImported) return user;
-
-  const legacy = await import("./legacyFirebase");
-  const account = await legacy.readLegacyAccount(idToken);
-
-  let imported = false;
-
-  if (account.cloud) {
-    try {
-      await importOldCloud(account.cloud);
-      imported = true;
-    } catch (error) {
-      console.warn("Old cloud data was not moved yet:", error);
-    }
-  }
-
-  const { data, error } = await supabase.auth.updateUser({
-    data: { legacy_uid: account.uid, legacy_imported: imported }
-  });
-
-  if (error || !data.user) {
-    throw new Error("Could not finish linking your existing account. Please try again.");
-  }
-
-  return data.user;
-}
-
 export async function signInWithGoogle(): Promise<void> {
   if (!SUPABASE_CONFIGURED) {
     throw new Error("Cloud sign-in is not set up yet (Supabase keys are missing).");
@@ -230,21 +190,7 @@ export async function signInWithGoogle(): Promise<void> {
       throw new Error(error?.message ?? "Sign-in failed.");
     }
 
-    let user = data.user;
-
-    try {
-      user = await linkOldAccount(user, idToken);
-    } catch (linkError) {
-      // Do not continue under the wrong id: local data would look missing.
-      await supabase.auth.signOut({ scope: "local" });
-      console.error("Linking the old account failed:", linkError);
-
-      throw new Error(
-        "Could not finish signing in to your existing MaxLedger account. Check your connection and try again."
-      );
-    }
-
-    publish(user);
+    publish(data.user);
   } finally {
     holdEvents = false;
   }
@@ -676,69 +622,6 @@ export async function restoreCloudBackup(
   return restoredData;
 }
 
-// ------------------------------------------------- move from old Firebase cloud
-
-/** Copies the old Firebase ledger and backups in. Safe to run twice. */
-async function importOldCloud(cloud: LegacyCloud): Promise<void> {
-  const id = await cloudUserId();
-
-  if (cloud.ledgerStored !== null && cloud.ledgerStored !== undefined) {
-    const { data: existing, error } = await supabase
-      .from("ledgers")
-      .select("user_id")
-      .eq("user_id", id)
-      .maybeSingle();
-
-    if (error) throw new Error(error.message);
-
-    // Never overwrite a ledger that already exists in Supabase.
-    if (!existing) {
-      const { stored } = await prepareForCloud(
-        await readStoredLedger(cloud.ledgerStored)
-      );
-
-      const { error: insertError } = await supabase
-        .from("ledgers")
-        .insert({ user_id: id, data: stored });
-
-      if (insertError && insertError.code !== "23505") {
-        throw new Error(insertError.message);
-      }
-    }
-  }
-
-  // Only the newest few per kind are copied (the list is already newest first).
-  const copied = { manual: 0, automatic: 0 };
-
-  for (const item of cloud.backups) {
-    copied[item.kind] += 1;
-    if (copied[item.kind] > KEEP_BACKUPS_PER_KIND) continue;
-
-    try {
-      const { stored } = await prepareForCloud(
-        await readStoredLedger(item.stored),
-        { compress: true }
-      );
-
-      const { error } = await supabase.from("ledger_backups").upsert(
-        {
-          user_id: id,
-          data: stored,
-          kind: item.kind,
-          source_id: item.sourceId,
-          ...(item.createdAt ? { created_at: item.createdAt } : {})
-        },
-        { onConflict: "user_id,source_id", ignoreDuplicates: true }
-      );
-
-      if (error) throw new Error(error.message);
-    } catch (error) {
-      // One unreadable old backup must not stop the rest.
-      console.warn("Skipped an old backup while moving it:", error);
-    }
-  }
-}
-
 // ---------------------------------------------------------- delete account
 
 /**
@@ -768,8 +651,7 @@ async function reauthenticateWithGoogle(): Promise<string | null> {
 
 /**
  * Permanently deletes this account's cloud data (ledger, backups) and the
- * sign-in account itself, plus the old Firebase copy if there is one (removed
- * first, so a failure there leaves the account intact for a retry). Returns
+ * sign-in account itself. Returns
  * the id local data is stored under so the caller can wipe it from this device.
  *
  * Re-confirming the Google account comes first, so a cancelled sign-in leaves
@@ -781,22 +663,7 @@ export async function deleteAccountAndCloudData(): Promise<string> {
   if (!user) throw new Error("You are not signed in.");
 
   const localId = user.uid;
-  const idToken = await reauthenticateWithGoogle();
-
-  // The old Firebase copy goes first. Once the Supabase account is deleted
-  // the person cannot sign in to retry, so if this step fails we stop here,
-  // with everything still in place, and show the error.
-  if (idToken) {
-    try {
-      const legacy = await import("./legacyFirebase");
-      await legacy.deleteLegacyAccount(idToken);
-    } catch (legacyError) {
-      console.warn("The old Firebase copy was not removed:", legacyError);
-      throw new Error(
-        "Your old cloud copy could not be deleted, so nothing was removed. Check your connection and try again."
-      );
-    }
-  }
+  await reauthenticateWithGoogle();
 
   const { error } = await supabase.rpc("delete_my_account");
 
