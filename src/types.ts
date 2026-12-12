@@ -166,6 +166,14 @@ export interface EventCategory {
   updatedAt: number;
 }
 
+/** A client (sender) of cash distribution events, managed like a team member. */
+export interface EventClient {
+  id: string;
+  name: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface DistributionPayment {
   id: string;
   amount: number;
@@ -220,6 +228,8 @@ export interface AppData {
   teamMembers?: TeamMember[];
   /** Undefined until first used; then the starter categories are added. */
   eventCategories?: EventCategory[];
+  /** Undefined until first used; then clients already on events are added. */
+  eventClients?: EventClient[];
   cashDistributions?: CashDistribution[];
   /** Undefined in data saved before recurring entries existed. */
   recurringEntries?: RecurringEntry[];
