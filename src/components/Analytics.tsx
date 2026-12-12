@@ -11,7 +11,13 @@ import {
   TrendingUp,
   Wallet
 } from "lucide-react";
-import type { Category, PendingPayment, Transaction } from "../types";
+import type { CashDistribution, Category, PendingPayment, Transaction } from "../types";
+import { NO_CLIENT } from "../services/cashExportScope";
+import {
+  buildClientLookup,
+  clientsInEntries,
+  matchesClientSelection
+} from "../services/transactionClients";
 import EmptyState from "./EmptyState";
 import ChartSkeleton from "./ChartSkeleton";
 import ChartBoundary from "./ChartBoundary";
@@ -45,7 +51,9 @@ interface Props {
   transactions: Transaction[];
   /** Included in the PDF report so it shows what is still to be collected. */
   pendingPayments: PendingPayment[];
-  /** Receives exactly the rows chosen by the period and category filters. */
+  /** Events, so an event expense can be tied to its client. */
+  distributions?: CashDistribution[];
+  /** Receives exactly the rows chosen by the period, category and client filters. */
   onExportCSV: (transactions: Transaction[]) => void;
 }
 
@@ -155,12 +163,15 @@ export default function Analytics({
   categories = [],
   transactions,
   pendingPayments,
+  distributions = [],
   onExportCSV
 }: Props) {
   const [mode, setMode] = useState<ReportMode>("monthly");
 
   // Chosen export categories. An empty list means every category.
   const [exportSelected, setExportSelected] = useState<string[]>([]);
+  // Chosen export clients. An empty list means every client.
+  const [exportClientsSelected, setExportClientsSelected] = useState<string[]>([]);
 
   const [selectedMonth, setSelectedMonth] = useState(
     monthKey(currentDate)
@@ -466,23 +477,65 @@ export default function Analytics({
   );
   const allCategories = activeCategories.length === 0;
 
+  // Clients found on the entries of the chosen period, for the client filter.
+  const clientsOf = useMemo(
+    () => buildClientLookup(pendingPayments, distributions),
+    [pendingPayments, distributions]
+  );
+  const exportClientNames = useMemo(
+    () => clientsInEntries(filteredTransactions, clientsOf),
+    [filteredTransactions, clientsOf]
+  );
+  const exportClientOptions = useMemo(
+    () => (exportClientNames.length > 0 ? [...exportClientNames, NO_CLIENT] : []),
+    [exportClientNames]
+  );
+  const activeClients = useMemo(
+    () => exportClientsSelected.filter(name => exportClientOptions.includes(name)),
+    [exportClientsSelected, exportClientOptions]
+  );
+  const allClients = activeClients.length === 0;
+
   const exportRows = useMemo(
     () =>
-      allCategories
+      allCategories && allClients
         ? filteredTransactions
-        : filteredTransactions.filter(item =>
-            matchesExportSelection(categories, item, activeCategories)
+        : filteredTransactions.filter(
+            item =>
+              (allCategories || matchesExportSelection(categories, item, activeCategories)) &&
+              (allClients || matchesClientSelection(clientsOf(item), activeClients))
           ),
-    [categories, filteredTransactions, activeCategories, allCategories]
+    [
+      categories,
+      filteredTransactions,
+      activeCategories,
+      allCategories,
+      clientsOf,
+      activeClients,
+      allClients
+    ]
   );
 
-  const exportLabel = allCategories
-    ? periodLabel
-    : `${periodLabel} - ${
-        activeCategories.length <= 2
-          ? activeCategories.join(", ")
-          : `${activeCategories.length} categories`
-      }`;
+  const exportLabel = [
+    periodLabel,
+    allCategories
+      ? ""
+      : activeCategories.length <= 2
+        ? activeCategories.join(", ")
+        : `${activeCategories.length} categories`,
+    allClients
+      ? ""
+      : activeClients.length <= 2
+        ? activeClients.map(name => (name === NO_CLIENT ? "No client" : name)).join(", ")
+        : `${activeClients.length} clients`
+  ]
+    .filter(Boolean)
+    .join(" - ");
+
+  const toggleExportClient = (name: string) =>
+    setExportClientsSelected(current =>
+      current.includes(name) ? current.filter(item => item !== name) : [...current, name]
+    );
 
   const toggleExportCategory = (name: string) =>
     setExportSelected(current =>
@@ -511,7 +564,7 @@ export default function Analytics({
       exportRows,
       exportLabel,
       // Pending payments have no category, so only add them to the full report.
-      allCategories ? pendingPayments : undefined,
+      allCategories && allClients ? pendingPayments : undefined,
       { from: reportRange.from, to: reportRange.to },
       categories
     );
@@ -689,6 +742,42 @@ export default function Analytics({
               })}
             </div>
           </div>
+
+          {exportClientOptions.length > 0 && (
+            <div
+              className="analytics-export-categories"
+              role="group"
+              aria-label="Clients to export"
+            >
+              <span className="analytics-export-categories-title">Clients</span>
+              <div className="chip-row chip-row-wrap">
+                <button
+                  type="button"
+                  className={`filter-chip${allClients ? " filter-chip-active" : ""}`}
+                  aria-pressed={allClients}
+                  onClick={() => setExportClientsSelected([])}
+                  disabled={invalidRange}
+                >
+                  All clients
+                </button>
+                {exportClientOptions.map(name => {
+                  const selected = activeClients.includes(name);
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      className={`filter-chip${selected ? " filter-chip-active" : ""}`}
+                      aria-pressed={selected}
+                      onClick={() => toggleExportClient(name)}
+                      disabled={invalidRange}
+                    >
+                      {name === NO_CLIENT ? "No client" : name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <p className="analytics-export-count" aria-live="polite">
             {invalidRange
