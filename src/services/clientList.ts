@@ -1,4 +1,9 @@
-import type { CashDistribution } from "../types";
+/** Anything with a client: an event or a pending payment. */
+export interface HasClient {
+  clientName?: string;
+  eventAttendedDate?: string;
+  updatedAt: number;
+}
 
 /** The clients on one event: "Ram, Krishna" is two clients. Each once, in order. */
 export function splitClients(value?: string): string[] {
@@ -24,7 +29,7 @@ export const joinClients = (names: string[]) => names.join(", ");
  * typed. Same name in any letter case counts once, shown as it was written on
  * the most recent event. Most recently used first.
  */
-export function clientOptions(events: CashDistribution[]): string[] {
+export function clientOptions(events: HasClient[]): string[] {
   const latest = new Map<string, { name: string; date: string; updatedAt: number }>();
 
   for (const event of events) {
