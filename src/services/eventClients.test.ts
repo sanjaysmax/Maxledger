@@ -53,6 +53,24 @@ describe("renameClientOnEvents", () => {
   });
 });
 
+describe("events with many clients", () => {
+  it("renames one client and keeps the others", () => {
+    const out = renameClientOnEvents([event("1", "Ram 2, Krishna 1")], "Krishna 1", "Krishna", 9);
+    expect(out[0].clientName).toBe("Ram 2, Krishna");
+  });
+
+  it("counts an event once for each of its clients", () => {
+    const counts = countEventsByClient([event("1", "Ram, Krishna"), event("2", "ram")]);
+    expect(counts.get("ram")).toBe(2);
+    expect(counts.get("krishna")).toBe(1);
+  });
+
+  it("lists each client of an event in the client list", () => {
+    const list = ensureEventClients({ cashDistributions: [event("1", "Ram, Krishna")] });
+    expect(list.map(item => item.name).sort()).toEqual(["Krishna", "Ram"]);
+  });
+});
+
 describe("countEventsByClient", () => {
   it("counts events per client", () => {
     const counts = countEventsByClient([event("1", "Rao"), event("2", "rao"), event("3")]);
