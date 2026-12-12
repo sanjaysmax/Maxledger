@@ -244,9 +244,11 @@ export function buildReportHtml({
 async function saveReport(options: ReportOptions): Promise<void> {
   try {
     const stamp = new Date().toISOString().slice(0, 10);
-    const safe = options.title
-      .replace(/[^a-zA-Z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "");
+    // Keep letters and digits of any language so client names stay in the file name.
+    const safe = [...options.title.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "")]
+      .slice(0, 80)
+      .join("")
+      .replace(/-+$/g, "");
 
     const preparedFor = auth.currentUser?.displayName?.trim();
     const subtitles = preparedFor
