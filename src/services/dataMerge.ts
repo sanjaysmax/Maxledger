@@ -9,6 +9,7 @@ import type {
   PendingPayment
 } from "../types";
 import { ensureEventCategories } from "./eventCategories";
+import { ensureEventClients } from "./eventClients";
 import { mergeDeletedAt, pruneDeletedIds } from "./deletedIds";
 
 /**
@@ -149,6 +150,15 @@ export function migrateData(data: AppData): AppData {
       : [],
     eventCategories: ensureEventCategories({
       eventCategories: data.eventCategories,
+      cashDistributions: Array.isArray(data.cashDistributions)
+        ? data.cashDistributions
+        : [],
+      deletedTransactionIds: Array.isArray(data.deletedTransactionIds)
+        ? data.deletedTransactionIds
+        : []
+    }),
+    eventClients: ensureEventClients({
+      eventClients: data.eventClients,
       cashDistributions: Array.isArray(data.cashDistributions)
         ? data.cashDistributions
         : [],
@@ -433,6 +443,10 @@ export function mergeData(
               cloud.eventCategories || []
             )
           ),
+    eventClients:
+      local.eventClients === undefined && cloud.eventClients === undefined
+        ? undefined
+        : keep(mergeRecords(local.eventClients || [], cloud.eventClients || [])),
     cashDistributions: keep(
       mergeCashDistributions(
         local.cashDistributions || [],
