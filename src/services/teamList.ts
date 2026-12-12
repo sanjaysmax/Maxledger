@@ -1,5 +1,6 @@
 import type { CashDistribution } from "../types";
 import { memberPaid, memberPending } from "./distributionMath";
+import { formatDate, formatTime12 } from "./format";
 import { addMoney } from "./money";
 
 /** One person across the chosen events. */
@@ -73,6 +74,98 @@ export function buildTeamListCsv(rows: TeamListRow[], includeAmounts: boolean): 
   const escape = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
 
   const lines = [teamListHeaders(includeAmounts), ...teamListRows(rows, includeAmounts)].map(
+    line => line.map(escape).join(",")
+  );
+
+  return "\uFEFF" + lines.join("\r\n") + "\r\n";
+}
+
+/* ---------- event-wise team list: each event with its own team ---------- */
+
+/** Events in the order they were attended: date, then in time, then name. */
+export function sortEventsForTeamList(events: CashDistribution[]): CashDistribution[] {
+  return [...events].sort(
+    (a, b) =>
+      (a.eventAttendedDate || "").localeCompare(b.eventAttendedDate || "") ||
+      (a.inTime || "").localeCompare(b.inTime || "") ||
+      a.eventName.localeCompare(b.eventName)
+  );
+}
+
+/** The details shown for one event, as label and value. A missing value is a dash. */
+export function eventTeamDetails(event: CashDistribution): [string, string][] {
+  return [
+    ["Date", formatDate(event.eventAttendedDate)],
+    ["In time", formatTime12(event.inTime) || "-"],
+    ["Out time", formatTime12(event.outTime) || "-"],
+    ["Client (sender)", event.clientName?.trim() || "-"],
+    ["Location", event.location?.trim() || "-"]
+  ];
+}
+
+export function eventTeamHeaders(includeAmounts: boolean): string[] {
+  const base = [
+    "Event",
+    "Date",
+    "Location",
+    "Client (sender)",
+    "In Time",
+    "Out Time",
+    "#",
+    "Team Member"
+  ];
+  return includeAmounts ? [...base, "Allocated", "Paid", "Pending"] : base;
+}
+
+/**
+ * Flat table rows for Excel and CSV: one row per person per event, with the
+ * event details repeated so the sheet can be filtered. An event with nobody on
+ * it still gets one row, with the team member cells empty.
+ */
+export function eventTeamRows(
+  events: CashDistribution[],
+  includeAmounts: boolean
+): (string | number)[][] {
+  const lines: (string | number)[][] = [];
+
+  for (const event of sortEventsForTeamList(events)) {
+    const front = [
+      event.eventName,
+      formatDate(event.eventAttendedDate),
+      event.location?.trim() || "",
+      event.clientName?.trim() || "",
+      formatTime12(event.inTime),
+      formatTime12(event.outTime)
+    ];
+
+    if (event.members.length === 0) {
+      lines.push([...front, "", "", ...(includeAmounts ? ["", "", ""] : [])]);
+      continue;
+    }
+
+    event.members.forEach((member, index) => {
+      lines.push([
+        ...front,
+        index + 1,
+        member.memberName,
+        ...(includeAmounts
+          ? [member.allocatedAmount, memberPaid(member), memberPending(member)]
+          : [])
+      ]);
+    });
+  }
+
+  return lines;
+}
+
+/** The event-wise CSV text, with the byte order mark Excel needs for non-English names. */
+export function buildEventTeamListCsv(
+  events: CashDistribution[],
+  includeAmounts: boolean
+): string {
+  const escape = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
+
+  const lines = [eventTeamHeaders(includeAmounts), ...eventTeamRows(events, includeAmounts)].map(
     line => line.map(escape).join(",")
   );
 
