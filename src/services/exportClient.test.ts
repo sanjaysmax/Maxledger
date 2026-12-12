@@ -33,6 +33,17 @@ describe("client details in exports", () => {
     expect(lines.some(line => line.endsWith(",'=SUM(1)"))).toBe(true);
   });
 
+  it("guards client names that start with a tab or carriage return", () => {
+    const rows = [tx("t"), tx("r")];
+    const csv = buildTransactionsCsv(
+      rows,
+      [],
+      new Map([["t", "\tcmd"], ["r", "\rcmd"]])
+    );
+    expect(csv).toContain("'\tcmd");
+    expect(csv).toContain("\"'\rcmd\"");
+  });
+
   it("keeps the old CSV when no clients are given", () => {
     const header = buildTransactionsCsv(items).replace("﻿", "").split("\r\n")[0];
     expect(header.endsWith(",Notes")).toBe(true);
