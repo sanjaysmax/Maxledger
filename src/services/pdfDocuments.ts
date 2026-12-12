@@ -59,6 +59,7 @@ import {
   type CategoryRow,
   type TypeStats,
 } from "./reportModel";
+import { clientCell, type ClientLabels } from "./transactionClients";
 
 export type PdfDocument = (writer: PdfWriter) => void;
 
@@ -98,6 +99,8 @@ export interface LedgerReportOptions {
   pendingRange?: SummaryRange;
   /** When given, entries are listed under their main category with their sub category. */
   categories?: Category[];
+  /** When given, the details table gets a Client column. */
+  clients?: ClientLabels;
 }
 
 /** Customer name over the income category, or just the category when there is no name. */
@@ -176,7 +179,7 @@ function drawAnalysis(
 
 export function drawLedgerReport(
   w: PdfWriter,
-  { subtitles, transactions, includeMonthly, pendingPayments, pendingRange, categories }: LedgerReportOptions
+  { subtitles, transactions, includeMonthly, pendingPayments, pendingRange, categories, clients }: LedgerReportOptions
 ): void {
   const model = buildLedgerModel(transactions, categories);
   const sorted = model.transactions;
@@ -336,16 +339,18 @@ export function drawLedgerReport(
   } else {
     w.table(
       [
-        { header: "Date", weight: 14 },
-        { header: "Description", weight: 25 },
-        { header: "Category", weight: 16 },
-        { header: "Type", weight: 9 },
-        { header: "Amount", weight: 16, align: "right" },
-        { header: "Notes", weight: 24 },
+        { header: "Date", weight: 13 },
+        { header: "Description", weight: clients ? 19 : 25 },
+        ...(clients ? [{ header: "Client", weight: 14 }] : []),
+        { header: "Category", weight: 15 },
+        { header: "Type", weight: 8 },
+        { header: "Amount", weight: 15, align: "right" as const },
+        { header: "Notes", weight: clients ? 16 : 24 },
       ],
       sorted.map((item) => [
         formatDate(item.date),
         item.title,
+        ...(clients ? [clientCell(clients, item.id) || "—"] : []),
         categoryCell(categories ?? [], item),
         item.type === "income" ? "Income" : "Expense",
         {
