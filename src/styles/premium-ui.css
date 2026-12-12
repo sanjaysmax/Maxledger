@@ -89,19 +89,6 @@ textarea:focus-visible {
   gap: 11px;
 }
 
-.brand-icon {
-  width: 46px;
-  height: 46px;
-  border-radius: 15px;
-
-  color: var(--on-green);
-  background: linear-gradient(145deg, #66f0ad, #25bd78);
-
-  box-shadow:
-    0 8px 24px rgba(47, 211, 135, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45);
-}
-
 .brand h1 {
   font-size: 19px;
   letter-spacing: -0.8px;
@@ -152,60 +139,6 @@ textarea:focus-visible {
 .custom-dashboard {
   gap: 14px;
   margin-bottom: 28px;
-}
-
-.custom-dashboard-top h2 {
-  font-size: 20px;
-  letter-spacing: -0.7px;
-}
-
-.custom-widget-list {
-  gap: 13px;
-}
-
-.custom-widget {
-  position: relative;
-  padding: 19px;
-  border-radius: 21px;
-
-  border: 1px solid var(--border);
-
-  background: linear-gradient(
-    145deg,
-    rgba(21, 31, 25, 0.98),
-    rgba(13, 20, 16, 0.98)
-  );
-
-  box-shadow: var(--premium-shadow);
-}
-
-.custom-widget:first-child {
-  border-color: rgba(66, 223, 152, 0.28);
-
-  background:
-    radial-gradient(
-      circle at 100% 0%,
-      rgba(69, 220, 145, 0.19),
-      transparent 48%
-    ),
-    linear-gradient(135deg, #143b29, #0d2117 78%);
-}
-
-.custom-widget-heading {
-  margin-bottom: 18px;
-}
-
-.custom-widget-title {
-  color: var(--text-2);
-}
-
-.custom-balance {
-  font-size: clamp(30px, 8vw, 38px);
-  letter-spacing: -1.7px;
-}
-
-.custom-balance-details {
-  border-color: rgba(255, 255, 255, 0.12);
 }
 
 /* BUTTONS */
@@ -369,15 +302,6 @@ textarea:focus-visible {
   font-size: 12px;
 }
 
-.row-action {
-  width: 33px;
-  height: 33px;
-  border-radius: 10px;
-
-  background: var(--surface-2);
-  border: 1px solid rgba(151, 177, 160, 0.09);
-}
-
 .row-action:hover,
 .icon-button:hover {
   border-color: rgba(66, 223, 152, 0.38);
@@ -461,10 +385,6 @@ textarea:focus-visible {
 
 .analytics-heading h2 {
   letter-spacing: -0.6px;
-}
-
-.analytics-card {
-  padding: 15px !important;
 }
 
 .analytics-chart {
@@ -557,16 +477,6 @@ textarea:focus-visible {
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
 }
 
-.cash-page .cash-panel {
-  background: linear-gradient(145deg, var(--surface-2), var(--surface));
-  border-radius: 19px;
-}
-
-.cash-page .cash-stat-card,
-.cash-page .cash-month-summary > div {
-  border-radius: 15px;
-}
-
 .cash-page .cash-report-tabs {
   background: var(--surface);
   border-color: rgba(151, 177, 160, 0.13);
@@ -586,34 +496,12 @@ textarea:focus-visible {
   border-color: rgba(151, 177, 160, 0.12);
 }
 
-.cash-page .cash-distribution-member {
-  border-radius: 14px;
-  background: var(--surface);
-}
-
-.cash-page .cash-primary-btn {
-  color: var(--on-green);
-  background: linear-gradient(135deg, #66edaa, #2bc47d);
-  border-color: transparent;
-}
-
-.cash-page .cash-secondary-btn {
-  border-radius: 11px;
-  background: var(--surface-2);
-}
-
 .cash-page .cash-field input,
 .cash-page .cash-field textarea,
 .cash-page input:not([type="checkbox"]) {
   border-radius: 11px;
   background: var(--bg);
   border-color: rgba(151, 177, 160, 0.17);
-}
-
-.cash-page .cash-report-row {
-  border-radius: 13px;
-  background: var(--surface);
-  border-color: rgba(151, 177, 160, 0.12);
 }
 
 /* BOTTOM NAVIGATION */
@@ -658,11 +546,6 @@ textarea:focus-visible {
     padding-right: 14px;
   }
 
-  .custom-widget {
-    padding: 16px;
-    border-radius: 18px;
-  }
-
   .pending-summary,
   .analytics-summary,
   .category-quick-stats,
@@ -691,225 +574,11 @@ textarea:focus-visible {
   margin-top: 8px;
 }
 
-.custom-dashboard-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 2px;
-}
-
-.custom-dashboard-top h2 {
-  font-size: 22px;
-  font-weight: 750;
-  letter-spacing: -0.9px;
-  color: var(--text);
-}
-
-.custom-eyebrow {
-  color: var(--green) !important;
-  font-size: 10px !important;
-  letter-spacing: 2px !important;
-  font-weight: 800 !important;
-}
-
-.custom-settings-button {
-  min-height: 43px;
-  padding: 0 15px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border-radius: 13px;
-  color: #c6d8cd;
-  background: var(--surface-2);
-  border: 1px solid rgba(110, 160, 130, 0.2);
-  font-weight: 700;
-  font-size: 12px;
-}
-
-.custom-settings-button.selected {
-  color: #54e5a3;
-  background: rgba(50, 205, 130, 0.12);
-  border-color: rgba(66, 223, 152, 0.4);
-}
-
-.custom-widget-list {
-  display: flex;
-  flex-direction: column;
-  gap: 13px;
-}
-
-.custom-widget {
-  padding: 19px;
-  border-radius: 20px;
-  border: 1px solid rgba(130, 165, 145, 0.14);
-  background:
-    linear-gradient(145deg, var(--surface-2), var(--surface));
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
-  overflow: hidden;
-}
-
-.custom-widget:first-child {
-  border-color: rgba(66, 223, 152, 0.3);
-  background:
-    radial-gradient(
-      circle at 100% 0%,
-      rgba(66, 223, 152, 0.17),
-      transparent 55%
-    ),
-    linear-gradient(135deg, #153b29, #102219);
-}
-
-.custom-widget-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 17px;
-}
-
-.custom-widget-title h3 {
-  color: #b9cec1;
-  font-size: 13px;
-  font-weight: 650;
-}
-
-.custom-balance {
-  color: #f3fff7;
-  font-size: clamp(29px, 8vw, 39px);
-  font-weight: 800;
-  letter-spacing: -1.8px;
-  overflow-wrap: anywhere;
-}
-
-.custom-balance-details {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 20px;
-  padding-top: 15px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.custom-balance-details div {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.custom-balance-details span,
-.custom-muted {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.custom-balance-details strong {
-  color: var(--text);
-  font-size: 14px;
-}
-
-.custom-recent-list {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-.custom-recent-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.custom-transaction-icon {
-  width: 41px;
-  height: 41px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 13px;
-  background: rgba(66, 223, 152, 0.1);
-  color: #52dfa0;
-}
-
-.custom-transaction-icon.expense {
-  background: rgba(255, 137, 130, 0.1);
-  color: var(--red);
-}
-
-.custom-transaction-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.custom-transaction-info strong {
-  color: var(--text);
-  font-size: 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.custom-transaction-info span {
-  color: var(--text-subtle);
-  font-size: 10px;
-}
-
-.custom-recent-row > strong {
-  flex-shrink: 0;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.custom-recent-row > strong.income {
-  color: #51dfa0;
-}
-
-.custom-recent-row > strong.expense {
-  color: var(--red);
-}
-
-.custom-pending-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 0;
-  border-top: 1px solid rgba(150, 180, 160, 0.1);
-  color: #c5d7ca;
-  font-size: 12px;
-}
-
-.custom-pending-row strong {
-  color: #54dfa0;
-}
-
 .dashboard-editor {
   padding: 17px;
   background: var(--surface);
   border: 1px solid rgba(66, 223, 152, 0.2);
   border-radius: 18px;
-}
-
-.dashboard-editor-row {
-  min-height: 48px;
-  border-bottom: 1px solid rgba(150, 180, 160, 0.1);
-}
-
-@media (max-width: 420px) {
-  .custom-widget {
-    padding: 16px;
-    border-radius: 18px;
-  }
-
-  .custom-recent-row {
-    gap: 9px;
-  }
-
-  .custom-transaction-info strong {
-    max-width: 150px;
-  }
 }
 /* ===== MaxLedger Premium Dashboard ===== */
 
@@ -931,12 +600,6 @@ textarea:focus-visible {
   font-weight: 750;
   letter-spacing: -0.8px;
   margin: 5px 0 3px;
-}
-
-.premium-dashboard-subtitle {
-  margin: 0;
-  color: var(--text-subtle);
-  font-size: 13px;
 }
 
 .premium-label {
@@ -1024,21 +687,6 @@ textarea:focus-visible {
   color: #5de3a0;
 }
 
-.premium-caption {
-  display: block;
-  margin-top: 4px;
-  font-size: 11px;
-  color: var(--text-subtle);
-}
-
-.premium-live-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--green);
-  box-shadow: 0 0 12px rgba(70, 219, 145, 0.5);
-}
-
 .premium-balance-amount {
   margin: 24px 0 20px;
   font-size: clamp(28px, 7vw, 38px);
@@ -1047,11 +695,6 @@ textarea:focus-visible {
   letter-spacing: -1.3px;
   color: #f3fff7;
   overflow-wrap: anywhere;
-}
-
-.premium-balance-divider {
-  height: 1px;
-  background: rgba(160, 190, 170, 0.13);
 }
 
 .premium-balance-stats {
@@ -1063,24 +706,6 @@ textarea:focus-visible {
   flex: 1;
   min-width: 0;
   gap: 9px;
-}
-
-.premium-stat-icon {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
-}
-
-.premium-stat-icon.income {
-  color: #54dfa0;
-  background: rgba(54, 205, 131, 0.12);
-}
-
-.premium-stat-icon.expense {
-  color: var(--red);
-  background: rgba(255, 110, 110, 0.1);
 }
 
 .premium-stat-label {
@@ -1095,20 +720,6 @@ textarea:focus-visible {
   font-size: 13px;
   color: var(--text);
   overflow-wrap: anywhere;
-}
-
-.premium-balance-extra {
-  display: flex;
-  justify-content: space-between;
-  padding-top: 15px;
-  margin-top: 16px;
-  border-top: 1px solid rgba(160, 190, 170, 0.13);
-  color: #9ca99f;
-  font-size: 12px;
-}
-
-.premium-balance-extra strong {
-  color: var(--text);
 }
 
 .premium-section-header {
@@ -1475,68 +1086,10 @@ textarea:focus-visible {
   margin-top: 15px;
 }
 
-.analytics-month {
-  padding: 17px 19px;
-  border: 1px solid rgba(65, 210, 139, 0.18);
-  border-radius: 15px;
-  background:
-    radial-gradient(ellipse at top right, rgba(53, 209, 138, 0.12), transparent 60%),
-    #111a14;
-}
-
-.analytics-month span {
-  color: var(--text-subtle);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 1.7px;
-}
-
-.analytics-month h3 {
-  margin: 7px 0 0;
-  color: var(--text);
-  font-size: 19px;
-  font-weight: 800;
-  letter-spacing: -0.5px;
-}
-
 .analytics-summary {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-}
-
-.analytics-card {
-  min-width: 0;
-  padding: 16px;
-  border: 1px solid #202e25;
-  border-radius: 15px;
-  background:
-    linear-gradient(145deg, var(--surface-2), var(--surface));
-  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.1);
-}
-
-.analytics-card span {
-  display: block;
-  color: var(--text-subtle);
-  font-size: 10px;
-  font-weight: 600;
-}
-
-.analytics-card h3 {
-  margin: 11px 0 0;
-  color: var(--text);
-  font-size: clamp(16px, 4.5vw, 22px);
-  font-weight: 800;
-  letter-spacing: -0.6px;
-  overflow-wrap: anywhere;
-}
-
-.analytics-card h3.income {
-  color: #55dfa0;
-}
-
-.analytics-card h3.expense {
-  color: var(--red);
 }
 
 .analytics-chart {
@@ -1585,24 +1138,6 @@ textarea:focus-visible {
   font-size: 12px;
 }
 
-.analytics-dot {
-  width: 8px;
-  height: 8px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  box-shadow: 0 0 8px currentColor;
-}
-
-.analytics-empty {
-  padding: 18px;
-  border: 1px dashed #29372e;
-  border-radius: 13px;
-  color: var(--text-subtle);
-  font-size: 12px;
-  line-height: 1.6;
-  text-align: center;
-}
-
 .analytics-page > button {
   min-height: 48px;
   border-radius: 13px !important;
@@ -1611,50 +1146,9 @@ textarea:focus-visible {
   box-shadow: 0 5px 16px rgba(53, 209, 138, 0.08);
 }
 
-.analytics-page .export-panel {
-  gap: 10px;
-  padding: 19px;
-  border: 1px solid #202e25;
-  border-radius: 18px;
-  background: linear-gradient(145deg, var(--surface), #0e130f);
-}
-
-.analytics-page .export-panel h3 {
-  color: var(--text);
-  font-size: 15px;
-}
-
-.analytics-page .export-panel p {
-  color: var(--text-subtle);
-  font-size: 11px;
-}
-
-.analytics-page .export-panel .add-button {
-  min-height: 43px;
-  border: 1px solid #29382e;
-  border-radius: 11px;
-  color: #c8d8ce;
-  background: var(--surface-2);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.analytics-page .export-panel .add-button:active {
-  border-color: var(--green);
-  background: var(--surface-3);
-}
-
 @media (max-width: 360px) {
   .analytics-panel {
     padding: 15px;
-  }
-
-  .analytics-card {
-    padding: 12px;
-  }
-
-  .analytics-card h3 {
-    font-size: 16px;
   }
 
   .analytics-custom-range {
@@ -1664,11 +1158,6 @@ textarea:focus-visible {
 /* =========================================
    MAXLEDGER — PREMIUM EVENT FORM MODAL
 ========================================= */
-
-.cash-modal-overlay {
-  padding: 18px !important;
-  background: rgba(2, 5, 3, 0.82) !important;
-}
 
 .cash-modal {
   width: min(100%, 620px) !important;
@@ -1683,47 +1172,6 @@ textarea:focus-visible {
   box-shadow:
     0 28px 90px rgba(0, 0, 0, 0.55),
     0 0 0 1px rgba(255, 255, 255, 0.025) inset !important;
-}
-
-.cash-modal-head {
-  position: sticky;
-  top: -24px;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin: -24px -24px 22px !important;
-  padding: 22px 24px 18px !important;
-  border-bottom: 1px solid rgba(184, 204, 190, 0.1);
-  background: rgba(17, 25, 20, 0.96);
-}
-
-.cash-modal-head h2,
-.cash-modal-head h3 {
-  margin: 0;
-  color: var(--text);
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.7px;
-}
-
-.cash-modal-close {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
-  border: 1px solid rgba(184, 204, 190, 0.12);
-  border-radius: 12px;
-  background: var(--surface-3);
-  color: #c7d5cb;
-  transition: background 0.18s ease, border-color 0.18s ease;
-}
-
-.cash-modal-close:hover {
-  border-color: rgba(98, 230, 165, 0.35);
-  background: #223329;
 }
 
 .cash-modal .cash-field {
@@ -1775,31 +1223,7 @@ textarea:focus-visible {
   grid-column: 1 / -1;
 }
 
-.cash-modal-actions {
-  position: sticky;
-  bottom: -24px;
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin: 24px -24px -24px !important;
-  padding: 18px 24px 24px !important;
-  border-top: 1px solid rgba(184, 204, 190, 0.1);
-  background: rgba(12, 18, 14, 0.96);
-}
-
-.cash-modal-actions button {
-  min-height: 46px;
-  padding: 0 18px;
-  border-radius: 13px;
-  font-size: 12px;
-  font-weight: 800;
-}
-
 @media (max-width: 480px) {
-  .cash-modal-overlay {
-    align-items: flex-end !important;
-    padding: 8px !important;
-  }
 
   .cash-modal {
     width: 100% !important;
@@ -1807,67 +1231,8 @@ textarea:focus-visible {
     padding: 18px !important;
     border-radius: 22px 22px 16px 16px !important;
   }
-
-  .cash-modal-head {
-    top: -18px;
-    margin: -18px -18px 18px !important;
-    padding: 18px !important;
-  }
-
-  .cash-modal-head h2,
-  .cash-modal-head h3 {
-    font-size: 20px;
-  }
-
-  .cash-modal-actions {
-    bottom: -18px;
-    margin: 20px -18px -18px !important;
-    padding: 14px 18px 18px !important;
-  }
-
-  .cash-modal-actions button {
-    flex: 1;
-  }
 }
 /* BUDGET SUMMARY CARD */
-
-.budget-page .pending-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 20px;
-  border: 1px solid rgba(66, 223, 152, 0.18);
-  border-radius: 20px;
-  background: linear-gradient(145deg, #12241b, var(--surface));
-}
-
-.budget-page .pending-summary > div {
-  min-width: 0;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-
-.budget-page .pending-summary span {
-  display: block;
-  margin-bottom: 8px;
-  color: var(--text-soft);
-  font-size: 13px;
-}
-
-.budget-page .pending-summary h2 {
-  margin: 0;
-  color: var(--green-bright);
-  font-size: 28px;
-}
-
-.budget-page .pending-summary > svg {
-  flex-shrink: 0;
-  color: var(--green-bright);
-}
 /* BUDGET MONTH PICKER */
 
 .budget-page .budget-month-picker {
@@ -1919,26 +1284,6 @@ textarea:focus-visible {
 
 .pending-module {
   padding: 18px;
-}
-
-.pending-module .pending-summary {
-  padding: 20px;
-  border: 1px solid rgba(66, 223, 152, 0.18);
-  border-radius: 20px;
-  background: linear-gradient(145deg, #12241b, var(--surface));
-}
-
-.pending-module .pending-summary span {
-  display: block;
-  margin-bottom: 8px;
-  color: var(--text-soft);
-  font-size: 13px;
-}
-
-.pending-module .pending-summary h2 {
-  margin: 0;
-  color: var(--green-bright);
-  font-size: 28px;
 }
 /* CASH DISTRIBUTION THEME */
 
@@ -2059,17 +1404,6 @@ textarea:focus-visible {
   }
 }
 /* CASH DANGER BUTTON */
-
-.pending-page .cash-btn.cash-btn-danger {
-  color: #ff9991 !important;
-  border-color: rgba(241, 125, 114, 0.25) !important;
-  background: rgba(105, 37, 34, 0.22) !important;
-}
-
-.pending-page .cash-btn.cash-btn-danger:hover {
-  border-color: rgba(241, 125, 114, 0.5) !important;
-  background: rgba(105, 37, 34, 0.35) !important;
-}
 /* CASH PERIOD CONTROLS */
 
 @media (max-width: 760px) {
@@ -2116,14 +1450,6 @@ textarea:focus-visible {
   background: rgba(101, 184, 216, 0.14);
 }
 /* PENDING TEXT STYLES */
-
-.pending-module .pending-heading p {
-  margin: 0 0 6px;
-  color: var(--green-strong);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-}
 
 .pending-module .cancel-button {
   font-family: inherit;
