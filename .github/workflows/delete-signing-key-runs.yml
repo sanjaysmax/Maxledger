@@ -1,0 +1,38 @@
+name: Auto-delete signing key runs
+
+# The two signing key workflows show a password and key text in their run
+# summary. This workflow deletes those runs 15 minutes after they finish, so the
+# values do not stay visible to everyone who can read the repository.
+# It uses only the built-in token. It never checks out code and never reads
+# secrets. The names below must match the "name:" of the other two workflows.
+on:
+  workflow_run:
+    workflows:
+      - "Create permanent signing key (no token)"
+      - "Change signing key password (phone friendly)"
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  delete-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Wait so there is time to copy the values
+        run: sleep 900
+
+      - name: Delete the finished run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          if gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID"; then
+            echo "Deleted run $RUN_ID."
+          else
+            echo "::error::Could not delete run $RUN_ID. Delete it by hand: Actions -> the run -> three dots -> Delete workflow run."
+            exit 1
+          fi
