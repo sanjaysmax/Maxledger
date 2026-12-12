@@ -35,6 +35,7 @@ import {
 } from "./services/storage";
 import DataUnreadable from "./components/DataUnreadable";
 import { ensureEventCategories } from "./services/eventCategories";
+import { ensureEventClients } from "./services/eventClients";
 import { labelWithEmoji } from "./services/emoji";
 import type {
   AppData, Transaction, PendingPayment, PaymentReceipt, TransactionType,
@@ -289,6 +290,7 @@ export default function App() {
               budgets: saved.budgets || [],
               teamMembers: saved.teamMembers || [],
               eventCategories: saved.eventCategories,
+              eventClients: saved.eventClients,
               cashDistributions: saved.cashDistributions || []
             })
           );
@@ -2050,6 +2052,19 @@ export default function App() {
             distributions={data.cashDistributions || []}
             teamMembers={data.teamMembers || []}
             eventCategories={ensureEventCategories(data)}
+            eventClients={ensureEventClients(data)}
+            onClientsChange={(clients, distributions) =>
+              setData(current => ({
+                ...current,
+                eventClients: clients,
+                cashDistributions: distributions,
+                deletedTransactionIds: withDeleted(
+                  current,
+                  ensureEventClients(current),
+                  clients
+                )
+              }))
+            }
             onCategoriesChange={(categories, distributions) =>
               setData(current => ({
                 ...current,
@@ -2119,6 +2134,7 @@ export default function App() {
                 budgets: restoredData.budgets || [],
                 teamMembers: restoredData.teamMembers || [],
                 eventCategories: restoredData.eventCategories,
+                eventClients: restoredData.eventClients,
                 cashDistributions: restoredData.cashDistributions || [],
                 deletedTransactionIds:
                   restoredData.deletedTransactionIds || []
