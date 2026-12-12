@@ -28,6 +28,7 @@ import {
 } from "../services/eventClients";
 import {
   scopeEventsInPeriod,
+  NO_CLIENT,
   type ExportScopeMode,
 } from "../services/cashExportScope";
 import { saveFileToDevice } from "../services/files";
@@ -192,6 +193,7 @@ export default function CashDistribution({
   const [exportTo, setExportTo] = useState(today());
   const [exportCategories, setExportCategories] = useState<string[]>([]);
   const [exportMemberId, setExportMemberId] = useState("");
+  const [exportClients, setExportClients] = useState<string[]>([]);
 
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newCategoryEmoji, setNewCategoryEmoji] = useState("");
@@ -493,6 +495,7 @@ export default function CashDistribution({
           category: "",
           categories: exportCategories,
           memberId: exportMemberId,
+          clients: exportClients,
           memberName: exportMemberOptions.find(
             (person) => person.id === exportMemberId
           )?.name,
@@ -506,6 +509,7 @@ export default function CashDistribution({
       exportPeriodRange,
       exportCategories,
       exportMemberId,
+      exportClients,
       exportMemberOptions,
     ]
   );
@@ -523,6 +527,7 @@ export default function CashDistribution({
   const exportNeedsChoice =
     (exportMode === "category" && exportCategories.length === 0) ||
     (exportMode === "member" && !exportMemberId) ||
+    (exportMode === "client" && exportClients.length === 0) ||
     exportPeriodInvalid;
 
   function runExport(kind: "excel" | "pdf" | "csv") {
@@ -532,7 +537,9 @@ export default function CashDistribution({
           ? `Choose a valid ${exportPeriodChoice === "custom" ? "date range" : "period"} to export.`
           : exportMode === "category"
             ? "Pick at least one category to export."
-            : "Pick a team member to export."
+            : exportMode === "client"
+              ? "Pick at least one client to export."
+              : "Pick a team member to export."
       );
       return;
     }
@@ -2723,6 +2730,7 @@ export default function CashDistribution({
               <option value="all">All events</option>
               <option value="category">By category</option>
               <option value="member">By team member</option>
+              <option value="client">By client</option>
             </select>
           </div>
 
@@ -2753,6 +2761,38 @@ export default function CashDistribution({
                       }
                     >
                       {name === NO_CATEGORY ? "No category" : categoryLabel(name)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {exportMode === "client" && (
+            <div className="cash-field cash-export-categories">
+              <span id="cash-export-client-label">Clients (pick one or more)</span>
+              <div
+                className="chip-row chip-row-wrap"
+                role="group"
+                aria-labelledby="cash-export-client-label"
+              >
+                {[...eventClients.map((item) => item.name).sort((a, b) => a.localeCompare(b)), NO_CLIENT].map((name) => {
+                  const selected = exportClients.includes(name);
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      className={`filter-chip${selected ? " filter-chip-active" : ""}`}
+                      aria-pressed={selected}
+                      onClick={() =>
+                        setExportClients((current) =>
+                          current.includes(name)
+                            ? current.filter((item) => item !== name)
+                            : [...current, name]
+                        )
+                      }
+                    >
+                      {name === NO_CLIENT ? "No client" : name}
                     </button>
                   );
                 })}
