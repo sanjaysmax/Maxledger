@@ -1,4 +1,4 @@
-import type { CashDistribution, EventClient } from "../types";
+import type { CashDistribution, EventClient, PendingPayment } from "../types";
 import { clientOptions, joinClients, splitClients } from "./clientList";
 
 export const MAX_CLIENT_LENGTH = 100;
@@ -24,19 +24,20 @@ export function stableClientId(name: string): string {
 
 /**
  * The client list: the saved clients, plus every client already used on an
- * event, so old events show up without any set-up. A client the user deleted
+ * event or a pending payment, so old records show up without any set-up. A client the user deleted
  * (its id is in `deletedTransactionIds`) is not brought back.
  */
 export function ensureEventClients(data: {
   eventClients?: EventClient[];
   cashDistributions?: CashDistribution[];
+  pendingPayments?: PendingPayment[];
   deletedTransactionIds?: string[];
 }): EventClient[] {
   const deleted = new Set(data.deletedTransactionIds || []);
   const result = Array.isArray(data.eventClients) ? [...data.eventClients] : [];
   const known = new Set(result.map(item => cleanClientName(item.name).toLowerCase()));
 
-  for (const raw of clientOptions(data.cashDistributions || [])) {
+  for (const raw of clientOptions([...(data.cashDistributions || []), ...(data.pendingPayments || [])])) {
     const name = cleanClientName(raw);
     const key = name.toLowerCase();
     const id = stableClientId(name);
@@ -63,13 +64,13 @@ export function countEventsByClient(events: CashDistribution[]): Map<string, num
   return counts;
 }
 
-/** Renames a client on every event that uses it, keeping the other clients. */
-export function renameClientOnEvents(
-  events: CashDistribution[],
+/** Renames a client on every event or pending payment that uses it, keeping the other clients. */
+export function renameClientOnEvents<T extends { clientName?: string; updatedAt: number }>(
+  events: T[],
   from: string,
   to: string,
   now: number
-): CashDistribution[] {
+): T[] {
   const key = cleanClientName(from).toLowerCase();
 
   return events.map(event => {
