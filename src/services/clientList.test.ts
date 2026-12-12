@@ -52,9 +52,10 @@ describe("splitClients", () => {
   });
 
   it("lists each client of a many-client event on its own", () => {
+    // Same event, so same date: they come out A to Z.
     expect(clientOptions([event("1", "2026-12-04", "Ram 2, Krishna 1")])).toEqual([
-      "Ram 2",
-      "Krishna 1"
+      "Krishna 1",
+      "Ram 2"
     ]);
   });
 });
