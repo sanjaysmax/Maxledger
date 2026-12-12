@@ -208,6 +208,7 @@ export default function PendingPayments({
     const expectedAmount = parseMoney(form.get("expectedAmount"));
     const expectedDate = String(form.get("expectedDate") || "");
     const eventAttendedDate = String(form.get("eventAttendedDate") || "");
+    const clientName = String(form.get("clientName") || "").trim();
     const location = String(form.get("location") || "").trim();
     const inTime = String(form.get("inTime") || "");
     const outTime = String(form.get("outTime") || "");
@@ -240,6 +241,7 @@ export default function PendingPayments({
       expectedAmount,
       expectedDate,
       eventAttendedDate: eventAttendedDate || undefined,
+      clientName: clientName || undefined,
       location: location || undefined,
       inTime: inTime || undefined,
       outTime: outTime || undefined,
@@ -322,6 +324,7 @@ export default function PendingPayments({
       expectedAmount: parseMoney(form.get("expectedAmount")) ?? 0,
       expectedDate: String(form.get("expectedDate") || ""),
       eventAttendedDate: String(form.get("eventAttendedDate") || ""),
+      clientName: String(form.get("clientName") || "").trim(),
       location: String(form.get("location") || "").trim(),
       inTime: String(form.get("inTime") || ""),
       outTime: String(form.get("outTime") || ""),
@@ -403,6 +406,7 @@ export default function PendingPayments({
   const matchesSearch = (payment: PendingPayment) =>
     !query ||
     payment.customerName.toLowerCase().includes(query) ||
+    (payment.clientName || "").toLowerCase().includes(query) ||
     (payment.location || "").toLowerCase().includes(query) ||
     (payment.notes || "").toLowerCase().includes(query) ||
     String(payment.expectedAmount).includes(query);
@@ -552,6 +556,10 @@ export default function PendingPayments({
           <label htmlFor="pending-expected-receiving-date-optional">Expected receiving date (optional)</label>
           <input id="pending-expected-receiving-date-optional" name="expectedDate" type="date" />
 
+          <label htmlFor="pending-client-name">Client name (sender) (optional)</label>
+          <input id="pending-client-name" name="clientName" maxLength={100}
+            autoComplete="off" placeholder="Who sent or booked this" />
+
           <label htmlFor="pending-location">Location (optional)</label>
           <input id="pending-location" name="location" maxLength={120}
             placeholder="Event location" />
@@ -594,7 +602,7 @@ export default function PendingPayments({
         <input aria-label="Search pending payments"
           value={search}
           onChange={event => setSearch(event.target.value)}
-          placeholder="Search customer, location, notes or amount"
+          placeholder="Search customer, client, location, notes or amount"
         />
         {search && (
           <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
@@ -715,6 +723,9 @@ export default function PendingPayments({
                   )}
                   {payment.eventAttendedDate && (
                     <p className="pp-meta">Event: {formatDate(payment.eventAttendedDate)}</p>
+                  )}
+                  {payment.clientName && (
+                    <p className="pp-meta">Client: {payment.clientName}</p>
                   )}
                   {payment.location && (
                     <p className="pp-meta">
@@ -914,6 +925,11 @@ export default function PendingPayments({
                   <label htmlFor="pending-edit-expected-date">Expected receiving date (optional)</label>
                   <input id="pending-edit-expected-date" name="expectedDate" type="date"
                     defaultValue={payment.expectedDate || ""} />
+
+                  <label htmlFor="pending-edit-client-name">Client name (sender) (optional)</label>
+                  <input id="pending-edit-client-name" name="clientName" maxLength={100}
+                    autoComplete="off" defaultValue={payment.clientName || ""}
+                    placeholder="Who sent or booked this" />
 
                   <label htmlFor="pending-edit-location">Location (optional)</label>
                   <input id="pending-edit-location" name="location" maxLength={120}
