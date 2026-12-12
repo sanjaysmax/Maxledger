@@ -8,6 +8,7 @@ import type {
   DistributionMember,
   DistributionPayment,
   EventCategory,
+  EventClient,
   PaymentReceipt,
   PaymentStatus,
   PendingPayment,
@@ -407,6 +408,20 @@ function checkEventCategory(item: Obj, now: number): EventCategory | string {
   };
 }
 
+function checkEventClient(item: Obj, now: number): EventClient | string {
+  if (!nonEmptyString(item.id)) return "missing id";
+  if (!nonEmptyString(item.name)) return "missing name";
+
+  const created = timestampOr(item.createdAt, now);
+
+  return {
+    id: item.id,
+    name: item.name.trim().slice(0, 100),
+    createdAt: created,
+    updatedAt: timestampOr(item.updatedAt, created)
+  };
+}
+
 function checkDistributionPayments(
   raw: unknown,
   issues: Collector,
@@ -576,6 +591,10 @@ export function validateAppData(raw: unknown): ValidatedBackup {
     raw.eventCategories === undefined
       ? undefined
       : collect("Event category", raw.eventCategories, issues, checkEventCategory);
+  const eventClients =
+    raw.eventClients === undefined
+      ? undefined
+      : collect("Event client", raw.eventClients, issues, checkEventClient);
   const cashDistributions = collect(
     "Event",
     raw.cashDistributions,
@@ -616,6 +635,7 @@ export function validateAppData(raw: unknown): ValidatedBackup {
     ...budgets.map(item => item.id),
     ...teamMembers.map(item => item.id),
     ...(eventCategories || []).map(item => item.id),
+    ...(eventClients || []).map(item => item.id),
     ...cashDistributions.map(item => item.id),
     ...(recurringEntries || []).map(item => item.id)
   ]);
@@ -640,6 +660,7 @@ export function validateAppData(raw: unknown): ValidatedBackup {
     budgets,
     teamMembers,
     eventCategories,
+    eventClients,
     cashDistributions,
     ...(recurringEntries ? { recurringEntries } : {}),
     deletedTransactionIds,
