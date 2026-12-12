@@ -293,6 +293,7 @@ function makePaymentChecker(issues: Collector) {
         ? item.eventAttendedDate
         : undefined,
       distributionId: optString(item.distributionId),
+      clientName: optString(item.clientName),
       location: optString(item.location),
       inTime: optString(item.inTime),
       outTime: optString(item.outTime),
@@ -498,6 +499,7 @@ function makeDistributionChecker(issues: Collector) {
       expectedPaymentDate: isIsoDate(item.expectedPaymentDate)
         ? item.expectedPaymentDate
         : undefined,
+      clientName: optString(item.clientName),
       location: optString(item.location),
       category: optString(item.category),
       inTime: optString(item.inTime),
