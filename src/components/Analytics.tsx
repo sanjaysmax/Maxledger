@@ -743,13 +743,18 @@ export default function Analytics({
             </div>
           </div>
 
-          {exportClientOptions.length > 0 && (
-            <div
-              className="analytics-export-categories"
-              role="group"
-              aria-label="Clients to export"
-            >
-              <span className="analytics-export-categories-title">Clients</span>
+          <div
+            className="analytics-export-categories"
+            role="group"
+            aria-label="Clients to export"
+          >
+            <span className="analytics-export-categories-title">Clients</span>
+            {exportClientOptions.length === 0 ? (
+              <p className="analytics-export-categories-title" role="status">
+                No clients on these transactions yet. Add a client to an event or
+                pending payment and it will show here.
+              </p>
+            ) : (
               <div className="chip-row chip-row-wrap">
                 <button
                   type="button"
@@ -776,8 +781,8 @@ export default function Analytics({
                   );
                 })}
               </div>
-            </div>
-          )}
+            )}
+          </div>
 
           <p className="analytics-export-count" aria-live="polite">
             {invalidRange
