@@ -126,6 +126,7 @@ export default function CashDistribution({
   const [eventName, setEventName] = useState("");
   const [eventDate, setEventDate] = useState(today());
   const [expectedDate, setExpectedDate] = useState("");
+  const [clientName, setClientName] = useState("");
   const [location, setLocation] = useState("");
   const [category, setCategory] = useState("");
   const [customCategory, setCustomCategory] = useState("");
@@ -524,6 +525,7 @@ export default function CashDistribution({
       const matchesName =
         !query ||
         event.eventName.toLowerCase().includes(query) ||
+        (event.clientName || "").toLowerCase().includes(query) ||
         (event.location || "").toLowerCase().includes(query) ||
         (event.category || "").toLowerCase().includes(query);
 
@@ -640,6 +642,7 @@ export default function CashDistribution({
     setEventName("");
     setEventDate(today());
     setExpectedDate("");
+    setClientName("");
     setLocation("");
     setCategory("");
     setCustomCategory("");
@@ -835,6 +838,7 @@ export default function CashDistribution({
     setEventName(event.eventName);
     setEventDate(event.eventAttendedDate || today());
     setExpectedDate(event.expectedPaymentDate || "");
+    setClientName(event.clientName || "");
     setLocation(event.location || "");
     setCategory(event.category || "");
     setCustomCategory("");
@@ -956,6 +960,7 @@ export default function CashDistribution({
       eventName: eventName.trim(),
       eventAttendedDate: eventDate,
       expectedPaymentDate: expectedDate || undefined,
+      clientName: clientName.trim() || undefined,
       location: location.trim() || undefined,
       category: resolveCategory(category, customCategory, categoryChoices),
       inTime: inTime || undefined,
@@ -1204,6 +1209,7 @@ export default function CashDistribution({
       "Event Date",
       "Expected Payment Date",
       "Location",
+      "Client (Sender)",
       "In Time",
       "Out Time",
       "Team Member",
@@ -1228,6 +1234,7 @@ export default function CashDistribution({
             event.eventAttendedDate || "",
             event.expectedPaymentDate || "",
             event.location || "",
+            event.clientName || "",
             formatTime12(event.inTime),
             formatTime12(event.outTime),
             member.memberName,
@@ -1246,6 +1253,7 @@ export default function CashDistribution({
               event.eventAttendedDate || "",
               event.expectedPaymentDate || "",
               event.location || "",
+              event.clientName || "",
               formatTime12(event.inTime),
               formatTime12(event.outTime),
               member.memberName,
@@ -1917,6 +1925,17 @@ export default function CashDistribution({
               </div>
 
               <div className="cash-field">
+                <label htmlFor="cash-client-name">Client name (sender) (optional)</label>
+                <input id="cash-client-name"
+                  value={clientName}
+                  onChange={(e) => setClientName(e.target.value)}
+                  maxLength={100}
+                  autoComplete="off"
+                  placeholder="Who sent or booked this"
+                />
+              </div>
+
+              <div className="cash-field">
                 <label htmlFor="cash-location">Location</label>
                 <input id="cash-location"
                   value={location}
@@ -2113,9 +2132,9 @@ export default function CashDistribution({
         </div>
 
         <div className="cash-searchbar">
-          <input aria-label="Search events by name, location, category or member"
+          <input aria-label="Search events by name, client, location, category or member"
             className="cash-input"
-            placeholder="Search event, location, category..."
+            placeholder="Search event, client, location, category..."
             value={eventSearch}
             onChange={(e) => setEventSearch(e.target.value)}
           />
@@ -2284,6 +2303,7 @@ export default function CashDistribution({
                             {emojiFor(event.category, eventCategories) || "🏷"} {event.category}
                           </span>
                         )}
+                        {event.clientName && <span>👤 {event.clientName}</span>}
                         {event.location && <span>📍 {event.location}</span>}
                         {event.inTime && <span>In: {formatTime12(event.inTime)}</span>}
                         {event.outTime && <span>Out: {formatTime12(event.outTime)}</span>}
