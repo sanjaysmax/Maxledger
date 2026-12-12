@@ -23,14 +23,14 @@ function capitalise(value: string): string {
 /**
  * One CSV field. Numbers are written plainly with two decimals so Excel and
  * Google Sheets read them as numbers. Text is quoted only when it has to be,
- * and text that starts like a formula gets a leading apostrophe so a
- * spreadsheet never runs it.
+ * and text that starts like a formula (= + - @, or a tab or carriage return)
+ * gets a leading apostrophe so a spreadsheet never runs it.
  */
 function csvCell(value: CsvCell): string {
   if (value === null || value === undefined || value === "") return "";
   if (typeof value === "number") return Number.isFinite(value) ? value.toFixed(2) : "";
 
-  const text = /^[=+\-@]/.test(value) ? `'${value}` : value;
+  const text = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
 
   return /[",\r\n]|^\s|\s$/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
