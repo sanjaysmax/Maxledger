@@ -86,6 +86,7 @@ export function drawPendingReceipt(
     ],
     [
       detail("Received from", payment.customerName),
+      ...(payment.clientName ? [detail("Client (sender)", payment.clientName)] : []),
       detail(
         "Event date",
         payment.eventAttendedDate ? formatDate(payment.eventAttendedDate) : "—"
@@ -138,6 +139,7 @@ export function buildPendingReceiptHtml(
       <h2>Payment details</h2>
       <table class="details"><tbody>
         ${detail("Received from", payment.customerName)}
+        ${payment.clientName ? detail("Client (sender)", payment.clientName) : ""}
         ${detail(
           "Event date",
           payment.eventAttendedDate ? formatDate(payment.eventAttendedDate) : "—"
