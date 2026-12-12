@@ -12,6 +12,7 @@ import { categoryPlace, rollUpByMain } from "./categoryTree";
 import { saveFileToDevice } from "./files";
 import { formatDateTime12, formatTime12 } from "./format";
 import { addMoney, round2, subMoney, sumMoney } from "./money";
+import { buildTeamList, teamListHeaders, teamListRows } from "./teamList";
 import { buildXlsx, type SheetDefinition } from "./xlsx";
 import { showToast } from "./toast";
 
@@ -339,6 +340,7 @@ export function pendingPaymentSheets(
         "Expected Date",
         "Event Attended Date",
         "Location",
+        "Client (Sender)",
         "In Time",
         "Out Time",
         "Status",
@@ -355,6 +357,7 @@ export function pendingPaymentSheets(
           payment.expectedDate,
           payment.eventAttendedDate || "",
           payment.location || "",
+          payment.clientName || "",
           formatTime12(payment.inTime),
           formatTime12(payment.outTime),
           pendingStatus(payment),
@@ -476,6 +479,7 @@ export function cashDistributionSheets(
       "Event Date",
       "Expected Payment Date",
       "Location",
+      "Client (Sender)",
       "In Time",
       "Out Time",
       "Team Members",
@@ -491,6 +495,7 @@ export function cashDistributionSheets(
       event.eventAttendedDate || "",
       event.expectedPaymentDate || "",
       event.location || "",
+      event.clientName || "",
       formatTime12(event.inTime),
       formatTime12(event.outTime),
       event.members.length,
@@ -500,7 +505,7 @@ export function cashDistributionSheets(
       statusFor(eventAllocated(event), eventPaid(event)),
       event.notes || ""
     ]),
-    moneyColumns: [8, 9, 10],
+    moneyColumns: [9, 10, 11],
     dateColumns: [2, 3]
   };
 
@@ -713,6 +718,37 @@ export function exportCashDistributionExcel(
   return saveWorkbook(
     `MaxLedger-Cash-Distribution-${fileSafe(label)}`,
     cashDistributionSheets(events, label)
+  );
+}
+
+/** One sheet: each person on the chosen events, with amounts when asked. */
+export function teamListSheets(
+  events: CashDistribution[],
+  includeAmounts: boolean
+): SheetDefinition[] {
+  return [
+    {
+      name: "Team List",
+      headers: teamListHeaders(includeAmounts),
+      rows: teamListRows(buildTeamList(events), includeAmounts),
+      moneyColumns: includeAmounts ? [3, 4, 5] : undefined
+    }
+  ];
+}
+
+export function exportTeamListExcel(
+  events: CashDistribution[],
+  label: string,
+  includeAmounts: boolean
+): Promise<void> {
+  if (!buildTeamList(events).length) {
+    showToast("No team members to export for this selection.");
+    return Promise.resolve();
+  }
+
+  return saveWorkbook(
+    `MaxLedger-Team-List-${fileSafe(label)}`,
+    teamListSheets(events, includeAmounts)
   );
 }
 
