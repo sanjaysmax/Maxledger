@@ -266,3 +266,25 @@
 #cash-export .chip-row-wrap .filter-chip {
   min-height: var(--tap-min);
 }
+
+/* ---------- Export: "Include amounts" checkbox ---------- */
+/* The card's input rules make every input full width. A checkbox must not be. */
+#cash-export .cash-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap-min);
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-label);
+  letter-spacing: 0;
+}
+
+#cash-export .cash-check input[type="checkbox"] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  accent-color: var(--green);
+}
