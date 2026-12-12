@@ -18,7 +18,13 @@ import {
 } from "../services/eventCategories";
 import { exportCashDistributionExcel, exportTeamListExcel, fileSafe } from "../services/excel";
 import { buildEventTeamListCsv, buildTeamList } from "../services/teamList";
-import { clientOptions, matchingClients } from "../services/clientList";
+import { matchingClients } from "../services/clientList";
+import {
+  MAX_CLIENT_LENGTH,
+  cleanClientName,
+  countEventsByClient,
+  renameClientOnEvents
+} from "../services/eventClients";
 import {
   scopeEventsInPeriod,
   type ExportScopeMode,
@@ -70,6 +76,7 @@ import type {
   EventCategory,
   PendingPayment,
   TeamMember,
+  EventClient,
   Transaction,
 } from "../types";
 import { isReducedMotion } from "../services/motionPref";
@@ -85,6 +92,11 @@ interface Props {
   eventCategories: EventCategory[];
   onCategoriesChange: (
     categories: EventCategory[],
+    distributions: CashDistribution[]
+  ) => void;
+  eventClients: EventClient[];
+  onClientsChange: (
+    clients: EventClient[],
     distributions: CashDistribution[]
   ) => void;
   onDistributionsChange: (items: CashDistribution[]) => void;
@@ -116,6 +128,8 @@ export default function CashDistribution({
   teamMembers,
   eventCategories,
   onCategoriesChange,
+  eventClients,
+  onClientsChange,
   onDistributionsChange,
   onTeamMembersChange,
   pendingPayments,
@@ -183,6 +197,10 @@ export default function CashDistribution({
     useState<string | null>(null);
   const [categoryEditName, setCategoryEditName] = useState("");
   const [categoryEditEmoji, setCategoryEditEmoji] = useState("");
+  const [newClientName, setNewClientName] = useState("");
+  const [clientSearch, setClientSearch] = useState("");
+  const [editingClientId, setEditingClientId] = useState<string | null>(null);
+  const [clientEditName, setClientEditName] = useState("");
   const [eventSort, setEventSort] = useState("expectedDate");
 
   const [paymentEventId, setPaymentEventId] = useState<string | null>(null);
@@ -489,8 +507,15 @@ export default function CashDistribution({
     ]
   );
 
-  // Clients already used on events, offered as tap-to-pick choices in the form.
-  const savedClients = useMemo(() => clientOptions(distributions), [distributions]);
+  // The saved client list, offered as tap-to-pick choices in the form.
+  const savedClients = useMemo(
+    () =>
+      [...eventClients]
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((item) => item.name),
+    [eventClients]
+  );
+  const clientCounts = useMemo(() => countEventsByClient(distributions), [distributions]);
   const clientChoices = useMemo(
     () => matchingClients(savedClients, clientName),
     [savedClients, clientName]
@@ -770,6 +795,65 @@ export default function CashDistribution({
     setSelected((previous) =>
       previous.filter((item) => item !== id)
     );
+  }
+
+  function addClient() {
+    const name = cleanClientName(newClientName);
+    if (!name) return;
+
+    if (eventClients.some((item) => item.name.toLowerCase() === name.toLowerCase())) {
+      showToast("This client already exists.");
+      return;
+    }
+
+    const now = Date.now();
+
+    onClientsChange(
+      [...eventClients, { id: makeId(), name, createdAt: now, updatedAt: now }],
+      distributions
+    );
+    setNewClientName("");
+  }
+
+  function saveClientEdit(id: string) {
+    const name = cleanClientName(clientEditName);
+    const current = eventClients.find((item) => item.id === id);
+    if (!name || !current) return;
+
+    if (eventClients.some(
+      (item) => item.id !== id && item.name.toLowerCase() === name.toLowerCase()
+    )) {
+      showToast("Another client already has that name.");
+      return;
+    }
+
+    const now = Date.now();
+
+    onClientsChange(
+      eventClients.map((item) =>
+        item.id === id ? { ...item, name, updatedAt: now } : item
+      ),
+      renameClientOnEvents(distributions, current.name, name, now)
+    );
+
+    if (clientName.trim().toLowerCase() === current.name.toLowerCase()) {
+      setClientName(name);
+    }
+
+    setEditingClientId(null);
+    setClientEditName("");
+  }
+
+  async function deleteClient(id: string) {
+    const item = eventClients.find((entry) => entry.id === id);
+    if (!item) return;
+
+    if (!(await confirmAction(
+      `Delete ${item.name} from the client list? Existing events keep the name.`,
+      { title: "Delete client", confirmLabel: "Delete", danger: true }
+    ))) return;
+
+    onClientsChange(eventClients.filter((entry) => entry.id !== id), distributions);
   }
 
   function addCategory() {
@@ -2001,7 +2085,7 @@ export default function CashDistribution({
                 <input id="cash-client-name"
                   value={clientName}
                   onChange={(e) => setClientName(e.target.value)}
-                  maxLength={100}
+                  maxLength={MAX_CLIENT_LENGTH}
                   autoComplete="off"
                   placeholder="Type a new client or pick one below"
                 />
@@ -3192,6 +3276,114 @@ export default function CashDistribution({
               icon={<Users size={18} strokeWidth={1.5} />}
               title="No team members yet"
               hint="Add the people you share event money with."
+            />
+          )}
+        </div>
+      </section>
+      {/* Client management */}
+      <section className="cash-section" id="cash-clients">
+        <h3>Client Management</h3>
+
+        <div className="cash-field" style={{ marginBottom: 12 }}>
+          <label htmlFor="cash-new-client">Add Client</label>
+          <div className="cash-actions">
+            <input id="cash-new-client"
+              value={newClientName}
+              maxLength={MAX_CLIENT_LENGTH}
+              onChange={(e) => setNewClientName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") addClient();
+              }}
+              placeholder="e.g. Thejas Anna"
+            />
+            <button
+              className="cash-button cash-button-primary"
+              onClick={addClient}
+            >
+              Add
+            </button>
+          </div>
+        </div>
+
+        <div className="cash-field" style={{ marginBottom: 12 }}>
+          <label htmlFor="cash-search-clients">Search Clients</label>
+          <input id="cash-search-clients"
+            value={clientSearch}
+            onChange={(e) => setClientSearch(e.target.value)}
+            placeholder="Search clients"
+          />
+        </div>
+
+        <div className="cash-team-list">
+          {[...eventClients]
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .filter((item) =>
+              item.name.toLowerCase().includes(clientSearch.trim().toLowerCase())
+            )
+            .map((item) => {
+              const used = clientCounts.get(item.name.toLowerCase()) || 0;
+
+              return (
+                <div className="cash-team-row" key={item.id}>
+                  {editingClientId === item.id ? (
+                    <>
+                      <input aria-label="Client name"
+                        value={clientEditName}
+                        maxLength={MAX_CLIENT_LENGTH}
+                        onChange={(e) => setClientEditName(e.target.value)}
+                      />
+                      <div className="cash-actions">
+                        <button
+                          className="cash-button cash-button-primary"
+                          onClick={() => saveClientEdit(item.id)}
+                        >
+                          Save
+                        </button>
+                        <button
+                          className="cash-button"
+                          onClick={() => setEditingClientId(null)}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <strong>
+                        {item.name}{" "}
+                        <span className="cash-muted">
+                          ({used} event{used === 1 ? "" : "s"})
+                        </span>
+                      </strong>
+                      <div className="cash-actions">
+                        <button
+                          className="cash-button cash-button-small"
+                          onClick={() => {
+                            setEditingClientId(item.id);
+                            setClientEditName(item.name);
+                          }}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="cash-button cash-button-small cash-button-danger"
+                          onClick={() => deleteClient(item.id)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+
+          {eventClients.length === 0 && (
+            <EmptyState
+              compact
+              icon={<Users size={18} strokeWidth={1.5} />}
+              title="No clients yet"
+              hint="Add the people who send or book your events."
             />
           )}
         </div>
