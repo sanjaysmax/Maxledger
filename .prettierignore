@@ -7,3 +7,4 @@ package-lock.json
 google-services.json
 assets
 *.css
+.github/workflows
