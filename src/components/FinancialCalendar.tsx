@@ -160,6 +160,7 @@ function EntryDetail(props: DetailProps) {
           <div><dt>Customer</dt><dd>{payment.customerName}</dd></div>
           <div><dt>Expected</dt><dd>{money(payment.expectedAmount)} on {formatDate(payment.expectedDate)}</dd></div>
           <div><dt>Still due</dt><dd>{money(remaining)}</dd></div>
+          {payment.clientName && <div><dt>Client</dt><dd>{payment.clientName}</dd></div>}
           {payment.location && <div><dt>Place</dt><dd>{payment.location}</dd></div>}
         </dl>
 
@@ -249,6 +250,7 @@ function EntryDetail(props: DetailProps) {
       <dl>
         <div><dt>Event</dt><dd>{event.eventName}</dd></div>
         <div><dt>Date</dt><dd>{formatDate(event.eventAttendedDate)}</dd></div>
+        {event.clientName && <div><dt>Client</dt><dd>{event.clientName}</dd></div>}
         {event.location && <div><dt>Place</dt><dd>{event.location}</dd></div>}
         <div><dt>Team</dt><dd>{event.members.length} members, {money(eventPaid(event))} paid of {money(eventAllocated(event))}</dd></div>
       </dl>
