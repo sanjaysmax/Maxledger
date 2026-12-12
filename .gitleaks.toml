@@ -10,6 +10,9 @@ useDefault = true
 description = "Public client keys (reviewed)"
 paths = [
   '''src/services/supabaseConfig\.ts''',
+  # Deleted files, still in git history (gitleaks scans history). Keep these.
+  '''src/services/legacyFirebase\.ts''',
+  '''src/services/firebase\.ts''',
   '''google-services.*\.json''',
   '''\.github/workflows/supabase-keepalive\.yml''',
 ]
