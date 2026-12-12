@@ -18,6 +18,7 @@ import {
 } from "../services/eventCategories";
 import { exportCashDistributionExcel, exportTeamListExcel, fileSafe } from "../services/excel";
 import { buildEventTeamListCsv, buildTeamList } from "../services/teamList";
+import { clientOptions, matchingClients } from "../services/clientList";
 import {
   scopeEventsInPeriod,
   type ExportScopeMode,
@@ -486,6 +487,13 @@ export default function CashDistribution({
       exportMemberId,
       exportMemberOptions,
     ]
+  );
+
+  // Clients already used on events, offered as tap-to-pick choices in the form.
+  const savedClients = useMemo(() => clientOptions(distributions), [distributions]);
+  const clientChoices = useMemo(
+    () => matchingClients(savedClients, clientName),
+    [savedClients, clientName]
   );
 
   const exportTeamCount = useMemo(
@@ -1995,8 +2003,31 @@ export default function CashDistribution({
                   onChange={(e) => setClientName(e.target.value)}
                   maxLength={100}
                   autoComplete="off"
-                  placeholder="Who sent or booked this"
+                  placeholder="Type a new client or pick one below"
                 />
+                {clientChoices.length > 0 && (
+                  <div
+                    className="chip-row cash-client-chips"
+                    role="group"
+                    aria-label="Saved clients"
+                  >
+                    {clientChoices.map((name) => {
+                      const active =
+                        name.toLowerCase() === clientName.trim().toLowerCase();
+                      return (
+                        <button
+                          key={name}
+                          type="button"
+                          className={`filter-chip${active ? " filter-chip-active" : ""}`}
+                          aria-pressed={active}
+                          onClick={() => setClientName(active ? "" : name)}
+                        >
+                          {name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <div className="cash-field">
