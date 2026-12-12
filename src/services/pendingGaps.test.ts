@@ -122,6 +122,20 @@ describe("applyPendingEdit", () => {
     expect(changed.updatedAt).toBe(999);
   });
 
+  it("sets, keeps and clears the optional client name", () => {
+    const set = applyPendingEdit(data(), "p1", edit({ clientName: "  Ravi Events  " }), 999);
+
+    expect(set.pendingPayments[0].clientName).toBe("Ravi Events");
+
+    const kept = applyPendingEdit(set, "p1", edit(), 1000);
+
+    expect(kept.pendingPayments[0].clientName).toBe("Ravi Events");
+
+    const cleared = applyPendingEdit(kept, "p1", edit({ clientName: "" }), 1001);
+
+    expect(cleared.pendingPayments[0].clientName).toBeUndefined();
+  });
+
   it("never touches money already received", () => {
     const result = applyPendingEdit(data(), "p1", edit(), 999);
 
