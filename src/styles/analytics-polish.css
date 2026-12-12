@@ -197,24 +197,6 @@
 }
 
 /* ---------- Donut and category list ---------- */
-.analytics-page .an-donut { position: relative; }
-
-.analytics-page .an-donut-center {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 2px;
-  pointer-events: none;
-}
-
-.analytics-page .an-donut-center span { color: var(--muted); font-size: var(--text-caption); font-weight: var(--weight-medium); }
-.analytics-page .an-donut-center strong {
-  color: var(--text);
-  font-size: 18px;
-  font-variant-numeric: tabular-nums;
-}
 
 .analytics-page .an-cat-list {
   display: grid;
