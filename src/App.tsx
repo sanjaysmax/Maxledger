@@ -1912,6 +1912,19 @@ export default function App() {
           <PendingPayments
             payments={data.pendingPayments}
             categories={data.categories}
+            eventClients={ensureEventClients(data)}
+            onCreateClient={name =>
+              setData(current => {
+                const now = Date.now();
+                return {
+                  ...current,
+                  eventClients: [
+                    ...ensureEventClients(current),
+                    { id: crypto.randomUUID(), name, createdAt: now, updatedAt: now }
+                  ]
+                };
+              })
+            }
             onChange={handlePendingChange}
             onReceive={handleReceive}
             onEdit={(paymentId, changes) =>
@@ -2053,11 +2066,12 @@ export default function App() {
             teamMembers={data.teamMembers || []}
             eventCategories={ensureEventCategories(data)}
             eventClients={ensureEventClients(data)}
-            onClientsChange={(clients, distributions) =>
+            onClientsChange={(clients, distributions, payments) =>
               setData(current => ({
                 ...current,
                 eventClients: clients,
                 cashDistributions: distributions,
+                ...(payments ? { pendingPayments: payments } : {}),
                 deletedTransactionIds: withDeleted(
                   current,
                   ensureEventClients(current),
