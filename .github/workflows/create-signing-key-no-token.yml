@@ -3,8 +3,11 @@ name: Create permanent signing key (no token)
 # Use this ONLY if your repository is PRIVATE and you cannot make the ADMIN_PAT
 # token. It makes a NEW key with a strong random password and shows both in the
 # run summary. You copy them into the repository secrets
-# ANDROID_DEBUG_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD yourself, then
-# DELETE this run so the text disappears. See the "Android signing" section of README.md.
+# ANDROID_DEBUG_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD yourself.
+# The workflow "Auto-delete signing key runs" deletes this run about 15 minutes
+# after it finishes, so the text does not stay visible. Copy the values within
+# that time. If you miss it, just run this workflow again (nothing was saved).
+# See the "Android signing" section of README.md.
 #
 # A new key has a new fingerprint. Add its SHA-1 in Firebase, and uninstall the
 # old app once before installing an APK signed with the new key.
@@ -53,6 +56,8 @@ jobs:
           {
             echo "## Your new signing key"
             echo ""
+            echo "**Copy the values below within 15 minutes.** This run is deleted automatically after that."
+            echo ""
             echo "1. Repo -> Settings -> Secrets and variables -> Actions."
             echo "2. Create or edit the secret **ANDROID_KEYSTORE_PASSWORD** with this value:"
             echo ""
@@ -68,7 +73,7 @@ jobs:
             echo '```'
             echo ""
             echo "4. Add the SHA-1 below in Firebase -> Project settings -> your Android app -> Add fingerprint."
-            echo "5. DELETE THIS RUN afterwards (Actions -> this run -> three dots -> Delete workflow run)."
+            echo "5. Nothing else to do: this run deletes itself about 15 minutes after it finishes. You can also delete it now (Actions -> this run -> three dots -> Delete workflow run)."
             echo ""
             echo '```'
             keytool -list -v -keystore "$RUNNER_TEMP/debug.keystore" \
