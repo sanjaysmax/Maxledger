@@ -15,6 +15,7 @@ import { addMoney, round2, subMoney, sumMoney } from "./money";
 import { buildTeamList, eventTeamHeaders, eventTeamRows } from "./teamList";
 import { buildXlsx, type SheetDefinition } from "./xlsx";
 import { showToast } from "./toast";
+import { clientCell, type ClientLabels } from "./transactionClients";
 
 /* ------------------------------------------------------------------ */
 /* Saving / sharing                                                    */
@@ -117,7 +118,8 @@ function statusFor(allocated: number, paid: number): string {
 export function transactionsSheet(
   transactions: Transaction[],
   name = "Transactions",
-  categories: readonly Category[] = []
+  categories: readonly Category[] = [],
+  clients?: ClientLabels
 ): SheetDefinition {
   const sorted = [...transactions].sort(
     (a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt
@@ -134,7 +136,8 @@ export function transactionsSheet(
       "Amount",
       "Event Attended Date",
       "Payment Date",
-      "Notes"
+      "Notes",
+      ...(clients ? ["Client"] : [])
     ],
     rows: sorted.map(item => {
       const place = categoryPlace(categories, item);
@@ -148,7 +151,8 @@ export function transactionsSheet(
         item.amount,
         item.eventAttendedDate || "",
         item.paymentDate || "",
-        item.notes || ""
+        item.notes || "",
+        ...(clients ? [clientCell(clients, item.id)] : [])
       ];
     }),
     moneyColumns: [5],
@@ -159,7 +163,8 @@ export function transactionsSheet(
 export function financialReportSheets(
   transactions: Transaction[],
   label: string,
-  categories: readonly Category[] = []
+  categories: readonly Category[] = [],
+  clients?: ClientLabels
 ): SheetDefinition[] {
   const income = sum(
     transactions.filter(item => item.type === "income").map(item => item.amount)
@@ -297,7 +302,7 @@ export function financialReportSheets(
     monthlySheet,
     categorySheet,
     ...subCategorySheet,
-    transactionsSheet(transactions, "Transactions", categories)
+    transactionsSheet(transactions, "Transactions", categories, clients)
   ];
 }
 
@@ -673,11 +678,12 @@ export function fullDataSheets(data: AppData): SheetDefinition[] {
 export function exportFinancialReportExcel(
   transactions: Transaction[],
   label: string,
-  categories: readonly Category[] = []
+  categories: readonly Category[] = [],
+  clients?: ClientLabels
 ): Promise<void> {
   return saveWorkbook(
     `MaxLedger-Report-${fileSafe(label)}`,
-    financialReportSheets(transactions, label, categories)
+    financialReportSheets(transactions, label, categories, clients)
   );
 }
 
