@@ -1,9 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Transaction } from "../types";
 import { buildTransactionsCsv } from "./export";
 import { financialReportSheets } from "./excel";
 import { buildReportHtml } from "./report";
 import { buildClientLabels } from "./transactionClients";
+
+// report.ts reads the signed-in user; keep the real sign-in client out of the test.
+vi.mock("./supabase", () => ({ auth: { currentUser: null } }));
 
 const tx = (id: string, extra: Partial<Transaction> = {}): Transaction => ({
   id,
