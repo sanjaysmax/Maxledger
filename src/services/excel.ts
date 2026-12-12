@@ -48,7 +48,7 @@ function toBase64(bytes: Uint8Array): string {
  */
 export function fileSafe(label: string): string {
   return (
-    [...label.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "")]
+    [...label.replace(/[^\p{L}\p{N}\p{M}]+/gu, "-").replace(/^-+|-+$/g, "")]
       .slice(0, 50)
       .join("")
       .replace(/-+$/g, "") || "Report"
