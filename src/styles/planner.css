@@ -546,6 +546,9 @@
 
 .pl-start {
   display: grid;
+  /* minmax(0, 1fr): a grid column may not grow past the card because of a wide child (the input). */
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 12px;
   padding: 14px;
   border: 1px solid var(--border);
@@ -623,6 +626,8 @@
 
 .pl-start-editor {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 10px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
@@ -639,6 +644,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   min-height: 56px;
   padding: 0 14px;
   border: 1px solid var(--border);
@@ -655,6 +661,7 @@
 
 .pl-start-field:has(input[aria-invalid="true"]) {
   border-color: var(--red);
+  outline-color: var(--red);
 }
 
 .pl-start-field span {
@@ -671,7 +678,8 @@
 }
 
 .pl-start-field input {
-  flex: 1;
+  flex: 1 1 0;
+  width: 0;
   min-width: 0;
   min-height: 52px;
   border: 0;
@@ -730,6 +738,7 @@
 .pl-start-reset {
   margin-left: auto;
   padding: 0 4px;
+  text-align: right;
   border: 0;
   background: transparent;
   color: var(--muted);
