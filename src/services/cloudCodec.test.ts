@@ -74,7 +74,7 @@ describe("cloudCodec", () => {
     const packed = stored as Record<string, unknown>;
     expect(packed._enc).toBe(CLOUD_ENCODING);
     expect(packed.rawBytes).toBe(rawBytes);
-    // Still a map, so the Firestore rule `data is map` passes.
+    // Still a plain JSON object, as stored in the jsonb column.
     expect(typeof stored).toBe("object");
     expect(Array.isArray(stored)).toBe(false);
 
