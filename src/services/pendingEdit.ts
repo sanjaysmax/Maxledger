@@ -10,6 +10,8 @@ export interface PendingPaymentEdit {
   expectedDate: string;
   /** An empty string means no event date. */
   eventAttendedDate: string;
+  /** Client (sender). Left out keeps the current value; empty clears it. */
+  clientName?: string;
   /** Where it took place. Left out keeps the current value; empty clears it. */
   location?: string;
   /** Time in, "HH:MM". Left out keeps the current value; empty clears it. */
@@ -79,6 +81,8 @@ export function applyPendingEdit(
   const category = edit.category?.trim() || payment.category;
   const categoryChanged = category !== payment.category;
 
+  const clientName =
+    edit.clientName === undefined ? payment.clientName : edit.clientName.trim() || undefined;
   const location =
     edit.location === undefined ? payment.location : edit.location.trim() || undefined;
   const inTime = edit.inTime === undefined ? payment.inTime : edit.inTime || undefined;
@@ -90,6 +94,7 @@ export function applyPendingEdit(
     expectedAmount,
     expectedDate: edit.expectedDate,
     eventAttendedDate,
+    clientName,
     location,
     inTime,
     outTime,
