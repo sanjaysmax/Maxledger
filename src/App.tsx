@@ -2028,7 +2028,9 @@ export default function App() {
               transactions={data.transactions}
               pendingPayments={data.pendingPayments}
               distributions={data.cashDistributions || []}
-              onExportCSV={rows => void exportTransactionsCSV(rows)}
+              onExportCSV={(rows, clients) =>
+                void exportTransactionsCSV(rows, data.categories, clients)
+              }
             />
           ) : analyticsView === "insights" ? (
             <SmartInsights
