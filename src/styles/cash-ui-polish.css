@@ -82,15 +82,6 @@
   letter-spacing: -1px;
 }
 
-.cash-page-midnight.cash-page-midnight .cash-collect {
-  margin: 4px 2px 6px;
-}
-
-.cash-page-midnight.cash-page-midnight .cash-collect .cash-progress {
-  height: 8px;
-  border-radius: 999px;
-}
-
 /* ---------- Sections ---------- */
 .cash-page-midnight.cash-page-midnight .cash-section {
   padding: 16px;
@@ -219,10 +210,6 @@
   background: var(--cp-accent);
 }
 
-.cash-page-midnight.cash-page-midnight .cash-event-paid { --cp-accent: var(--cp-green); }
-.cash-page-midnight.cash-page-midnight .cash-event-partial { --cp-accent: var(--cp-blue); }
-.cash-page-midnight.cash-page-midnight .cash-event-unpaid { --cp-accent: var(--cp-amber); }
-
 .cash-page-midnight.cash-page-midnight .cash-event-top {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -260,84 +247,12 @@
 }
 
 /* Allocated / Paid / Pending / Members as a tidy 2x2 grid on phones */
-.cash-page-midnight.cash-page-midnight .cash-event-summary {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.cash-page-midnight.cash-page-midnight .cash-event-summary > div {
-  padding: 9px 10px;
-  border: 1px solid var(--cp-line);
-  border-radius: var(--radius-md, 14px);
-  background: rgba(0, 0, 0, 0.2);
-}
-
-.cash-page-midnight.cash-page-midnight .cash-event-summary span {
-  display: block;
-  margin-bottom: 3px;
-  font-size: var(--text-caption);
-  font-weight: var(--weight-medium);
-  letter-spacing: 0.005em;
-}
-
-.cash-page-midnight.cash-page-midnight .cash-event-summary strong {
-  font-size: var(--text-label);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
 
 @media (max-width: 480px) {
-  .cash-page-midnight.cash-page-midnight .cash-event-summary { grid-template-columns: 1fr 1fr; }
   .cash-page-midnight.cash-page-midnight .cash-event-top { grid-template-columns: 1fr; }
 }
 
-.cash-page-midnight.cash-page-midnight .cash-event-card .cash-progress {
-  height: 7px;
-  margin: 0;
-  border-radius: 999px;
-}
-
-.cash-page-midnight.cash-page-midnight .cash-event-card .cash-progress-bar {
-  background: var(--cp-accent);
-}
-
 /* Quick pay rows */
-.cash-page-midnight.cash-page-midnight .cash-quickpay {
-  display: grid;
-  gap: 8px;
-}
-
-.cash-page-midnight.cash-page-midnight .cash-quickpay-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 12px;
-  border: 1px solid var(--cp-line);
-  border-radius: var(--radius-md, 14px);
-  background: rgba(0, 0, 0, 0.2);
-}
-
-.cash-page-midnight.cash-page-midnight .cash-quickpay-row strong {
-  display: block;
-  font-size: var(--text-label);
-}
-
-.cash-page-midnight.cash-page-midnight .cash-quickpay-row span {
-  color: var(--cp-amber);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-medium);
-}
-
-.cash-page-midnight.cash-page-midnight .cash-quickpay-row .cash-button {
-  min-width: 64px;
-  border-color: transparent;
-  border-radius: 999px;
-  color: var(--on-green);
-  background: var(--cp-green);
-  font-weight: var(--weight-medium);
-}
 
 /* Card actions: main action full width, then View / More */
 .cash-page-midnight.cash-page-midnight .cash-event-actions {
@@ -380,7 +295,6 @@
 }
 
 /* Reduced motion: set by Settings, or by the phone when never chosen. */
-:root[data-motion="reduced"] .cash-page-midnight.cash-page-midnight .cash-progress-bar { transition: none; }
 
 
 /* ===== Compact event cards ===== */
@@ -412,54 +326,12 @@
 }
 
 /* Money: one slim row of three, no boxes; member count is in the badges */
-.cash-page-midnight.cash-page-midnight .cash-event-summary {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.cash-page-midnight.cash-page-midnight .cash-event-summary > div {
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
-.cash-page-midnight.cash-page-midnight .cash-event-summary > div:nth-child(4) { display: none; }
-
-.cash-page-midnight.cash-page-midnight .cash-event-summary span {
-  margin-bottom: 1px;
-  font-size: var(--text-caption);
-}
-
-.cash-page-midnight.cash-page-midnight .cash-event-summary strong { font-size: var(--text-label); }
 
 @media (max-width: 480px) {
-  .cash-page-midnight.cash-page-midnight .cash-event-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cash-page-midnight.cash-page-midnight .cash-event-top { grid-template-columns: 1fr auto; }
 }
 
-.cash-page-midnight.cash-page-midnight .cash-event-card .cash-progress { height: 5px; }
-
-.cash-page-midnight.cash-page-midnight .cash-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-}
-
-.cash-page-midnight.cash-page-midnight .cash-badges .cash-badge {
-  padding: 2px 8px;
-  font-size: var(--text-caption);
-}
-
 /* Quick pay: slimmer rows */
-.cash-page-midnight.cash-page-midnight .cash-quickpay { gap: 6px; }
-
-.cash-page-midnight.cash-page-midnight .cash-quickpay-row { padding: 5px 6px 5px 10px; }
-
-.cash-page-midnight.cash-page-midnight .cash-quickpay-row .cash-button {
-  min-height: 36px;
-  min-width: 56px;
-}
 
 /* Actions on one row: Pay All Pending grows, More sits beside it */
 .cash-page-midnight.cash-page-midnight .cash-event-actions { flex-wrap: nowrap; gap: 8px; }
