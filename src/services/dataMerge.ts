@@ -162,6 +162,9 @@ export function migrateData(data: AppData): AppData {
       cashDistributions: Array.isArray(data.cashDistributions)
         ? data.cashDistributions
         : [],
+      pendingPayments: Array.isArray(data.pendingPayments)
+        ? data.pendingPayments
+        : [],
       deletedTransactionIds: Array.isArray(data.deletedTransactionIds)
         ? data.deletedTransactionIds
         : []
