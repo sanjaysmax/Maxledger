@@ -165,6 +165,7 @@ export function eventReportSheets(report: EventReport): SheetDefinition[] {
       rows: [
         ["Event", event.eventName],
         ["Event date", event.eventAttendedDate],
+        ...(event.clientName ? [["Client (sender)", event.clientName]] : []),
         ["Location", event.location ?? ""],
         ["Category", event.category ?? ""],
         ["Generated", report.generatedOn],
@@ -274,6 +275,7 @@ export function drawEventReport(w: PdfWriter, report: EventReport): void {
       event.eventName,
       `Event date: ${formatDate(event.eventAttendedDate)}`,
       `Time: ${formatTime12(event.inTime) || "—"} to ${formatTime12(event.outTime) || "—"}`,
+      ...(event.clientName ? [`Client (sender): ${event.clientName}`] : []),
       `Location: ${event.location || "—"}`,
       ...(event.category ? [`Category: ${event.category}`] : []),
       `Generated: ${formatDate(report.generatedOn)}`
