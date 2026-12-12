@@ -12,7 +12,7 @@ import { categoryPlace, rollUpByMain } from "./categoryTree";
 import { saveFileToDevice } from "./files";
 import { formatDateTime12, formatTime12 } from "./format";
 import { addMoney, round2, subMoney, sumMoney } from "./money";
-import { buildTeamList, teamListHeaders, teamListRows } from "./teamList";
+import { buildTeamList, eventTeamHeaders, eventTeamRows } from "./teamList";
 import { buildXlsx, type SheetDefinition } from "./xlsx";
 import { showToast } from "./toast";
 
@@ -721,7 +721,7 @@ export function exportCashDistributionExcel(
   );
 }
 
-/** One sheet: each person on the chosen events, with amounts when asked. */
+/** One sheet: each chosen event with its details and the people on it, with amounts when asked. */
 export function teamListSheets(
   events: CashDistribution[],
   includeAmounts: boolean
@@ -729,9 +729,9 @@ export function teamListSheets(
   return [
     {
       name: "Team List",
-      headers: teamListHeaders(includeAmounts),
-      rows: teamListRows(buildTeamList(events), includeAmounts),
-      moneyColumns: includeAmounts ? [3, 4, 5] : undefined
+      headers: eventTeamHeaders(includeAmounts),
+      rows: eventTeamRows(events, includeAmounts),
+      moneyColumns: includeAmounts ? [8, 9, 10] : undefined
     }
   ];
 }
