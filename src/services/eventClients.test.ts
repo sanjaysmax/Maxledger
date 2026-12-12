@@ -71,6 +71,20 @@ describe("events with many clients", () => {
   });
 });
 
+describe("pending payments", () => {
+  const payment = { clientName: "Ram, Mr. Rao", updatedAt: 1 };
+
+  it("adds the clients on pending payments to the client list", () => {
+    const list = ensureEventClients({ pendingPayments: [payment as never] });
+    expect(list.map(item => item.name).sort()).toEqual(["Mr. Rao", "Ram"]);
+  });
+
+  it("renames a client on pending payments too", () => {
+    const [out] = renameClientOnEvents([payment], "Ram", "Ramesh", 9);
+    expect(out.clientName).toBe("Ramesh, Mr. Rao");
+  });
+});
+
 describe("countEventsByClient", () => {
   it("counts events per client", () => {
     const counts = countEventsByClient([event("1", "Rao"), event("2", "rao"), event("3")]);
