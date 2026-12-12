@@ -17,7 +17,7 @@ import {
   resolveCategory,
 } from "../services/eventCategories";
 import { exportCashDistributionExcel, exportTeamListExcel, fileSafe } from "../services/excel";
-import { buildTeamList, buildTeamListCsv } from "../services/teamList";
+import { buildEventTeamListCsv, buildTeamList } from "../services/teamList";
 import {
   scopeEventsInPeriod,
   type ExportScopeMode,
@@ -1390,14 +1390,12 @@ export default function CashDistribution({
     label: string,
     includeAmounts: boolean
   ) {
-    const rows = buildTeamList(source);
-
     try {
       await savePdfDocument(
         `MaxLedger-Team-List-${fileSafe(label)}-${today()}.pdf`,
         "ledger",
-        (writer) => drawTeamListReport(writer, rows, label, source.length, includeAmounts),
-        () => buildTeamListReportHtml(rows, label, source.length, includeAmounts)
+        (writer) => drawTeamListReport(writer, source, label, includeAmounts),
+        () => buildTeamListReportHtml(source, label, includeAmounts)
       );
     } catch (error) {
       console.error("Team list PDF export failed:", error);
@@ -1413,7 +1411,7 @@ export default function CashDistribution({
     try {
       await saveFileToDevice(
         `MaxLedger-Team-List-${fileSafe(label)}-${today()}.csv`,
-        { text: buildTeamListCsv(buildTeamList(source), includeAmounts) },
+        { text: buildEventTeamListCsv(source, includeAmounts) },
         "text/csv;charset=utf-8"
       );
     } catch (error) {
