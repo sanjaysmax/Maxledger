@@ -1,0 +1,134 @@
+/* Client picker: tick one or more clients. Same look on the event form and the pending payment form. */
+.client-picker {
+  display: grid;
+  gap: 10px;
+  margin: 6px 0 4px;
+}
+
+.client-picker .cp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.client-picker .cp-title {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.client-picker .cp-count {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.client-picker .cp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.client-picker .cp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  max-width: 100%;
+  padding: 0 12px;
+  overflow: hidden;
+  border: 1px solid var(--green-line);
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.client-picker .cp-add {
+  display: flex;
+  gap: 8px;
+}
+
+.client-picker .cp-add input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.client-picker .cp-add button {
+  flex: none;
+  min-height: var(--tap-min);
+  padding: 0 18px;
+  border: 1px solid var(--green-line);
+  border-radius: var(--radius-md);
+  background: var(--green-soft);
+  color: var(--green);
+  font-weight: 600;
+}
+
+.client-picker .cp-add button:disabled {
+  border-color: rgba(184, 204, 190, 0.12);
+  background: transparent;
+  color: var(--muted);
+}
+
+.client-picker .cp-search {
+  margin: 0;
+}
+
+.client-picker .cp-list {
+  display: grid;
+  gap: 6px;
+  max-height: 264px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.client-picker .cp-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid rgba(184, 204, 190, 0.08);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.client-picker .cp-row-on {
+  border-color: var(--green-line);
+  background: var(--green-soft);
+}
+
+.client-picker .cp-row input[type="checkbox"] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--green);
+}
+
+.client-picker .cp-row span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.client-picker .cp-empty {
+  margin: 0;
+  padding: 8px 2px;
+  color: var(--muted);
+  font-size: 14px;
+}
