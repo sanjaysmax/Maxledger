@@ -42,31 +42,6 @@
 .cash-page-midnight .cash-pending { color: var(--amber); }
 
 /* ---------- Collection progress ---------- */
-.cash-collect {
-  margin: 14px 2px 4px;
-}
-
-.cash-collect-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin-bottom: 6px;
-  color: var(--muted);
-  font-size: var(--text-caption);
-}
-
-.cash-collect-row strong {
-  color: var(--text);
-  font-size: var(--text-label);
-}
-
-.cash-collect .cash-progress {
-  margin-top: 0;
-  height: 8px;
-}
-
-.cash-collect .cash-progress-bar {
-}
 
 /* ---------- Active filter chips ---------- */
 .cash-chips {
@@ -150,8 +125,6 @@
 /* Reduced motion: set by Settings, or by the phone when never chosen. */
 :root[data-motion="reduced"] .cash-page-midnight { scroll-behavior: auto; }
 
-:root[data-motion="reduced"] .cash-collect .cash-progress-bar { transition: none; }
-
 
 /* ---------- Header, quick pay and event status ---------- */
 .cash-page-midnight .cash-header .cash-actions {
@@ -172,13 +145,6 @@
   flex: 0 0 auto;
 }
 
-.cash-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0 0 12px;
-}
-
 .cash-badge {
   padding: 4px 10px;
   border-radius: 999px;
@@ -186,64 +152,10 @@
   font-weight: var(--weight-medium);
 }
 
-.cash-badge-paid {
-  color: var(--green);
-  background: rgba(66, 223, 152, 0.12);
-}
-
-.cash-badge-partial {
-  color: var(--amber);
-  background: rgba(245, 185, 74, 0.14);
-}
-
-.cash-badge-unpaid {
-  color: var(--red);
-  background: rgba(255, 137, 130, 0.13);
-}
-
-.cash-quickpay {
-  display: grid;
-  gap: 8px;
-  margin: 0 0 14px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: rgba(0, 0, 0, 0.16);
-}
-
-.cash-quickpay-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-
-.cash-quickpay-row strong,
-.cash-quickpay-row span {
-  display: block;
-}
-
-.cash-quickpay-row span {
-  margin-top: 2px;
-  color: var(--amber);
-  font-size: var(--text-caption);
-}
-
 .cash-page-midnight .cash-quickpay-row .cash-button,
 .cash-page-midnight .cash-member-row .cash-button-small {
   min-width: 64px;
   min-height: 44px;
-}
-
-.cash-quickpay-more {
-  min-height: 40px;
-  border: 0;
-  color: var(--green);
-  background: transparent;
-  font-size: var(--text-caption);
-  font-weight: var(--weight-medium);
-  text-align: left;
-  cursor: pointer;
 }
 
 .cash-event-actions {
