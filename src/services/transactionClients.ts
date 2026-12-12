@@ -24,6 +24,28 @@ export function buildClientLookup(
   };
 }
 
+/** Client names for an export, keyed by transaction id ("Ram, Krishna"). Entries with none are left out. */
+export type ClientLabels = ReadonlyMap<string, string>;
+
+/** The "Client" cell of one entry in an export. Empty when it has no client. */
+export const clientCell = (labels: ClientLabels | undefined, id: string): string =>
+  labels?.get(id) ?? "";
+
+/** Builds the labels for a list of entries. */
+export function buildClientLabels(
+  items: Transaction[],
+  clientsOf: (item: Transaction) => string[]
+): ClientLabels {
+  const labels = new Map<string, string>();
+
+  for (const item of items) {
+    const names = clientsOf(item);
+    if (names.length > 0) labels.set(item.id, names.join(", "));
+  }
+
+  return labels;
+}
+
 /** Every client found on these entries, A to Z. */
 export function clientsInEntries(
   items: Transaction[],
