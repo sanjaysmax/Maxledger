@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CashDistribution } from "../types";
-import { scopeEvents, scopeEventsInPeriod } from "./cashExportScope";
+import { NO_CLIENT, scopeEvents, scopeEventsInPeriod } from "./cashExportScope";
 import { computePeriodRange } from "./periodRange";
 import { NO_CATEGORY } from "./eventCategories";
 
@@ -155,5 +155,34 @@ describe("scopeEventsInPeriod", () => {
   it("returns nothing for an invalid period", () => {
     const bad = computePeriodRange("custom", { day: "", month: "", year: "", from: "2026-05-01", to: "2026-04-01" });
     expect(scopeEventsInPeriod(dated, { mode: "all", category: "", memberId: "" }, bad).events).toHaveLength(0);
+  });
+});
+
+describe("scopeEvents by client", () => {
+  const withClient = (id: string, clientName?: string): CashDistribution => ({
+    ...event(id, undefined, []),
+    clientName
+  });
+  const list = [
+    withClient("1", "Ram, Krishna"),
+    withClient("2", "Krishna"),
+    withClient("3", "Anita"),
+    withClient("4")
+  ];
+  const run = (clients: string[]) =>
+    scopeEvents(list, { mode: "client", category: "", memberId: "", clients });
+
+  it("keeps events that have any picked client, even with other clients", () => {
+    expect(run(["ram"]).events.map(item => item.id)).toEqual(["1"]);
+    expect(run(["Krishna"]).events.map(item => item.id)).toEqual(["1", "2"]);
+  });
+
+  it("can pick events with no client", () => {
+    expect(run([NO_CLIENT]).events.map(item => item.id)).toEqual(["4"]);
+  });
+
+  it("labels the choice", () => {
+    expect(run(["Krishna"]).label).toBe("Client - Krishna");
+    expect(run(["a", "b", "c"]).label).toBe("3 clients");
   });
 });
