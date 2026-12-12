@@ -88,4 +88,22 @@ describe("event team list and receipt pdf", () => {
     expect(texts.join(" ")).toMatch(/Allocated/);
     expect(texts.join(" ")).toMatch(/1,500\.00/);
   });
+
+  it("team list report lists every name once when the team runs in two columns", () => {
+    const { surface, texts } = fakeSurface();
+    const names = ["Asha", "Ravi", "Meena", "Kumar", "Divya"];
+    const big: CashDistribution = {
+      ...event,
+      members: names.map((name, i) => ({
+        id: `m${i}`,
+        teamMemberId: `t${i}`,
+        memberName: name,
+        allocatedAmount: 0,
+        payments: [],
+      })),
+    };
+    drawTeamListReport(createWriter(surface, "ledger"), [big], "All", false);
+    for (const name of names) expect(texts.filter((t) => t === name)).toHaveLength(1);
+    expect(texts.join(" ")).toContain("Wedding  (5)");
+  });
 });
