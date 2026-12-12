@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Transaction } from "../types";
 import { buildTransactionsCsv } from "./export";
-import { financialReportSheets } from "./excel";
+import { fileSafe, financialReportSheets } from "./excel";
 import { buildReportHtml } from "./report";
 import { createWriter, drawLedgerReport } from "./pdfDocuments";
 import type { PdfSurface } from "./pdfSurface";
@@ -26,6 +26,24 @@ const items = [tx("a"), tx("b"), tx("c")];
 const labels = buildClientLabels(items, item =>
   item.id === "a" ? ["Ram", "Krishna"] : item.id === "b" ? ["=SUM(1)"] : []
 );
+
+describe("file names", () => {
+  it("keeps letters of any language so different clients do not collide", () => {
+    expect(fileSafe("Mar 2026 · Client - राम")).toBe("Mar-2026-Client-राम");
+    expect(fileSafe("Client - राम")).not.toBe(fileSafe("Client - कृष्ण"));
+  });
+
+  it("still strips symbols and falls back when nothing is left", () => {
+    expect(fileSafe("a/b\\c:d*e")).toBe("a-b-c-d-e");
+    expect(fileSafe("///")).toBe("Report");
+  });
+
+  it("cuts long names to 50 characters without a trailing dash", () => {
+    const name = fileSafe(`${"a".repeat(49)} bbbbbb`);
+    expect(name.length).toBeLessThanOrEqual(50);
+    expect(name.endsWith("-")).toBe(false);
+  });
+});
 
 describe("client details in exports", () => {
   it("adds a Client column to the CSV, guarded against formulas", () => {
