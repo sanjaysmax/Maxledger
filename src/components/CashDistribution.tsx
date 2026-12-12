@@ -18,7 +18,7 @@ import {
 } from "../services/eventCategories";
 import { exportCashDistributionExcel, exportTeamListExcel, fileSafe } from "../services/excel";
 import { buildEventTeamListCsv, buildTeamList } from "../services/teamList";
-import { matchingClients } from "../services/clientList";
+import { joinClients, splitClients } from "../services/clientList";
 import {
   MAX_CLIENT_LENGTH,
   cleanClientName,
@@ -144,7 +144,9 @@ export default function CashDistribution({
   const [eventName, setEventName] = useState("");
   const [eventDate, setEventDate] = useState(today());
   const [expectedDate, setExpectedDate] = useState("");
-  const [clientName, setClientName] = useState("");
+  const [selectedClients, setSelectedClients] = useState<string[]>([]);
+  const [formClientSearch, setFormClientSearch] = useState("");
+  const [formNewClient, setFormNewClient] = useState("");
   const [location, setLocation] = useState("");
   const [category, setCategory] = useState("");
   const [customCategory, setCustomCategory] = useState("");
@@ -507,19 +509,7 @@ export default function CashDistribution({
     ]
   );
 
-  // The saved client list, offered as tap-to-pick choices in the form.
-  const savedClients = useMemo(
-    () =>
-      [...eventClients]
-        .sort((a, b) => a.name.localeCompare(b.name))
-        .map((item) => item.name),
-    [eventClients]
-  );
   const clientCounts = useMemo(() => countEventsByClient(distributions), [distributions]);
-  const clientChoices = useMemo(
-    () => matchingClients(savedClients, clientName),
-    [savedClients, clientName]
-  );
 
   const exportTeamCount = useMemo(
     () => buildTeamList(exportSelection.events).length,
@@ -703,7 +693,9 @@ export default function CashDistribution({
     setEventName("");
     setEventDate(today());
     setExpectedDate("");
-    setClientName("");
+    setSelectedClients([]);
+    setFormClientSearch("");
+    setFormNewClient("");
     setLocation("");
     setCategory("");
     setCustomCategory("");
@@ -797,6 +789,38 @@ export default function CashDistribution({
     );
   }
 
+  function toggleClient(name: string) {
+    setSelectedClients((previous) =>
+      previous.some((item) => item.toLowerCase() === name.toLowerCase())
+        ? previous.filter((item) => item.toLowerCase() !== name.toLowerCase())
+        : [...previous, name]
+    );
+  }
+
+  // Add from the event form: a saved client is just ticked, a new one is saved and ticked.
+  function addClientFromForm() {
+    const name = cleanClientName(formNewClient);
+    if (!name) return;
+
+    const saved = eventClients.find((item) => item.name.toLowerCase() === name.toLowerCase());
+
+    if (!saved) {
+      const now = Date.now();
+      onClientsChange(
+        [...eventClients, { id: makeId(), name, createdAt: now, updatedAt: now }],
+        distributions
+      );
+    }
+
+    const pick = saved?.name || name;
+    setSelectedClients((previous) =>
+      previous.some((item) => item.toLowerCase() === pick.toLowerCase())
+        ? previous
+        : [...previous, pick]
+    );
+    setFormNewClient("");
+  }
+
   function addClient() {
     const name = cleanClientName(newClientName);
     if (!name) return;
@@ -836,9 +860,9 @@ export default function CashDistribution({
       renameClientOnEvents(distributions, current.name, name, now)
     );
 
-    if (clientName.trim().toLowerCase() === current.name.toLowerCase()) {
-      setClientName(name);
-    }
+    setSelectedClients((previous) =>
+      previous.map((item) => (item.toLowerCase() === current.name.toLowerCase() ? name : item))
+    );
 
     setEditingClientId(null);
     setClientEditName("");
@@ -958,7 +982,7 @@ export default function CashDistribution({
     setEventName(event.eventName);
     setEventDate(event.eventAttendedDate || today());
     setExpectedDate(event.expectedPaymentDate || "");
-    setClientName(event.clientName || "");
+    setSelectedClients(splitClients(event.clientName));
     setLocation(event.location || "");
     setCategory(event.category || "");
     setCustomCategory("");
@@ -1080,7 +1104,7 @@ export default function CashDistribution({
       eventName: eventName.trim(),
       eventAttendedDate: eventDate,
       expectedPaymentDate: expectedDate || undefined,
-      clientName: clientName.trim() || undefined,
+      clientName: joinClients(selectedClients) || undefined,
       location: location.trim() || undefined,
       category: resolveCategory(category, customCategory, categoryChoices),
       inTime: inTime || undefined,
@@ -2081,40 +2105,6 @@ export default function CashDistribution({
               </div>
 
               <div className="cash-field">
-                <label htmlFor="cash-client-name">Client name (sender) (optional)</label>
-                <input id="cash-client-name"
-                  value={clientName}
-                  onChange={(e) => setClientName(e.target.value)}
-                  maxLength={MAX_CLIENT_LENGTH}
-                  autoComplete="off"
-                  placeholder="Type a new client or pick one below"
-                />
-                {clientChoices.length > 0 && (
-                  <div
-                    className="chip-row cash-client-chips"
-                    role="group"
-                    aria-label="Saved clients"
-                  >
-                    {clientChoices.map((name) => {
-                      const active =
-                        name.toLowerCase() === clientName.trim().toLowerCase();
-                      return (
-                        <button
-                          key={name}
-                          type="button"
-                          className={`filter-chip${active ? " filter-chip-active" : ""}`}
-                          aria-pressed={active}
-                          onClick={() => setClientName(active ? "" : name)}
-                        >
-                          {name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              <div className="cash-field">
                 <label htmlFor="cash-location">Location</label>
                 <input id="cash-location"
                   value={location}
@@ -2202,6 +2192,78 @@ export default function CashDistribution({
                   readOnly={split !== "equal"}
                   required={split === "equal"}
                 />
+              </div>
+            </div>
+
+            <div style={{ marginTop: 16 }}>
+              <h4>
+                Select Clients (optional)
+                {selectedClients.length > 0 && (
+                  <span className="cash-muted"> · {selectedClients.length} selected</span>
+                )}
+              </h4>
+
+              <div className="cash-form-grid">
+                <div className="cash-field">
+                  <label htmlFor="cash-search-clients-form">Search Clients</label>
+                  <input id="cash-search-clients-form"
+                    value={formClientSearch}
+                    onChange={(e) => setFormClientSearch(e.target.value)}
+                    placeholder="Search clients"
+                  />
+                </div>
+
+                <div className="cash-field">
+                  <label>Add Client</label>
+                  <div className="cash-actions">
+                    <input aria-label="New client name"
+                      value={formNewClient}
+                      maxLength={MAX_CLIENT_LENGTH}
+                      onChange={(e) => setFormNewClient(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addClientFromForm();
+                        }
+                      }}
+                      placeholder="Client name"
+                    />
+                    <button
+                      type="button"
+                      className="cash-button"
+                      onClick={addClientFromForm}
+                    >
+                      Add
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="cash-team-list" style={{ marginTop: 12 }}>
+                {[...eventClients]
+                  .sort((a, b) => a.name.localeCompare(b.name))
+                  .filter((item) =>
+                    item.name.toLowerCase().includes(formClientSearch.trim().toLowerCase())
+                  )
+                  .map((item) => (
+                    <div className="cash-team-row" key={item.id}>
+                      <label style={{ margin: 0 }}>
+                        <input
+                          type="checkbox"
+                          checked={selectedClients.some(
+                            (name) => name.toLowerCase() === item.name.toLowerCase()
+                          )}
+                          onChange={() => toggleClient(item.name)}
+                          style={{ width: "auto", marginRight: 8 }}
+                        />
+                        {item.name}
+                      </label>
+                    </div>
+                  ))}
+
+                {eventClients.length === 0 && (
+                  <p className="cash-muted">No clients yet. Add one above.</p>
+                )}
               </div>
             </div>
 
