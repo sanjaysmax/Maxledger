@@ -98,6 +98,8 @@ export interface PendingPayment {
   eventAttendedDate?: string;
   /** Cash Distribution event this customer payment belongs to. Optional; one event at most. */
   distributionId?: string;
+  /** Optional. The client who sent or booked this payment. Missing means not recorded. */
+  clientName?: string;
   /** Where the event or work took place. */
   location?: string;
   /** Time in, 24-hour "HH:MM". */
@@ -187,6 +189,8 @@ export interface CashDistribution {
   eventAttendedDate: string;
   /** When the money for this event is expected to arrive (YYYY-MM-DD). Optional. */
   expectedPaymentDate?: string;
+  /** Optional. The client who sent or booked this event. Missing means not recorded. */
+  clientName?: string;
   location?: string;
   /** Optional label such as "Wedding". Can be one of the presets or custom. */
   category?: string;
