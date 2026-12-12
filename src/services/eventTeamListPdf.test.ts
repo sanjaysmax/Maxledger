@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CashDistribution } from "../types";
-import { drawEventTeamList, drawEventReceipt, createWriter } from "./pdfDocuments";
+import { drawEventTeamList, drawEventReceipt, drawTeamListReport, createWriter } from "./pdfDocuments";
 import type { PdfSurface } from "./pdfSurface";
 
 function fakeSurface() {
@@ -59,5 +59,33 @@ describe("event team list and receipt pdf", () => {
     const { surface, texts } = fakeSurface();
     drawEventReceipt(createWriter(surface, "ledger"), event);
     expect(texts.join(" ")).toMatch(/1,500/);
+  });
+
+  it("team list report groups people under each event with its details", () => {
+    const { surface, texts } = fakeSurface();
+    const second: CashDistribution = {
+      ...event,
+      id: "e2",
+      eventName: "Reception",
+      clientName: "Mr. Rao",
+      members: [event.members[0]],
+    };
+    drawTeamListReport(createWriter(surface, "ledger"), [second, event], "December 2026", false);
+    const all = texts.join(" ");
+    expect(all).toContain("Wedding");
+    expect(all).toContain("Reception");
+    expect(all).toContain("Chennai");
+    expect(all).toContain("9:00 AM");
+    expect(all).toContain("6:30 PM");
+    expect(all).toContain("Mr. Rao");
+    expect(all).toContain("Client (sender)");
+    expect(all).not.toMatch(/1,500|Allocated|Pending/);
+  });
+
+  it("team list report shows amounts under each event when asked", () => {
+    const { surface, texts } = fakeSurface();
+    drawTeamListReport(createWriter(surface, "ledger"), [event], "All", true);
+    expect(texts.join(" ")).toMatch(/Allocated/);
+    expect(texts.join(" ")).toMatch(/1,500\.00/);
   });
 });
