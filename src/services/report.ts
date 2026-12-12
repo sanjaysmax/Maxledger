@@ -29,6 +29,7 @@ import {
   titleBlock,
 } from "./reportTemplate";
 import { showToast } from "./toast";
+import { clientCell, type ClientLabels } from "./transactionClients";
 
 type Transactions = AppData["transactions"];
 
@@ -91,6 +92,8 @@ interface ReportOptions {
   includeMonthly: boolean;
   /** When given, entries are listed under their main category with their sub category. */
   categories?: Category[];
+  /** When given, the details table gets a Client column. */
+  clients?: ClientLabels;
 }
 
 /** Builds the full HTML of a ledger report. Exported so it can be tested. */
@@ -101,7 +104,8 @@ export function buildReportHtml({
   subtitles,
   transactions,
   includeMonthly,
-  categories
+  categories,
+  clients
 }: ReportOptions): string {
   const model = buildLedgerModel(transactions, categories);
   const sorted = model.transactions;
@@ -203,19 +207,23 @@ export function buildReportHtml({
       <h2>Transaction Details</h2>
       ${tableOrEmpty(
         {
-          headers: ["Date", "Description", "Category", "Type", "Amount", "Notes"],
+          headers: [
+            "Date", "Description", ...(clients ? ["Client"] : []),
+            "Category", "Type", "Amount", "Notes"
+          ],
           rows: sorted
             .map(item =>
               row(
                 [
                   escapeHtml(formatDate(item.date)),
                   escapeHtml(item.title),
+                  ...(clients ? [escapeHtml(clientCell(clients, item.id) || "—")] : []),
                   escapeHtml(categoryCell(categories ?? [], item)).replace(/\n/g, "<br>"),
                   item.type === "income" ? "Income" : "Expense",
                   money(item.amount),
                   escapeHtml(noteText(item, formatDate) || "—").replace(/\n/g, "<br>")
                 ],
-                ["", "", "", "", item.type, ""]
+                clients ? ["", "", "", "", "", item.type, ""] : ["", "", "", "", item.type, ""]
               )
             )
             .join("")
@@ -256,7 +264,8 @@ async function saveReport(options: ReportOptions): Promise<void> {
           includeMonthly: options.includeMonthly,
           pendingPayments: options.pendingPayments,
           pendingRange: options.pendingRange,
-          categories: options.categories
+          categories: options.categories,
+          clients: options.clients
         }),
       () => buildReportHtml({ ...options, subtitles })
     );
@@ -271,7 +280,8 @@ export function printPeriodFinancialReport(
   periodLabel: string,
   pendingPayments?: AppData["pendingPayments"],
   pendingRange?: SummaryRange,
-  categories?: Category[]
+  categories?: Category[],
+  clients?: ClientLabels
 ): void {
   const title = `MaxLedger - ${periodLabel}`;
 
@@ -286,6 +296,7 @@ export function printPeriodFinancialReport(
     pendingRange,
     netLabel: "Net savings",
     includeMonthly: false,
-    categories
+    categories,
+    clients
   });
 }
