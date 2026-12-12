@@ -243,7 +243,8 @@ export function buildReportHtml({
 /** Saves a ledger report as a text PDF (image PDF if it has non-Latin text). */
 async function saveReport(options: ReportOptions): Promise<void> {
   try {
-    const stamp = new Date().toISOString().slice(0, 10);
+    // Today on this phone's clock, not the UTC date.
+    const stamp = localToday();
     // Keep letters and digits of any language so client names stay in the file name.
     const safe = [...options.title.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "")]
       .slice(0, 80)
