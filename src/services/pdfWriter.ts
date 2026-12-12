@@ -229,6 +229,14 @@ export class PdfWriter {
     return true;
   }
 
+  /**
+   * Starts a new page if `height` mm will not fit in what is left of this one,
+   * but only when it would fit on a fresh page. Longer blocks just flow on.
+   */
+  keepTogether(height: number) {
+    if (height <= this.limit - this.continuationTop) this.ensure(height);
+  }
+
   newPage() {
     this.s.addPage();
     this.y = this.continuationTop;
