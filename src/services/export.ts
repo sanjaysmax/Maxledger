@@ -4,6 +4,7 @@ import { PENDING_STATUS_LABELS, pendingStatusKey, receivedTotal, remainingAmount
 import { saveFileToDevice } from "./files";
 import { showError, showToast } from "./toast";
 import { formatTime12 } from "./format";
+import { clientCell, type ClientLabels } from "./transactionClients";
 
 type CsvCell = string | number | null | undefined;
 
@@ -48,7 +49,8 @@ function buildCsv(headers: string[], rows: CsvCell[][]): string {
  */
 export function buildTransactionsCsv(
   transactions: Transaction[],
-  categories: readonly Category[] = []
+  categories: readonly Category[] = [],
+  clients?: ClientLabels
 ): string {
   const headers = [
     "Date",
@@ -59,7 +61,8 @@ export function buildTransactionsCsv(
     "Amount",
     "Event Attended Date",
     "Payment Date",
-    "Notes"
+    "Notes",
+    ...(clients ? ["Client"] : [])
   ];
 
   const rows = transactions.map(transaction => {
@@ -74,7 +77,8 @@ export function buildTransactionsCsv(
       transaction.amount,
       transaction.eventAttendedDate || "",
       transaction.paymentDate || "",
-      transaction.notes || ""
+      transaction.notes || "",
+      ...(clients ? [clientCell(clients, transaction.id)] : [])
     ];
   });
 
@@ -83,7 +87,8 @@ export function buildTransactionsCsv(
 
 export async function exportTransactionsCSV(
   transactions: Transaction[],
-  categories: readonly Category[] = []
+  categories: readonly Category[] = [],
+  clients?: ClientLabels
 ): Promise<void> {
   if (!transactions.length) {
     showToast("No transactions available to export.");
@@ -93,7 +98,7 @@ export async function exportTransactionsCSV(
   try {
     await saveFileToDevice(
       `MaxLedger-Transactions-${localToday()}.csv`,
-      { text: buildTransactionsCsv(transactions, categories) },
+      { text: buildTransactionsCsv(transactions, categories, clients) },
       "text/csv;charset=utf-8"
     );
   } catch (error) {
