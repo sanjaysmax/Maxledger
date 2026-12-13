@@ -7,12 +7,10 @@
  * Nothing here changes how money is stored or calculated.
  */
 
+import { round2 } from "./money";
+
 export type TransactionFieldName =
-  | "amount"
-  | "title"
-  | "category"
-  | "date"
-  | "eventAttendedDate";
+  "amount" | "title" | "category" | "date" | "eventAttendedDate";
 
 export type TransactionFieldErrors = Partial<Record<TransactionFieldName, string>>;
 
@@ -37,12 +35,21 @@ export function validateTitle(value: string): string {
   return value.trim() ? "" : "Enter a name for this transaction.";
 }
 
+/** Digits with an optional decimal point and an optional leading minus. */
+const PLAIN_NUMBER = /^-?(\d+\.?\d*|\.\d+)$/;
+
 /** Rounds to paise first, exactly as Save does, then checks the result. */
 export function validateAmount(value: string): string {
-  const amount = Math.round(Number(value) * 100) / 100;
+  const amount = round2(Number(value));
 
   if (!Number.isFinite(amount) || amount <= 0) {
     return "Enter an amount greater than ₹0.";
+  }
+
+  // Number() also accepts forms such as 1e5 or 0x10. Only plain digits are
+  // allowed, so what is typed is what is saved.
+  if (!PLAIN_NUMBER.test(value)) {
+    return "Enter the amount using digits only, for example 1250.50.";
   }
 
   if (amount > MAX_TRANSACTION_AMOUNT) {
