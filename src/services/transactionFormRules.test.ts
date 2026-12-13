@@ -9,6 +9,7 @@ import {
   validateOptionalDate,
   validateTitle
 } from "./transactionFormRules";
+import { round2 } from "./money";
 
 describe("transaction form rules", () => {
   it("accepts real dates only", () => {
@@ -37,6 +38,31 @@ describe("transaction form rules", () => {
     expect(validateAmount(String(MAX_TRANSACTION_AMOUNT + 1000))).toBe(
       "That amount is too large. Check the digits and try again."
     );
+  });
+
+  it("accepts only plain digits, not 1e5 or 0x10", () => {
+    const message = "Enter the amount using digits only, for example 1250.50.";
+
+    expect(validateAmount("1e5")).toBe(message);
+    expect(validateAmount("0x10")).toBe(message);
+    expect(validateAmount("1_000")).not.toBe("");
+    expect(validateAmount(" 12 ")).toBe(message);
+    expect(validateAmount("12.")).toBe("");
+    expect(validateAmount(".5")).toBe("");
+    expect(validateAmount("1250.50")).toBe("");
+  });
+
+  it("rounds the amount the same way Save does", () => {
+    // Save stores round2(Number(value)); validation must judge that same number.
+    for (const text of ["1.005", "1.015", "2.675", "0.285", "10.075", "0.005"]) {
+      const saved = round2(Number(text));
+
+      expect(saved).toBeGreaterThan(0);
+      expect(validateAmount(text)).toBe("");
+    }
+
+    // 1.005 is stored as 1.01, not 1.00.
+    expect(round2(1.005)).toBe(1.01);
   });
 
   it("checks category and dates", () => {
