@@ -256,10 +256,27 @@ export function hasCloudAccount(): boolean {
   return Boolean(auth.currentUser);
 }
 
+export interface SaveResult {
+  status: "synced" | "local-only";
+  /**
+   * Set only when the cloud copy held changes from another phone and no newer
+   * edit has been saved here since. The caller shows it on screen, so that
+   * checks such as "how much is still owed" use up-to-date records.
+   */
+  merged?: AppData;
+}
+
 export async function saveData(
   data: AppData,
   options: SaveOptions = {}
 ): Promise<"synced" | "local-only"> {
+  return (await saveDataMerged(data, options)).status;
+}
+
+export async function saveDataMerged(
+  data: AppData,
+  options: SaveOptions = {}
+): Promise<SaveResult> {
   const safeData = migrateData(data);
 
   // Every save takes a number, including device-only ones. A cloud save that
@@ -271,7 +288,7 @@ export async function saveData(
 
   const user = auth.currentUser;
 
-  if (!user || options.localOnly) return "local-only";
+  if (!user || options.localOnly) return { status: "local-only" };
 
   try {
     const run = saveQueue
@@ -284,11 +301,14 @@ export async function saveData(
 
     // Keep changes merged in from other devices, unless a newer
     // edit has already been saved on this device.
+    let mergedForScreen: AppData | undefined;
+
     if (
       sequence === saveSequence &&
       JSON.stringify(merged) !== JSON.stringify(safeData)
     ) {
       await writeLocalData(merged);
+      mergedForScreen = merged;
     }
 
     if (bytes > CLOUD_SIZE_WARNING_BYTES) {
@@ -308,7 +328,7 @@ export async function saveData(
       }
     }
 
-    return "synced";
+    return { status: "synced", merged: mergedForScreen };
   } catch (error) {
     console.error("Cloud save failed:", error);
 
