@@ -22,10 +22,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -39,24 +39,21 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      # Report-only: formatting differences should not stop the build.
       - name: Check formatting
         run: npm run format:check
-        continue-on-error: true
 
       - name: Run tests with coverage
         run: npm run test:coverage
 
-      # Report-only for now, so a problem in someone else's package can't block you.
+      # Fails the build on a high or critical problem in a package the app ships.
       - name: Check dependencies for known problems
         run: npm audit --omit=dev --audit-level=high
-        continue-on-error: true
 
       - name: Build MaxLedger
         run: npm run build
 
       - name: Upload web build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: maxledger-web-build
           path: dist/
