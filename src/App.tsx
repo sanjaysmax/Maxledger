@@ -42,7 +42,8 @@ import {
   LocalDataUnreadableError,
   hasCloudAccount,
   loadData,
-  saveData
+  saveData,
+  saveDataMerged
 } from "./services/storage";
 import DataUnreadable from "./components/DataUnreadable";
 import { ensureEventClients } from "./services/eventClients";
@@ -329,12 +330,18 @@ export default function App() {
         return;
       }
 
-      saveData(data, { skipLocalWrite: true })
-        .then(status => {
+      saveDataMerged(data, { skipLocalWrite: true })
+        .then(result => {
           if (run !== syncRunRef.current) return;
 
+          // Changes made on another phone are shown now, so checks such as
+          // "how much is still owed" never use records that are out of date.
+          if (result.merged && dataRef.current === data) {
+            setData(settleDeletedIds(result.merged));
+          }
+
           setStorageError("");
-          setSyncState(status === "synced" ? "synced" : "local");
+          setSyncState(result.status === "synced" ? "synced" : "local");
         })
         .catch(fail);
     };
@@ -366,6 +373,40 @@ export default function App() {
       if (pendingCloudRef.current === pushToCloud) pendingCloudRef.current = null;
     };
   }, [data, loaded, retryTick]);
+
+  // When the app comes back to the front, bring in changes made on another
+  // phone. A phone left open for days would otherwise keep showing old records
+  // and could accept a receipt that another phone already recorded.
+  useEffect(() => {
+    if (!loaded) return;
+
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return;
+
+      // Skip while an edit is waiting to upload or an Undo is showing: those
+      // saves merge anyway.
+      if (holdCloudRef.current || pendingCloudRef.current || !hasCloudAccount()) {
+        return;
+      }
+
+      const snapshot = dataRef.current;
+
+      saveDataMerged(snapshot, { skipLocalWrite: true })
+        .then(result => {
+          if (result.merged && dataRef.current === snapshot) {
+            setData(settleDeletedIds(result.merged));
+          }
+        })
+        .catch(error => {
+          // Offline is normal. The next save or return to the app tries again.
+          console.warn("Could not bring in changes from the cloud:", error);
+        });
+    };
+
+    document.addEventListener("visibilitychange", refresh);
+
+    return () => document.removeEventListener("visibilitychange", refresh);
+  }, [loaded]);
 
   // Keeps phone reminders in step with the saved payments. A reminder is
   // re-planned whenever payments change, and again when the app comes back to
