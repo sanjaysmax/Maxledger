@@ -25,7 +25,7 @@ export const THEMES: Record<ReportTheme, Record<string, string>> = {
     "--th-ink": "#141a17",
     "--accent": "#0e8a56",
     "--stat-bg": "#ffffff",
-    "--footer": "#657169",
+    "--footer": "#657169"
   },
   navy: {
     "--page-bg": "#f4f6fb",
@@ -37,7 +37,7 @@ export const THEMES: Record<ReportTheme, Record<string, string>> = {
     "--th-ink": "#34415c",
     "--accent": "#243f75",
     "--stat-bg": "#ffffff",
-    "--footer": "#656c7c",
+    "--footer": "#656c7c"
   },
   receipt: {
     "--page-bg": "#f3f6f5",
@@ -49,8 +49,8 @@ export const THEMES: Record<ReportTheme, Record<string, string>> = {
     "--th-ink": "#087a55",
     "--accent": "#087a55",
     "--stat-bg": "#ffffff",
-    "--footer": "#67716b",
-  },
+    "--footer": "#67716b"
+  }
 };
 
 const BASE_CSS = `
@@ -303,7 +303,7 @@ export function htmlDocument({
   title,
   theme,
   body,
-  sheetWidth,
+  sheetWidth
 }: HtmlDocumentOptions): string {
   const width = sheetWidth ? `:root { --sheet-width: ${sheetWidth}px; }` : "";
 
@@ -337,7 +337,7 @@ export interface StatCard {
 export function summaryCards(cards: StatCard[], columns = cards.length): string {
   const items = cards
     .map(
-      (card) => `
+      card => `
       <div class="stat">
         <span>${escapeHtml(card.label)}</span>
         <strong${card.tone ? ` class="${card.tone}"` : ""}>${card.value}</strong>
@@ -359,7 +359,7 @@ export interface TableOptions {
 
 export function table({ headers, rows, numeric, className }: TableOptions): string {
   const classes = [numeric ? "numeric" : "", className || ""].filter(Boolean).join(" ");
-  const head = headers.map((header) => `<th>${escapeHtml(header)}</th>`).join("");
+  const head = headers.map(header => `<th>${escapeHtml(header)}</th>`).join("");
 
   return `<table${classes ? ` class="${classes}"` : ""}>
     <thead><tr>${head}</tr></thead>
@@ -376,7 +376,9 @@ export function tableOrEmpty(options: TableOptions, emptyMessage: string): strin
 export function row(cells: string[], cellClasses: string[] = []): string {
   const tds = cells
     .map((cell, index) =>
-      cellClasses[index] ? `<td class="${cellClasses[index]}">${cell}</td>` : `<td>${cell}</td>`
+      cellClasses[index]
+        ? `<td class="${cellClasses[index]}">${cell}</td>`
+        : `<td>${cell}</td>`
     )
     .join("");
 
@@ -386,7 +388,7 @@ export function row(cells: string[], cellClasses: string[] = []): string {
 /** Plain title block used by the ledger reports. */
 export function titleBlock(subtitles: string[]): string {
   const lines = subtitles
-    .map((line) => `<p class="subtitle">${escapeHtml(line)}</p>`)
+    .map(line => `<p class="subtitle">${escapeHtml(line)}</p>`)
     .join("");
 
   return `<h1>MaxLedger</h1>${lines}`;

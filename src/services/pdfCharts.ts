@@ -50,14 +50,24 @@ function setText(w: PdfWriter, size: number, bold = false, color = INK) {
 }
 
 function put(
-  w: PdfWriter, value: string, x: number, y: number,
-  size: number, opts: { bold?: boolean; color?: string; align?: "left" | "right" | "center" } = {}
+  w: PdfWriter,
+  value: string,
+  x: number,
+  y: number,
+  size: number,
+  opts: { bold?: boolean; color?: string; align?: "left" | "right" | "center" } = {}
 ) {
   setText(w, size, opts.bold, opts.color);
   w.surface.text(w.safeText(value), x, y, opts.align ?? "left");
 }
 
-function fit(w: PdfWriter, value: string, maxWidth: number, size: number, bold = false): string {
+function fit(
+  w: PdfWriter,
+  value: string,
+  maxWidth: number,
+  size: number,
+  bold = false
+): string {
   const text = w.safeText(value);
   setText(w, size, bold);
   if (w.surface.textWidth(text) <= maxWidth) return text;
@@ -66,7 +76,14 @@ function fit(w: PdfWriter, value: string, maxWidth: number, size: number, bold =
   return `${text.slice(0, cut)}...`;
 }
 
-function heading(w: PdfWriter, x: number, top: number, width: number, title: string, series?: ChartSeries[]) {
+function heading(
+  w: PdfWriter,
+  x: number,
+  top: number,
+  width: number,
+  title: string,
+  series?: ChartSeries[]
+) {
   put(w, title, x, top + 3.2, 10, { bold: true });
 
   if (!series) return;
@@ -84,7 +101,13 @@ function heading(w: PdfWriter, x: number, top: number, width: number, title: str
 }
 
 /** Grouped vertical bars: one group per label, one bar per series. */
-export function drawBarChart(w: PdfWriter, title: string, labels: string[], series: ChartSeries[], note?: string) {
+export function drawBarChart(
+  w: PdfWriter,
+  title: string,
+  labels: string[],
+  series: ChartSeries[],
+  note?: string
+) {
   const height = 66;
 
   w.block(height, (x, top, width) => {
@@ -103,7 +126,10 @@ export function drawBarChart(w: PdfWriter, title: string, labels: string[], seri
     for (let tick = 0; tick <= 4; tick += 1) {
       const value = (max / 4) * tick;
       s.line(plotLeft, yOf(value), plotRight, yOf(value));
-      put(w, compactMoney(value), plotLeft - 2, yOf(value) + 1, 7, { color: MUTED, align: "right" });
+      put(w, compactMoney(value), plotLeft - 2, yOf(value) + 1, 7, {
+        color: MUTED,
+        align: "right"
+      });
     }
 
     const groupWidth = (plotRight - plotLeft) / labels.length;
@@ -111,7 +137,8 @@ export function drawBarChart(w: PdfWriter, title: string, labels: string[], seri
     const showValues = labels.length <= 6;
 
     labels.forEach((label, index) => {
-      const groupX = plotLeft + groupWidth * index + groupWidth / 2 - (barWidth * series.length) / 2;
+      const groupX =
+        plotLeft + groupWidth * index + groupWidth / 2 - (barWidth * series.length) / 2;
       series.forEach((item, seriesIndex) => {
         const value = item.values[index] ?? 0;
         const barX = groupX + barWidth * seriesIndex;
@@ -121,20 +148,39 @@ export function drawBarChart(w: PdfWriter, title: string, labels: string[], seri
           s.rect(barX, barTop, barWidth - 0.6, plotBottom - barTop, "F");
         }
         if (showValues && value > 0) {
-          put(w, compactMoney(value), barX + (barWidth - 0.6) / 2, barTop - 1, 6.5, { color: INK, align: "center" });
+          put(w, compactMoney(value), barX + (barWidth - 0.6) / 2, barTop - 1, 6.5, {
+            color: INK,
+            align: "center"
+          });
         }
       });
-      put(w, fit(w, label, groupWidth, 7.5), plotLeft + groupWidth * index + groupWidth / 2, plotBottom + 4.5, 7.5, {
-        color: MUTED, align: "center"
-      });
+      put(
+        w,
+        fit(w, label, groupWidth, 7.5),
+        plotLeft + groupWidth * index + groupWidth / 2,
+        plotBottom + 4.5,
+        7.5,
+        {
+          color: MUTED,
+          align: "center"
+        }
+      );
     });
 
-    if (note) put(w, note, x + width, top + height - 1.5, 7, { color: MUTED, align: "right" });
+    if (note)
+      put(w, note, x + width, top + height - 1.5, 7, { color: MUTED, align: "right" });
   });
 }
 
 /** One line over labelled points with a zero baseline (for net cash flow). */
-export function drawLineChart(w: PdfWriter, title: string, labels: string[], values: number[], color: string, note?: string) {
+export function drawLineChart(
+  w: PdfWriter,
+  title: string,
+  labels: string[],
+  values: number[],
+  color: string,
+  note?: string
+) {
   const height = 62;
 
   w.block(height, (x, top, width) => {
@@ -160,7 +206,10 @@ export function drawLineChart(w: PdfWriter, title: string, labels: string[], val
     for (let tick = 0; tick <= ticks; tick += 1) {
       const value = min + stepValue * tick;
       s.line(plotLeft, yOf(value), plotRight, yOf(value));
-      put(w, compactMoney(value), plotLeft - 2, yOf(value) + 1, 7, { color: MUTED, align: "right" });
+      put(w, compactMoney(value), plotLeft - 2, yOf(value) + 1, 7, {
+        color: MUTED,
+        align: "right"
+      });
     }
 
     s.setDrawColor(MUTED);
@@ -173,7 +222,12 @@ export function drawLineChart(w: PdfWriter, title: string, labels: string[], val
     s.setDrawColor(color);
     s.setLineWidth(0.7);
     for (let index = 1; index < values.length; index += 1) {
-      s.line(pointX(index - 1), yOf(values[index - 1]), pointX(index), yOf(values[index]));
+      s.line(
+        pointX(index - 1),
+        yOf(values[index - 1]),
+        pointX(index),
+        yOf(values[index])
+      );
     }
 
     const showValues = values.length <= 8;
@@ -181,14 +235,30 @@ export function drawLineChart(w: PdfWriter, title: string, labels: string[], val
       s.setFillColor(value < 0 ? "#b53b3b" : color);
       s.rect(pointX(index) - 1, yOf(value) - 1, 2, 2, "F", 1);
       if (showValues) {
-        put(w, compactMoney(value), pointX(index), yOf(value) + (value < 0 ? 4.5 : -2), 6.5, { align: "center" });
+        put(
+          w,
+          compactMoney(value),
+          pointX(index),
+          yOf(value) + (value < 0 ? 4.5 : -2),
+          6.5,
+          { align: "center" }
+        );
       }
-      put(w, fit(w, labels[index], Math.max(step, 14), 7.5), pointX(index), plotBottom + 4.5, 7.5, {
-        color: MUTED, align: "center"
-      });
+      put(
+        w,
+        fit(w, labels[index], Math.max(step, 14), 7.5),
+        pointX(index),
+        plotBottom + 4.5,
+        7.5,
+        {
+          color: MUTED,
+          align: "center"
+        }
+      );
     });
 
-    if (note) put(w, note, x + width, top + height - 1.5, 7, { color: MUTED, align: "right" });
+    if (note)
+      put(w, note, x + width, top + height - 1.5, 7, { color: MUTED, align: "right" });
   });
 }
 
@@ -200,7 +270,9 @@ export function drawDonutChart(
   formatMoney: (value: number) => string,
   centerLabel: (total: number) => string = compactMoney
 ) {
-  const sorted = [...slices].filter(item => item.value > 0).sort((a, b) => b.value - a.value);
+  const sorted = [...slices]
+    .filter(item => item.value > 0)
+    .sort((a, b) => b.value - a.value);
   const top5 = sorted.slice(0, 5);
   const rest = sorted.slice(5).reduce((sum, item) => sum + item.value, 0);
   const shown = rest > 0 ? [...top5, { label: "Other", value: rest }] : top5;
@@ -248,19 +320,41 @@ export function drawDonutChart(
       const rowY = top + 12 + index * 6.4;
       s.setFillColor(PALETTE[index % PALETTE.length]);
       s.rect(legendX, rowY - 2.6, 2.8, 2.8, "F", 0.6);
-      put(w, fit(w, slice.label, right - legendX - 52, 8.5, true), legendX + 5, rowY, 8.5, { bold: true });
-      put(w, `${formatMoney(slice.value)}  (${((slice.value / total) * 100).toFixed(1)}%)`, right, rowY, 8.5, {
-        color: MUTED, align: "right"
-      });
+      put(
+        w,
+        fit(w, slice.label, right - legendX - 52, 8.5, true),
+        legendX + 5,
+        rowY,
+        8.5,
+        { bold: true }
+      );
+      put(
+        w,
+        `${formatMoney(slice.value)}  (${((slice.value / total) * 100).toFixed(1)}%)`,
+        right,
+        rowY,
+        8.5,
+        {
+          color: MUTED,
+          align: "right"
+        }
+      );
     });
   });
 }
 
 /** Horizontal bars ranked high to low, each with its amount and share. */
 export function drawRankedBars(
-  w: PdfWriter, title: string, slices: Slice[], color: string, formatMoney: (value: number) => string
+  w: PdfWriter,
+  title: string,
+  slices: Slice[],
+  color: string,
+  formatMoney: (value: number) => string
 ) {
-  const sorted = [...slices].filter(item => item.value > 0).sort((a, b) => b.value - a.value).slice(0, 6);
+  const sorted = [...slices]
+    .filter(item => item.value > 0)
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 6);
   const total = slices.reduce((sum, item) => sum + Math.max(0, item.value), 0);
   const rowH = 7;
   const height = 8 + sorted.length * rowH;
@@ -281,10 +375,25 @@ export function drawRankedBars(
       s.setFillColor("#eef2f0");
       s.rect(barLeft, rowY + 0.8, barMax, 3.6, "F", 0.8);
       s.setFillColor(color);
-      s.rect(barLeft, rowY + 0.8, Math.max(0.8, (slice.value / max) * barMax), 3.6, "F", 0.8);
-      put(w, `${formatMoney(slice.value)}  (${((slice.value / total) * 100).toFixed(1)}%)`, x + width, rowY + 3.6, 8.5, {
-        color: MUTED, align: "right"
-      });
+      s.rect(
+        barLeft,
+        rowY + 0.8,
+        Math.max(0.8, (slice.value / max) * barMax),
+        3.6,
+        "F",
+        0.8
+      );
+      put(
+        w,
+        `${formatMoney(slice.value)}  (${((slice.value / total) * 100).toFixed(1)}%)`,
+        x + width,
+        rowY + 3.6,
+        8.5,
+        {
+          color: MUTED,
+          align: "right"
+        }
+      );
     });
   });
 }

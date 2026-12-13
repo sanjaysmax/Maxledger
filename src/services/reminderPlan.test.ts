@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PendingPayment } from "../types";
-import {
-  DIGEST_ID,
-  MAX_REMINDERS,
-  buildReminderPlan,
-  reminderId
-} from "./reminderPlan";
+import { DIGEST_ID, MAX_REMINDERS, buildReminderPlan, reminderId } from "./reminderPlan";
 
 // "Now" is 12 Nov 2026, 8:00 AM on the phone's clock.
 const MORNING = new Date(2026, 10, 12, 8, 0, 0);
@@ -54,8 +49,18 @@ describe("buildReminderPlan", () => {
     const plan = buildReminderPlan(
       [
         payment({ id: "a", customerName: "Asha", expectedDate: "2026-11-01" }),
-        payment({ id: "b", customerName: "Ravi", expectedDate: "2026-11-05", expectedAmount: 2500 }),
-        payment({ id: "c", customerName: "Meera", expectedDate: "2026-11-08", expectedAmount: 1000 })
+        payment({
+          id: "b",
+          customerName: "Ravi",
+          expectedDate: "2026-11-05",
+          expectedAmount: 2500
+        }),
+        payment({
+          id: "c",
+          customerName: "Meera",
+          expectedDate: "2026-11-08",
+          expectedAmount: 1000
+        })
       ],
       AFTERNOON
     );
@@ -100,7 +105,9 @@ describe("buildReminderPlan", () => {
       [
         payment({
           expectedDate: "2026-11-20",
-          receipts: [{ id: "r", amount: 1500, receivedDate: "2026-11-10", method: "Cash" }]
+          receipts: [
+            { id: "r", amount: 1500, receivedDate: "2026-11-10", method: "Cash" }
+          ]
         })
       ],
       MORNING
@@ -114,7 +121,9 @@ describe("buildReminderPlan", () => {
       [
         payment({
           expectedDate: "2026-11-01",
-          receipts: [{ id: "r", amount: 1500, receivedDate: "2026-11-10", method: "Cash" }]
+          receipts: [
+            { id: "r", amount: 1500, receivedDate: "2026-11-10", method: "Cash" }
+          ]
         })
       ],
       MORNING
@@ -137,7 +146,9 @@ describe("buildReminderPlan", () => {
     expect(plan).toHaveLength(MAX_REMINDERS);
 
     for (let index = 1; index < plan.length; index += 1) {
-      expect(plan[index].at.getTime()).toBeGreaterThanOrEqual(plan[index - 1].at.getTime());
+      expect(plan[index].at.getTime()).toBeGreaterThanOrEqual(
+        plan[index - 1].at.getTime()
+      );
     }
   });
 

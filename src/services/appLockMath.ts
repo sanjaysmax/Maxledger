@@ -18,7 +18,9 @@ export const LOCK_DELAYS = [
 export const DEFAULT_LOCK_DELAY_MS = 60_000;
 
 export function isValidPin(pin: string): boolean {
-  return /^\d+$/.test(pin) && pin.length >= PIN_MIN_LENGTH && pin.length <= PIN_MAX_LENGTH;
+  return (
+    /^\d+$/.test(pin) && pin.length >= PIN_MIN_LENGTH && pin.length <= PIN_MAX_LENGTH
+  );
 }
 
 /** Seconds to wait after this many wrong PINs in a row. */

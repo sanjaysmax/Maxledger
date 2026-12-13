@@ -73,7 +73,8 @@ export interface RecurringReminderPrefs {
 
 const DEFAULT_RECURRING_PREFS: RecurringReminderPrefs = { enabled: false, daysBefore: 1 };
 
-const asDaysBefore = (value: unknown): DaysBefore => (value === 0 || value === 3 ? value : 1);
+const asDaysBefore = (value: unknown): DaysBefore =>
+  value === 0 || value === 3 ? value : 1;
 
 export async function getRecurringReminderPrefs(): Promise<RecurringReminderPrefs> {
   try {
@@ -83,7 +84,10 @@ export async function getRecurringReminderPrefs(): Promise<RecurringReminderPref
 
     const parsed = JSON.parse(raw) as Partial<RecurringReminderPrefs>;
 
-    return { enabled: parsed.enabled === true, daysBefore: asDaysBefore(parsed.daysBefore) };
+    return {
+      enabled: parsed.enabled === true,
+      daysBefore: asDaysBefore(parsed.daysBefore)
+    };
   } catch {
     return DEFAULT_RECURRING_PREFS;
   }
@@ -109,7 +113,9 @@ async function cancelAll(): Promise<void> {
   const { notifications } = await LocalNotifications.getPending();
 
   if (notifications.length > 0) {
-    await LocalNotifications.cancel({ notifications: notifications.map(({ id }) => ({ id })) });
+    await LocalNotifications.cancel({
+      notifications: notifications.map(({ id }) => ({ id }))
+    });
   }
 }
 
@@ -132,7 +138,11 @@ export function syncPaymentReminders(
       const recurringPrefs = await getRecurringReminderPrefs();
       const plannerOn = await isPlannerRemindersEnabled();
 
-      if ((!paymentsOn && !recurringPrefs.enabled && !plannerOn) || !(await permissionGranted())) return;
+      if (
+        (!paymentsOn && !recurringPrefs.enabled && !plannerOn) ||
+        !(await permissionGranted())
+      )
+        return;
 
       await LocalNotifications.createChannel({
         id: CHANNEL_ID,
@@ -146,7 +156,9 @@ export function syncPaymentReminders(
       const plan: PlannedReminder[] = [
         ...(paymentsOn ? buildReminderPlan(payments) : []),
         ...(recurringPrefs.enabled
-          ? buildRecurringReminderPlan(recurring, { daysBefore: recurringPrefs.daysBefore })
+          ? buildRecurringReminderPlan(recurring, {
+              daysBefore: recurringPrefs.daysBefore
+            })
           : []),
         ...(plannerOn ? buildPlannerReminderPlan(plannerSource) : [])
       ]
@@ -187,7 +199,10 @@ async function askPermission(): Promise<EnableResult | "granted"> {
 }
 
 /** Removes every scheduled reminder, then puts back those still switched on. */
-async function clearAndReplan(payments: PendingPayment[], recurring: RecurringEntry[]): Promise<void> {
+async function clearAndReplan(
+  payments: PendingPayment[],
+  recurring: RecurringEntry[]
+): Promise<void> {
   if (!native()) return;
 
   queue = queue.then(async () => {

@@ -13,11 +13,19 @@ import {
   type CalendarInput
 } from "./financialCalendar";
 import { occurrenceTransactionId } from "./recurringModel";
-import type { Budget, CashDistribution, PendingPayment, RecurringEntry, Transaction } from "../types";
+import type {
+  Budget,
+  CashDistribution,
+  PendingPayment,
+  RecurringEntry,
+  Transaction
+} from "../types";
 
 const TODAY = "2026-06-15";
 
-const tx = (over: Partial<Transaction> & Pick<Transaction, "type" | "amount" | "date">): Transaction => ({
+const tx = (
+  over: Partial<Transaction> & Pick<Transaction, "type" | "amount" | "date">
+): Transaction => ({
   id: `t_${over.date}_${over.amount}_${over.type}`,
   title: "Item",
   category: "General",
@@ -132,9 +140,16 @@ describe("buildCalendarEntries", () => {
           pending({
             id: "late",
             expectedDate: "2026-06-10",
-            receipts: [{ id: "x", amount: 4000, receivedDate: "2026-06-05", method: "Cash" }]
+            receipts: [
+              { id: "x", amount: 4000, receivedDate: "2026-06-05", method: "Cash" }
+            ]
           }),
-          pending({ id: "paid", receipts: [{ id: "y", amount: 10000, receivedDate: "2026-06-05", method: "Cash" }] }),
+          pending({
+            id: "paid",
+            receipts: [
+              { id: "y", amount: 10000, receivedDate: "2026-06-05", method: "Cash" }
+            ]
+          }),
           pending({ id: "gone", status: "cancelled" }),
           pending({ id: "undated", expectedDate: "" })
         ]
@@ -142,7 +157,15 @@ describe("buildCalendarEntries", () => {
       june
     );
 
-    expect(entries.map(item => [item.ref.id, item.kind, item.amountPaise, item.overdue, item.recorded])).toEqual([
+    expect(
+      entries.map(item => [
+        item.ref.id,
+        item.kind,
+        item.amountPaise,
+        item.overdue,
+        item.recorded
+      ])
+    ).toEqual([
       ["late", "pending", 600_000, true, false],
       ["future", "expected", 1_000_000, false, false]
     ]);
@@ -160,17 +183,29 @@ describe("buildCalendarEntries", () => {
     });
 
     const open = buildCalendarEntries(input({ recurringEntries: [entry] }), june);
-    const handled = buildCalendarEntries(input({ transactions: [done], recurringEntries: [entry] }), june);
+    const handled = buildCalendarEntries(
+      input({ transactions: [done], recurringEntries: [entry] }),
+      june
+    );
 
     expect(open.map(item => item.kind)).toEqual(["recurring_expense"]);
     expect(handled.map(item => item.kind)).toEqual(["expense"]);
   });
 
   it("ignores paused recurring entries and marks past unrecorded ones overdue", () => {
-    expect(buildCalendarEntries(input({ recurringEntries: [recurring({ status: "paused" })] }), june)).toEqual([]);
+    expect(
+      buildCalendarEntries(
+        input({ recurringEntries: [recurring({ status: "paused" })] }),
+        june
+      )
+    ).toEqual([]);
 
     const late = buildCalendarEntries(
-      input({ recurringEntries: [recurring({ startDate: "2026-06-10", nextDueDate: "2026-06-10" })] }),
+      input({
+        recurringEntries: [
+          recurring({ startDate: "2026-06-10", nextDueDate: "2026-06-10" })
+        ]
+      }),
       june
     );
 
@@ -220,17 +255,21 @@ describe("filters", () => {
   const all = buildCalendarEntries(data, june);
 
   it("filters by income, expense, category, events and overdue", () => {
-    expect(filterEntries(all, { ...NO_FILTERS, flow: "income" }).every(item => item.flow === "income")).toBe(true);
-    expect(filterEntries(all, { ...NO_FILTERS, flow: "expense" }).map(item => item.kind)).toEqual([
-      "expense",
-      "team_payment"
-    ]);
+    expect(
+      filterEntries(all, { ...NO_FILTERS, flow: "income" }).every(
+        item => item.flow === "income"
+      )
+    ).toBe(true);
+    expect(
+      filterEntries(all, { ...NO_FILTERS, flow: "expense" }).map(item => item.kind)
+    ).toEqual(["expense", "team_payment"]);
     expect(filterEntries(all, { ...NO_FILTERS, category: "Food" })).toHaveLength(1);
-    expect(filterEntries(all, { ...NO_FILTERS, eventsOnly: true }).map(item => item.kind)).toEqual([
-      "event",
-      "team_payment"
-    ]);
-    expect(filterEntries(all, { ...NO_FILTERS, overdueOnly: true }).map(item => item.kind)).toEqual(["pending"]);
+    expect(
+      filterEntries(all, { ...NO_FILTERS, eventsOnly: true }).map(item => item.kind)
+    ).toEqual(["event", "team_payment"]);
+    expect(
+      filterEntries(all, { ...NO_FILTERS, overdueOnly: true }).map(item => item.kind)
+    ).toEqual(["pending"]);
   });
 
   it("lists categories and groups by date", () => {
@@ -246,7 +285,9 @@ describe("overdue and upcoming", () => {
         pending({ id: "a", expectedDate: "2026-05-01" }),
         pending({ id: "b", expectedDate: "2026-06-20" })
       ],
-      recurringEntries: [recurring({ startDate: "2026-06-01", nextDueDate: "2026-06-01" })],
+      recurringEntries: [
+        recurring({ startDate: "2026-06-01", nextDueDate: "2026-06-01" })
+      ],
       transactions: [tx({ type: "expense", amount: 1, date: "2026-06-01" })]
     });
 
@@ -256,7 +297,10 @@ describe("overdue and upcoming", () => {
   it("starts today and covers 30 days", () => {
     const data = input({
       transactions: [tx({ type: "income", amount: 1, date: "2026-06-14" })],
-      pendingPayments: [pending({ expectedDate: "2026-07-14" }), pending({ id: "far", expectedDate: "2026-07-15" })]
+      pendingPayments: [
+        pending({ expectedDate: "2026-07-14" }),
+        pending({ id: "far", expectedDate: "2026-07-15" })
+      ]
     });
 
     expect(upcomingEntries(data, TODAY).map(item => item.ref.id)).toEqual(["p1"]);

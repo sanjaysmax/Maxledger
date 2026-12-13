@@ -97,7 +97,11 @@ describe("buildForecast with a custom starting amount", () => {
   const range = forecastWindow("7d", TODAY, { from: TODAY, to: TODAY })!;
 
   it("starts from the custom amount and keeps the actual balance", () => {
-    const result = buildForecast(input([tx]), { window: range, today: TODAY, startingBalancePaise: 10000 });
+    const result = buildForecast(input([tx]), {
+      window: range,
+      today: TODAY,
+      startingBalancePaise: 10000
+    });
 
     expect(result.openingPaise).toBe(10000);
     expect(result.closingPaise).toBe(10000);
@@ -106,14 +110,22 @@ describe("buildForecast with a custom starting amount", () => {
   });
 
   it("allows 0 as a start", () => {
-    const result = buildForecast(input([tx]), { window: range, today: TODAY, startingBalancePaise: 0 });
+    const result = buildForecast(input([tx]), {
+      window: range,
+      today: TODAY,
+      startingBalancePaise: 0
+    });
 
     expect(result.openingPaise).toBe(0);
     expect(result.startOverridden).toBe(true);
   });
 
   it("uses the recorded balance when no custom amount is set", () => {
-    const result = buildForecast(input([tx]), { window: range, today: TODAY, startingBalancePaise: null });
+    const result = buildForecast(input([tx]), {
+      window: range,
+      today: TODAY,
+      startingBalancePaise: null
+    });
 
     expect(result.openingPaise).toBe(231400);
     expect(result.startOverridden).toBe(false);

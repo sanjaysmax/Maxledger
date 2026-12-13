@@ -3,12 +3,7 @@ export interface DateRange {
   to: string;
 }
 
-export type RangePreset =
-  | "all"
-  | "this-month"
-  | "last-month"
-  | "last-30"
-  | "this-year";
+export type RangePreset = "all" | "this-month" | "last-month" | "last-30" | "this-year";
 
 export const RANGE_PRESETS: { id: RangePreset; label: string }[] = [
   { id: "all", label: "All time" },
@@ -37,10 +32,7 @@ export function monthRange(offset = 0, now = new Date()): DateRange {
   return { from: toIsoDate(first), to: toIsoDate(last) };
 }
 
-export function rangeForPreset(
-  preset: RangePreset,
-  now = new Date()
-): DateRange {
+export function rangeForPreset(preset: RangePreset, now = new Date()): DateRange {
   switch (preset) {
     case "this-month":
       return monthRange(0, now);

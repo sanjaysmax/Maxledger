@@ -52,7 +52,10 @@ describe("Excel export", () => {
 
     expect(sheet.headers.slice(3, 6)).toEqual(["Category", "Sub Category", "Amount"]);
     expect(sheet.rows.map(row => [row[3], row[4], row[5]])).toEqual(
-      expect.arrayContaining([["Food", "Snacks", 120], ["Food", "", 120]])
+      expect.arrayContaining([
+        ["Food", "Snacks", 120],
+        ["Food", "", 120]
+      ])
     );
     expect(sheet.moneyColumns).toEqual([5]);
   });

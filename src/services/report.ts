@@ -26,14 +26,20 @@ import {
   row,
   summaryCards,
   tableOrEmpty,
-  titleBlock,
+  titleBlock
 } from "./reportTemplate";
 import { showToast } from "./toast";
 import { clientCell, type ClientLabels } from "./transactionClients";
 
 type Transactions = AppData["transactions"];
 
-function analysisHtml(title: string, noun: string, stats: TypeStats, rows: CategoryRow[], tone: "income" | "expense"): string {
+function analysisHtml(
+  title: string,
+  noun: string,
+  stats: TypeStats,
+  rows: CategoryRow[],
+  tone: "income" | "expense"
+): string {
   const highest = stats.highest
     ? `<p class="subtitle">${escapeHtml(
         `Highest ${noun === "expenses" ? "expense" : noun}: ${money(stats.highest.amount)} - ${stats.highest.title} (${stats.highest.category}, ${formatDate(stats.highest.date)})`
@@ -57,7 +63,12 @@ function analysisHtml(title: string, noun: string, stats: TypeStats, rows: Categ
         rows: rows
           .flatMap(item => [
             row(
-              [escapeHtml(item.category), String(item.count), money(item.total), `${item.share.toFixed(1)}%`],
+              [
+                escapeHtml(item.category),
+                String(item.count),
+                money(item.total),
+                `${item.share.toFixed(1)}%`
+              ],
               ["", "", tone, ""]
             ),
             // Sub categories sit under their main category.
@@ -123,14 +134,21 @@ export function buildReportHtml({
             tableOrEmpty(
               {
                 headers: [
-                  "Category", "Event date", "Expected on",
-                  "Expected", "Received", "Remaining", "Status"
+                  "Category",
+                  "Event date",
+                  "Expected on",
+                  "Expected",
+                  "Received",
+                  "Remaining",
+                  "Status"
                 ],
                 rows: pending.open
                   .map(item =>
                     row([
                       escapeHtml(item.category || "Pending payment"),
-                      escapeHtml(item.eventAttendedDate ? formatDate(item.eventAttendedDate) : "—"),
+                      escapeHtml(
+                        item.eventAttendedDate ? formatDate(item.eventAttendedDate) : "—"
+                      ),
                       escapeHtml(item.expectedDate ? formatDate(item.expectedDate) : "—"),
                       money(item.expectedAmount),
                       money(receivedTotal(item)),
@@ -159,7 +177,12 @@ export function buildReportHtml({
             .reverse()
             .map(m =>
               row(
-                [escapeHtml(monthLabel(m.month)), money(m.income), money(m.expenses), money(m.net)],
+                [
+                  escapeHtml(monthLabel(m.month)),
+                  money(m.income),
+                  money(m.expenses),
+                  money(m.net)
+                ],
                 ["", "income", "expense", m.net < 0 ? "expense" : "income"]
               )
             )
@@ -177,10 +200,17 @@ export function buildReportHtml({
         [
           { label: "Total income", value: money(model.income.total), tone: "income" },
           { label: "Total expenses", value: money(model.expense.total), tone: "expense" },
-          { label: "Net cash flow", value: money(model.net), tone: model.net < 0 ? "expense" : "income" },
+          {
+            label: "Net cash flow",
+            value: money(model.net),
+            tone: model.net < 0 ? "expense" : "income"
+          },
           { label: "Transactions", value: String(model.count) },
           { label: "Average transaction", value: money(model.average) },
-          { label: "Highest transaction", value: money(model.highest ? Math.abs(model.highest.amount) : 0) },
+          {
+            label: "Highest transaction",
+            value: money(model.highest ? Math.abs(model.highest.amount) : 0)
+          },
           { label: "Savings rate", value: `${model.savingsRate.toFixed(1)}%` },
           ...(pending
             ? [
@@ -208,8 +238,13 @@ export function buildReportHtml({
       ${tableOrEmpty(
         {
           headers: [
-            "Date", "Description", ...(clients ? ["Client"] : []),
-            "Category", "Type", "Amount", "Notes"
+            "Date",
+            "Description",
+            ...(clients ? ["Client"] : []),
+            "Category",
+            "Type",
+            "Amount",
+            "Notes"
           ],
           rows: sorted
             .map(item =>
@@ -223,7 +258,9 @@ export function buildReportHtml({
                   money(item.amount),
                   escapeHtml(noteText(item, formatDate) || "—").replace(/\n/g, "<br>")
                 ],
-                clients ? ["", "", "", "", "", item.type, ""] : ["", "", "", "", item.type, ""]
+                clients
+                  ? ["", "", "", "", "", item.type, ""]
+                  : ["", "", "", "", item.type, ""]
               )
             )
             .join("")
@@ -246,7 +283,9 @@ async function saveReport(options: ReportOptions): Promise<void> {
     // Today on this phone's clock, not the UTC date.
     const stamp = localToday();
     // Keep letters and digits of any language so client names stay in the file name.
-    const safe = [...options.title.replace(/[^\p{L}\p{N}\p{M}]+/gu, "-").replace(/^-+|-+$/g, "")]
+    const safe = [
+      ...options.title.replace(/[^\p{L}\p{N}\p{M}]+/gu, "-").replace(/^-+|-+$/g, "")
+    ]
       .slice(0, 80)
       .join("")
       .replace(/-+$/g, "");
@@ -290,10 +329,7 @@ export function printPeriodFinancialReport(
 
   void saveReport({
     title,
-    subtitles: [
-      `Financial Report · ${periodLabel}`,
-      `Generated ${formatDateTime12()}`
-    ],
+    subtitles: [`Financial Report · ${periodLabel}`, `Generated ${formatDateTime12()}`],
     transactions,
     pendingPayments,
     pendingRange,

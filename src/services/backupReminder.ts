@@ -71,9 +71,7 @@ export async function recordBackup(at: number = Date.now()): Promise<void> {
   await writeNumber(snoozeKey(), 0);
 }
 
-export async function snoozeBackupReminder(
-  days: number = SNOOZE_DAYS
-): Promise<void> {
+export async function snoozeBackupReminder(days: number = SNOOZE_DAYS): Promise<void> {
   await writeNumber(snoozeKey(), Date.now() + days * DAY_MS);
 }
 

@@ -35,13 +35,13 @@ Android builds run in GitHub Actions (`android-apk.yml`).
 
 ## Developer checks
 
-| Command                     | What it does                                                           |
-| --------------------------- | ---------------------------------------------------------------------- |
-| `npm run check`             | Type check, lint, format check and tests in one go.                    |
-| `npm test`                  | Run the unit tests.                                                    |
-| `npm run test:coverage`     | Tests plus coverage. **Fails if a file drops below its target.**       |
-| `npm run lint` / `lint:fix` | ESLint, with or without automatic fixes.                               |
-| `npm run format`            | Prettier rewrites files to the project style.                          |
+| Command                     | What it does                                                     |
+| --------------------------- | ---------------------------------------------------------------- |
+| `npm run check`             | Type check, lint, format check and tests in one go.              |
+| `npm test`                  | Run the unit tests.                                              |
+| `npm run test:coverage`     | Tests plus coverage. **Fails if a file drops below its target.** |
+| `npm run lint` / `lint:fix` | ESLint, with or without automatic fixes.                         |
+| `npm run format`            | Prettier rewrites files to the project style.                    |
 
 A pre-commit hook (husky + lint-staged) lints and formats the files you commit.
 
@@ -49,12 +49,12 @@ A pre-commit hook (husky + lint-staged) lints and formats the files you commit.
 
 Targets are set per file in `vite.config.ts` and checked by CI on every push.
 
-| Area                                                       | Lines | Branches |
-| ---------------------------------------------------------- | ----- | -------- |
-| `money.ts` (exact money maths)                             | 95%   | 85%      |
-| `ledgerFormat.ts`, `totals.ts` (saved format, totals)      | 90%   | 75%      |
+| Area                                                      | Lines | Branches |
+| --------------------------------------------------------- | ----- | -------- |
+| `money.ts` (exact money maths)                            | 95%   | 85%      |
+| `ledgerFormat.ts`, `totals.ts` (saved format, totals)     | 90%   | 75%      |
 | `eventCategories.ts` (cash distribution)                  | 85%   | 70%      |
-| `dataMerge.ts`, `restore.ts` (sync merge, backup restore)  | 80%   | 65%      |
+| `dataMerge.ts`, `restore.ts` (sync merge, backup restore) | 80%   | 65%      |
 
 Code that handles money, saved data or backups is held to the highest bar,
 because a bug there changes people's figures. Screens, Firebase calls and PDF

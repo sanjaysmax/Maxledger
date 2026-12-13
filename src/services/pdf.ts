@@ -25,13 +25,8 @@ function waitForIframe(iframe: HTMLIFrameElement): Promise<void> {
  * Renders an HTML string to a real A4 PDF file and saves it straight to the
  * device (Downloads) with Open / Share buttons. No print dialog.
  */
-async function renderHtmlPdf(
-  fileName: string,
-  html: string
-): Promise<void> {
-  const name = fileName.toLowerCase().endsWith(".pdf")
-    ? fileName
-    : `${fileName}.pdf`;
+async function renderHtmlPdf(fileName: string, html: string): Promise<void> {
+  const name = fileName.toLowerCase().endsWith(".pdf") ? fileName : `${fileName}.pdf`;
 
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
     import("html2canvas"),
@@ -94,8 +89,15 @@ async function renderHtmlPdf(
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, slice.width, slice.height);
       ctx.drawImage(
-        canvas, 0, offset, canvas.width, sliceHeight,
-        0, 0, canvas.width, sliceHeight
+        canvas,
+        0,
+        offset,
+        canvas.width,
+        sliceHeight,
+        0,
+        0,
+        canvas.width,
+        sliceHeight
       );
 
       if (!first) pdf.addPage();
@@ -138,9 +140,7 @@ export async function savePdfDocument(
   draw: PdfDocument,
   fallbackHtml: () => string
 ): Promise<void> {
-  const name = fileName.toLowerCase().endsWith(".pdf")
-    ? fileName
-    : `${fileName}.pdf`;
+  const name = fileName.toLowerCase().endsWith(".pdf") ? fileName : `${fileName}.pdf`;
 
   async function buildTextPdf(lenient: boolean): Promise<string | null> {
     const { jsPDF } = await import("jspdf");
@@ -156,10 +156,7 @@ export async function savePdfDocument(
       creator: "MaxLedger"
     });
 
-    const writer = createWriter(
-      createJsPdfSurface(doc as unknown as JsPdfLike),
-      theme
-    );
+    const writer = createWriter(createJsPdfSurface(doc as unknown as JsPdfLike), theme);
     writer.lenient = lenient;
 
     draw(writer);

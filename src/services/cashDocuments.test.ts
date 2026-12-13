@@ -24,7 +24,13 @@ const event: CashDistribution = {
         { id: "p2", amount: 1000, paidDate: "2026-11-05", createdAt: 2 }
       ]
     },
-    { id: "m2", teamMemberId: "t2", memberName: "Ravi", allocatedAmount: 3000, payments: [] }
+    {
+      id: "m2",
+      teamMemberId: "t2",
+      memberName: "Ravi",
+      allocatedAmount: 3000,
+      payments: []
+    }
   ],
   createdAt: 1,
   updatedAt: 1
@@ -50,7 +56,11 @@ describe("report and receipt HTML", () => {
   });
 
   it("shows the running total and balance on a payment receipt", () => {
-    const html = buildPaymentReceiptHtml(event, event.members[0], event.members[0].payments[0]);
+    const html = buildPaymentReceiptHtml(
+      event,
+      event.members[0],
+      event.members[0].payments[0]
+    );
 
     expect(html).toContain("Total paid up to this receipt</span><strong>₹2,000");
     expect(html).toContain("Remaining balance</span><strong>₹3,000");
@@ -82,8 +92,12 @@ describe("all-events report HTML", () => {
   });
 
   it("adds an overview table only when there are several events", () => {
-    expect(buildCashDistributionReportHtml([timed], "x")).not.toContain("Events overview");
-    expect(buildCashDistributionReportHtml([timed, second], "x")).toContain("Events overview");
+    expect(buildCashDistributionReportHtml([timed], "x")).not.toContain(
+      "Events overview"
+    );
+    expect(buildCashDistributionReportHtml([timed, second], "x")).toContain(
+      "Events overview"
+    );
   });
 });
 
@@ -100,6 +114,8 @@ describe("expected payment date in the all-events report", () => {
   });
 
   it("leaves it out when the event has none", () => {
-    expect(buildCashDistributionReportHtml([event], "x")).not.toContain("Expected 20 Dec 2026");
+    expect(buildCashDistributionReportHtml([event], "x")).not.toContain(
+      "Expected 20 Dec 2026"
+    );
   });
 });

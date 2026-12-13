@@ -290,7 +290,9 @@ describe("deleteTransactionEntry", () => {
       deletedTransactionIds: ["t1"]
     });
 
-    expect(deleteTransactionEntry(start, "t1", NOW)?.data.deletedTransactionIds).toEqual(["t1"]);
+    expect(deleteTransactionEntry(start, "t1", NOW)?.data.deletedTransactionIds).toEqual([
+      "t1"
+    ]);
   });
 });
 

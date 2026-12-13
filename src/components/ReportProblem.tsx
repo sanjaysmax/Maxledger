@@ -46,7 +46,9 @@ export default function ReportProblem() {
       setSent(true);
       setText("");
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not send your report.");
+      setError(
+        failure instanceof Error ? failure.message : "Could not send your report."
+      );
     } finally {
       setSending(false);
     }
@@ -73,7 +75,11 @@ export default function ReportProblem() {
           <strong>Report a problem</strong>
           <small>Found a bug or have an idea? Tell us</small>
         </span>
-        <ChevronDown size={18} strokeWidth={1.5} className={`fb-chevron${open ? " fb-chevron-open" : ""}`} />
+        <ChevronDown
+          size={18}
+          strokeWidth={1.5}
+          className={`fb-chevron${open ? " fb-chevron-open" : ""}`}
+        />
       </button>
 
       {open && (
@@ -121,7 +127,8 @@ export default function ReportProblem() {
               />
               <div className="fb-meta">
                 <span>
-                  {length.toLocaleString("en-IN")} / {FEEDBACK_MAX_LENGTH.toLocaleString("en-IN")}
+                  {length.toLocaleString("en-IN")} /{" "}
+                  {FEEDBACK_MAX_LENGTH.toLocaleString("en-IN")}
                 </span>
               </div>
 
@@ -132,8 +139,8 @@ export default function ReportProblem() {
               )}
 
               <p className="fb-note">
-                Your account email and phone type are sent with this so we can follow up. Please do
-                not include passwords or card numbers.
+                Your account email and phone type are sent with this so we can follow up.
+                Please do not include passwords or card numbers.
               </p>
 
               <button type="submit" className="submit-button fb-send" disabled={sending}>

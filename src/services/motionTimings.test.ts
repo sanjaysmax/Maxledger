@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { countUpValue, COUNT_FIRST_MS, COUNT_UPDATE_MS, EXIT_MS, FLIP_MS, SHEET_OUT_MS } from "./motionTimings";
+import {
+  countUpValue,
+  COUNT_FIRST_MS,
+  COUNT_UPDATE_MS,
+  EXIT_MS,
+  FLIP_MS,
+  SHEET_OUT_MS
+} from "./motionTimings";
 
 describe("countUpValue", () => {
   it("starts at the start value and ends exactly on the target", () => {

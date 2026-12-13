@@ -7,9 +7,17 @@ import {
 } from "../services/supabase";
 import type { AppData } from "../types";
 import {
-  Cloud, CloudDownload, RefreshCw, ShieldCheck,
-  Clock3, Database, HardDrive, CheckCircle2,
-  FileSpreadsheet, Download, Upload
+  Cloud,
+  CloudDownload,
+  RefreshCw,
+  ShieldCheck,
+  Clock3,
+  Database,
+  HardDrive,
+  CheckCircle2,
+  FileSpreadsheet,
+  Download,
+  Upload
 } from "lucide-react";
 import { confirmAction } from "../services/confirm";
 import Skeleton from "./Skeleton";
@@ -40,9 +48,7 @@ function toDateValue(value: unknown): Date | null {
 
   if (typeof value === "object" && "toDate" in value) {
     const convert = (value as { toDate?: unknown }).toDate;
-    return typeof convert === "function"
-      ? (convert.call(value) as Date)
-      : null;
+    return typeof convert === "function" ? (convert.call(value) as Date) : null;
   }
 
   if (typeof value === "string" || typeof value === "number") {
@@ -106,9 +112,7 @@ export default function BackupManager({
 
       // A manual backup made on another device (or before a reinstall) still
       // counts for the 30-day backup reminder.
-      const newestManual = (items as BackupItem[]).find(
-        item => item.kind === "manual"
-      );
+      const newestManual = (items as BackupItem[]).find(item => item.kind === "manual");
 
       if (newestManual) {
         const date = toDateValue(newestManual.createdAt);
@@ -234,7 +238,9 @@ export default function BackupManager({
     <section className="backup-manager backup-redesign">
       <div className="backup-hero">
         <div className="backup-hero-top">
-          <div className="backup-hero-icon"><Cloud size={18} strokeWidth={1.5} /></div>
+          <div className="backup-hero-icon">
+            <Cloud size={18} strokeWidth={1.5} />
+          </div>
           <span className="backup-secure">
             <ShieldCheck size={18} strokeWidth={1.5} /> Cloud protected
           </span>
@@ -243,10 +249,15 @@ export default function BackupManager({
         <span className="backup-kicker">Data & security</span>
         <h2>Your data, backed up.</h2>
         <p className="bk9-status">
-          {loading ? "Checking your cloud backups…" : newestBackup ? `Last cloud backup: ${formatDateTime12(newestBackup)}` : "No cloud backup yet"}
+          {loading
+            ? "Checking your cloud backups…"
+            : newestBackup
+              ? `Last cloud backup: ${formatDateTime12(newestBackup)}`
+              : "No cloud backup yet"}
         </p>
         <p>
-          Keep your ledger safe with automatic snapshots and manual backups whenever you need them.
+          Keep your ledger safe with automatic snapshots and manual backups whenever you
+          need them.
         </p>
 
         <button
@@ -262,41 +273,41 @@ export default function BackupManager({
           <details className="bk9-more">
             <summary>More ways to back up</summary>
 
-        {onExportExcel && (
-          <button
-            type="button"
-            className="backup-create-button backup-excel-button"
-            onClick={onExportExcel}
-          >
-            <FileSpreadsheet size={18} strokeWidth={1.5} />
-            Export all data to Excel
-          </button>
-        )}
+            {onExportExcel && (
+              <button
+                type="button"
+                className="backup-create-button backup-excel-button"
+                onClick={onExportExcel}
+              >
+                <FileSpreadsheet size={18} strokeWidth={1.5} />
+                Export all data to Excel
+              </button>
+            )}
 
-        {(onBackupFile || onRestoreFile) && (
-          <div className="backup-file-actions">
-            {onBackupFile && (
-              <button
-                type="button"
-                className="backup-create-button backup-excel-button"
-                onClick={onBackupFile}
-              >
-                <Download size={18} strokeWidth={1.5} />
-                Backup data
-              </button>
+            {(onBackupFile || onRestoreFile) && (
+              <div className="backup-file-actions">
+                {onBackupFile && (
+                  <button
+                    type="button"
+                    className="backup-create-button backup-excel-button"
+                    onClick={onBackupFile}
+                  >
+                    <Download size={18} strokeWidth={1.5} />
+                    Backup data
+                  </button>
+                )}
+                {onRestoreFile && (
+                  <button
+                    type="button"
+                    className="backup-create-button backup-excel-button"
+                    onClick={onRestoreFile}
+                  >
+                    <Upload size={18} strokeWidth={1.5} />
+                    Restore backup
+                  </button>
+                )}
+              </div>
             )}
-            {onRestoreFile && (
-              <button
-                type="button"
-                className="backup-create-button backup-excel-button"
-                onClick={onRestoreFile}
-              >
-                <Upload size={18} strokeWidth={1.5} />
-                Restore backup
-              </button>
-            )}
-          </div>
-        )}
           </details>
         )}
       </div>
@@ -345,7 +356,9 @@ export default function BackupManager({
         <Skeleton rows={3} label="Loading backup history" />
       ) : backups.length === 0 ? (
         <div className="backup-empty">
-          <div className="backup-empty-icon"><Cloud size={18} strokeWidth={1.5} /></div>
+          <div className="backup-empty-icon">
+            <Cloud size={18} strokeWidth={1.5} />
+          </div>
           <strong>No backups yet</strong>
           <p>Your cloud restore points will appear here after the first backup.</p>
         </div>
@@ -358,7 +371,11 @@ export default function BackupManager({
             return (
               <article className="backup-item" key={backup.id}>
                 <div className={`backup-item-icon ${automatic ? "automatic" : "manual"}`}>
-                  {automatic ? <Clock3 size={18} strokeWidth={1.5} /> : <CloudDownload size={18} strokeWidth={1.5} />}
+                  {automatic ? (
+                    <Clock3 size={18} strokeWidth={1.5} />
+                  ) : (
+                    <CloudDownload size={18} strokeWidth={1.5} />
+                  )}
                 </div>
 
                 <div className="backup-item-info">

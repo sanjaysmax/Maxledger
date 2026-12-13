@@ -46,7 +46,9 @@ const raw = (over: Record<string, unknown> = {}) => ({
 
 /** What a backup file goes through: written with paise, read back, validated. */
 const throughBackup = (data: Record<string, unknown>) =>
-  validateAppData(decodeLedger(JSON.parse(JSON.stringify(encodeLedger(data as unknown as AppData)))));
+  validateAppData(
+    decodeLedger(JSON.parse(JSON.stringify(encodeLedger(data as unknown as AppData))))
+  );
 
 describe("restore keeps recurring entries", () => {
   it("round-trips entries, amounts and the link on generated transactions", () => {
@@ -77,7 +79,9 @@ describe("restore keeps recurring entries", () => {
 
   it("skips a damaged entry and keeps the good one", () => {
     const result = validateAppData(
-      raw({ recurringEntries: [entry(), entry({ id: "bad", amount: -5 }), entry({ id: "r1" })] })
+      raw({
+        recurringEntries: [entry(), entry({ id: "bad", amount: -5 }), entry({ id: "r1" })]
+      })
     );
 
     expect(result.data.recurringEntries).toHaveLength(1);
@@ -86,7 +90,11 @@ describe("restore keeps recurring entries", () => {
 
   it("moves a stale next date past the last occurrence already created", () => {
     const result = validateAppData(
-      raw({ recurringEntries: [entry({ nextDueDate: "2026-01-31", lastGeneratedDate: "2026-03-31" })] })
+      raw({
+        recurringEntries: [
+          entry({ nextDueDate: "2026-01-31", lastGeneratedDate: "2026-03-31" })
+        ]
+      })
     );
 
     expect(result.data.recurringEntries?.[0].nextDueDate).toBe("2026-04-30");
@@ -110,7 +118,11 @@ describe("restore keeps recurring entries", () => {
 describe("no duplicates after a restore", () => {
   it("does not recreate occurrences that already exist, even with a stale pointer", () => {
     const stale = validateAppData(
-      raw({ recurringEntries: [entry({ nextDueDate: "2026-01-31", lastGeneratedDate: undefined })] })
+      raw({
+        recurringEntries: [
+          entry({ nextDueDate: "2026-01-31", lastGeneratedDate: undefined })
+        ]
+      })
     ).data;
     const result = generateAutomatic(stale, "2026-01-31", 9);
 
@@ -121,7 +133,13 @@ describe("no duplicates after a restore", () => {
 
   it("does not recreate a deleted occurrence", () => {
     const restored = validateAppData(
-      raw({ transactions: [], deletedTransactionIds: ["rec_r1_2026-01-31"], recurringEntries: [entry({ nextDueDate: "2026-01-31", lastGeneratedDate: undefined })] })
+      raw({
+        transactions: [],
+        deletedTransactionIds: ["rec_r1_2026-01-31"],
+        recurringEntries: [
+          entry({ nextDueDate: "2026-01-31", lastGeneratedDate: undefined })
+        ]
+      })
     ).data;
 
     expect(generateAutomatic(restored, "2026-01-31", 9).created).toBe(0);

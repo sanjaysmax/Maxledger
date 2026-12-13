@@ -219,7 +219,10 @@ export function matchesExportSelection(
 
   const { main, sub } = categoryPlace(categories, entry);
 
-  return selected.includes(main) || (sub !== "" && selected.includes(`${main}${SEPARATOR}${sub}`));
+  return (
+    selected.includes(main) ||
+    (sub !== "" && selected.includes(`${main}${SEPARATOR}${sub}`))
+  );
 }
 
 export interface MainGroup {
@@ -244,14 +247,25 @@ export function rollUpByMain<T extends EntryLike>(
 ): MainGroup[] {
   const groups = new Map<
     string,
-    { main: string; type: TransactionType; total: number; count: number; subs: Map<string, { total: number; count: number }> }
+    {
+      main: string;
+      type: TransactionType;
+      total: number;
+      count: number;
+      subs: Map<string, { total: number; count: number }>;
+    }
   >();
 
   for (const entry of entries) {
     const { main, sub } = categoryPlace(categories, entry);
     const key = `${entry.type}|${main}`;
-    const group =
-      groups.get(key) ?? { main, type: entry.type, total: 0, count: 0, subs: new Map() };
+    const group = groups.get(key) ?? {
+      main,
+      type: entry.type,
+      total: 0,
+      count: 0,
+      subs: new Map()
+    };
     const amount = measure(entry);
     const part = group.subs.get(sub) ?? { total: 0, count: 0 };
 

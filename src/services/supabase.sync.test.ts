@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 type Reply = { data?: unknown; error?: { code?: string; message: string } | null };
 
 const { script, log } = vi.hoisted(() => ({
-  script: [] as Array<{ data?: unknown; error?: { code?: string; message: string } | null }>,
+  script: [] as Array<{
+    data?: unknown;
+    error?: { code?: string; message: string } | null;
+  }>,
   log: [] as string[]
 }));
 
@@ -16,7 +19,9 @@ function next(): Reply {
 vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({
     auth: {
-      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
+      onAuthStateChange: () => ({
+        data: { subscription: { unsubscribe: () => undefined } }
+      }),
       getSession: async () => ({ data: { session: { user: { id: "u1" } } } })
     },
     from: () => {

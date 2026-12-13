@@ -11,7 +11,13 @@
  * money is expected money and is never treated as income here.
  */
 import type { Budget, PendingPayment, RecurringEntry, Transaction } from "../types";
-import { categoryIncreases, monthOverMonth, monthlyTrend, monthsBetween, previousMonthKey } from "./insights";
+import {
+  categoryIncreases,
+  monthOverMonth,
+  monthlyTrend,
+  monthsBetween,
+  previousMonthKey
+} from "./insights";
 import { money as inr } from "./format";
 import { addMoney, round2, subMoney, sumMoney } from "./money";
 import { pendingStatusKey, remainingAmount } from "./pendingMath";
@@ -64,8 +70,18 @@ export const UPCOMING_DAYS = 7;
 export const UPCOMING_MIN_COUNT = 2;
 
 const MONTH_NAMES = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December"
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December"
 ];
 
 /** "2026-11" -> "November 2026". */
@@ -91,7 +107,9 @@ export function median(values: readonly number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
 
-  return sorted.length % 2 === 1 ? sorted[mid] : round2((sorted[mid - 1] + sorted[mid]) / 2);
+  return sorted.length % 2 === 1
+    ? sorted[mid]
+    : round2((sorted[mid - 1] + sorted[mid]) / 2);
 }
 
 const plural = (count: number, one: string, many = `${one}s`) =>
@@ -114,7 +132,8 @@ function expensesOverIncome(rows: Transaction[], today: string): Recommendation 
     explanation: `So far in ${monthLabel(month)} you have spent ${inr(expenses.current)} and received ${inr(income.current)}.`,
     amount: subMoney(expenses.current, income.current),
     comparison: `${monthLabel(month)}, 1–${day} (expenses minus income)`,
-    method: "Expense transactions minus income transactions dated this month up to today. Pending payments are not counted as income.",
+    method:
+      "Expense transactions minus income transactions dated this month up to today. Pending payments are not counted as income.",
     generatedOn: today
   };
 }
@@ -125,7 +144,11 @@ function categoryRises(rows: Transaction[], today: string): Recommendation[] {
   const before = previousMonthKey(month);
 
   return categoryIncreases(rows, month, 5, day)
-    .filter(item => item.change >= CATEGORY_RISE_MIN && (item.percent === null || item.percent >= CATEGORY_RISE_PERCENT))
+    .filter(
+      item =>
+        item.change >= CATEGORY_RISE_MIN &&
+        (item.percent === null || item.percent >= CATEGORY_RISE_PERCENT)
+    )
     .slice(0, 2)
     .map(item => ({
       id: `category-rise:${item.category}`,
@@ -142,19 +165,29 @@ function categoryRises(rows: Transaction[], today: string): Recommendation[] {
     }));
 }
 
-function spendingConcentration(rows: Transaction[], today: string): Recommendation | null {
+function spendingConcentration(
+  rows: Transaction[],
+  today: string
+): Recommendation | null {
   const month = today.slice(0, 7);
-  const expenses = rows.filter(item => item.type === "expense" && item.date.slice(0, 7) === month);
+  const expenses = rows.filter(
+    item => item.type === "expense" && item.date.slice(0, 7) === month
+  );
   const total = sumMoney(expenses.map(item => item.amount));
 
-  if (expenses.length < CONCENTRATION_MIN_ENTRIES || total < CONCENTRATION_MIN_SPEND) return null;
+  if (expenses.length < CONCENTRATION_MIN_ENTRIES || total < CONCENTRATION_MIN_SPEND)
+    return null;
 
   const grouped = new Map<string, number>();
-  expenses.forEach(item => grouped.set(item.category, addMoney(grouped.get(item.category) ?? 0, item.amount)));
+  expenses.forEach(item =>
+    grouped.set(item.category, addMoney(grouped.get(item.category) ?? 0, item.amount))
+  );
 
   if (grouped.size < 2) return null;
 
-  const [category, amount] = [...grouped.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+  const [category, amount] = [...grouped.entries()].sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
+  )[0];
   const share = (amount / total) * 100;
 
   if (share <= CONCENTRATION_SHARE) return null;
@@ -180,7 +213,11 @@ function unusualExpenses(rows: Transaction[], today: string): Recommendation[] {
     .flatMap(item => {
       const from = addDays(item.date, -UNUSUAL_HISTORY_DAYS);
       const history = expenses.filter(
-        other => other.id !== item.id && other.category === item.category && other.date < item.date && other.date >= from
+        other =>
+          other.id !== item.id &&
+          other.category === item.category &&
+          other.date < item.date &&
+          other.date >= from
       );
 
       if (history.length < UNUSUAL_MIN_HISTORY) return [];
@@ -204,18 +241,31 @@ function unusualExpenses(rows: Transaction[], today: string): Recommendation[] {
     }));
 }
 
-function budgetUse(rows: Transaction[], budgets: readonly Budget[], today: string): Recommendation[] {
+function budgetUse(
+  rows: Transaction[],
+  budgets: readonly Budget[],
+  today: string
+): Recommendation[] {
   const month = today.slice(0, 7);
   const budgeted = new Map<string, number>();
 
   budgets
     .filter(item => (item.month || month) === month && item.amount > 0)
-    .forEach(item => budgeted.set(item.category, addMoney(budgeted.get(item.category) ?? 0, item.amount)));
+    .forEach(item =>
+      budgeted.set(item.category, addMoney(budgeted.get(item.category) ?? 0, item.amount))
+    );
 
   return [...budgeted.entries()]
     .flatMap(([category, limit]) => {
       const spent = sumMoney(
-        rows.filter(item => item.type === "expense" && item.category === category && item.date.slice(0, 7) === month).map(item => item.amount)
+        rows
+          .filter(
+            item =>
+              item.type === "expense" &&
+              item.category === category &&
+              item.date.slice(0, 7) === month
+          )
+          .map(item => item.amount)
       );
       const percent = (spent / limit) * 100;
 
@@ -225,7 +275,10 @@ function budgetUse(rows: Transaction[], budgets: readonly Budget[], today: strin
     .map(({ category, limit, spent, percent }) => ({
       id: `budget:${category}`,
       tone: "watch" as const,
-      title: percent >= 100 ? `${category} is over budget` : `${category} budget is nearly used`,
+      title:
+        percent >= 100
+          ? `${category} is over budget`
+          : `${category} budget is nearly used`,
       explanation:
         percent >= 100
           ? `You have spent ${inr(spent)} of the ${inr(limit)} ${category} budget for ${monthLabel(month)}.`
@@ -240,7 +293,10 @@ function budgetUse(rows: Transaction[], budgets: readonly Budget[], today: strin
 function incomeConsistency(rows: Transaction[], today: string): Recommendation | null {
   const month = today.slice(0, 7);
   const lastDone = previousMonthKey(month);
-  const firstIncome = rows.filter(item => item.type === "income").map(item => item.date).sort()[0];
+  const firstIncome = rows
+    .filter(item => item.type === "income")
+    .map(item => item.date)
+    .sort()[0];
 
   if (!firstIncome || firstIncome.slice(0, 7) > lastDone) return null;
 
@@ -253,7 +309,8 @@ function incomeConsistency(rows: Transaction[], today: string): Recommendation |
 
   if (mean <= 0) return null;
 
-  const variance = totals.reduce((sum, value) => sum + (value - mean) ** 2, 0) / totals.length;
+  const variance =
+    totals.reduce((sum, value) => sum + (value - mean) ** 2, 0) / totals.length;
   const cv = Math.sqrt(variance) / mean;
 
   if (cv > INCOME_STEADY_CV && cv < INCOME_IRREGULAR_CV) return null;
@@ -265,7 +322,9 @@ function incomeConsistency(rows: Transaction[], today: string): Recommendation |
   return {
     id: "income-consistency",
     tone: steady ? "good" : "info",
-    title: steady ? "Your income has been steady" : "Your income varies a lot from month to month",
+    title: steady
+      ? "Your income has been steady"
+      : "Your income varies a lot from month to month",
     explanation: `Over ${months.length} full months, the highest was ${monthLabel(high.month)} (${inr(high.income)}) and the lowest ${monthLabel(low.month)} (${inr(low.income)}).`,
     amount: subMoney(high.income, low.income),
     comparison: `${monthLabel(points[0].month)} to ${monthLabel(lastDone)}, completed months only`,
@@ -290,10 +349,13 @@ function savingsRate(rows: Transaction[], today: string): Recommendation | null 
   return {
     id: "savings-rate",
     tone: low ? "watch" : "good",
-    title: low ? `You kept little of your income in ${monthLabel(lastDone)}` : `You kept ${rate.toFixed(0)}% of your income in ${monthLabel(lastDone)}`,
-    explanation: saved < 0
-      ? `Income was ${inr(point.income)} and expenses ${inr(point.expenses)}, so you spent ${inr(Math.abs(saved))} more than you earned.`
-      : `Income was ${inr(point.income)} and expenses ${inr(point.expenses)}, so you kept ${inr(saved)} (${rate.toFixed(0)}% of income).`,
+    title: low
+      ? `You kept little of your income in ${monthLabel(lastDone)}`
+      : `You kept ${rate.toFixed(0)}% of your income in ${monthLabel(lastDone)}`,
+    explanation:
+      saved < 0
+        ? `Income was ${inr(point.income)} and expenses ${inr(point.expenses)}, so you spent ${inr(Math.abs(saved))} more than you earned.`
+        : `Income was ${inr(point.income)} and expenses ${inr(point.expenses)}, so you kept ${inr(saved)} (${rate.toFixed(0)}% of income).`,
     amount: saved,
     comparison: `${monthLabel(lastDone)}, the last full month`,
     method: `(Income minus expenses) divided by income for the month. Shown below ${SAVINGS_LOW_RATE}% or from ${SAVINGS_GOOD_RATE}%. A reading of your own records, not advice.`,
@@ -305,9 +367,18 @@ function receipts(payments: readonly PendingPayment[], today: string): Recommend
   const open = payments
     .filter(item => {
       const key = pendingStatusKey(item, today);
-      return key !== "paid" && key !== "cancelled" && Boolean(item.expectedDate) && item.expectedDate < today;
+      return (
+        key !== "paid" &&
+        key !== "cancelled" &&
+        Boolean(item.expectedDate) &&
+        item.expectedDate < today
+      );
     })
-    .map(item => ({ item, left: remainingAmount(item), late: daysBetween(item.expectedDate, today) }));
+    .map(item => ({
+      item,
+      left: remainingAmount(item),
+      late: daysBetween(item.expectedDate, today)
+    }));
 
   if (open.length === 0) return [];
 
@@ -315,11 +386,15 @@ function receipts(payments: readonly PendingPayment[], today: string): Recommend
     {
       id: "receipts-overdue",
       tone: "watch",
-      title: open.length === 1 ? "A customer receipt is overdue" : `${open.length} customer receipts are overdue`,
+      title:
+        open.length === 1
+          ? "A customer receipt is overdue"
+          : `${open.length} customer receipts are overdue`,
       explanation: `${plural(open.length, "payment")} still ${open.length === 1 ? "has" : "have"} money to collect after the expected date.`,
       amount: sumMoney(open.map(row => row.left)),
       comparison: `Expected date before ${today}`,
-      method: "Remaining amount (expected minus received) of every pending or partly paid payment whose expected date has passed. Paid and cancelled payments are left out. This is money expected, not money received.",
+      method:
+        "Remaining amount (expected minus received) of every pending or partly paid payment whose expected date has passed. Paid and cancelled payments are left out. This is money expected, not money received.",
       generatedOn: today
     }
   ];
@@ -342,10 +417,17 @@ function receipts(payments: readonly PendingPayment[], today: string): Recommend
   return list;
 }
 
-function upcomingObligations(entries: readonly RecurringEntry[], today: string): Recommendation | null {
+function upcomingObligations(
+  entries: readonly RecurringEntry[],
+  today: string
+): Recommendation | null {
   const until = addDays(today, UPCOMING_DAYS);
   const due = entries.filter(
-    item => item.status === "active" && item.type === "expense" && item.nextDueDate >= today && item.nextDueDate <= until
+    item =>
+      item.status === "active" &&
+      item.type === "expense" &&
+      item.nextDueDate >= today &&
+      item.nextDueDate <= until
   );
 
   if (due.length < UPCOMING_MIN_COUNT) return null;
@@ -354,7 +436,10 @@ function upcomingObligations(entries: readonly RecurringEntry[], today: string):
     id: "upcoming-obligations",
     tone: "info",
     title: `${due.length} recurring payments are due this week`,
-    explanation: `${due.map(item => item.name).slice(0, 3).join(", ")}${due.length > 3 ? " and more" : ""} fall due by ${until}.`,
+    explanation: `${due
+      .map(item => item.name)
+      .slice(0, 3)
+      .join(", ")}${due.length > 3 ? " and more" : ""} fall due by ${until}.`,
     amount: sumMoney(due.map(item => item.amount)),
     comparison: `Due ${today} to ${until}`,
     method: `Active recurring expense entries whose next due date is within ${UPCOMING_DAYS} days. Shown when ${UPCOMING_MIN_COUNT} or more are due. These are not yet in your expenses.`,
@@ -368,7 +453,10 @@ const RANK: Record<RecommendationTone, number> = { watch: 0, info: 1, good: 2 };
  * All recommendations that real data supports on `today` ("YYYY-MM-DD").
  * Things after today are ignored. Items needing attention come first.
  */
-export function buildRecommendations(input: RecommendationInput, today: string): Recommendation[] {
+export function buildRecommendations(
+  input: RecommendationInput,
+  today: string
+): Recommendation[] {
   const rows = input.transactions.filter(item => item.date <= today);
 
   const all: Recommendation[] = [

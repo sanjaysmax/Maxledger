@@ -2,11 +2,7 @@
  * HTML for the cash distribution report and the two receipts.
  * All three are built on the shared template in reportTemplate.ts.
  */
-import type {
-  CashDistribution,
-  DistributionMember,
-  DistributionPayment,
-} from "../types";
+import type { CashDistribution, DistributionMember, DistributionPayment } from "../types";
 import { subMoney, sumMoney } from "./money";
 import {
   eventAllocated,
@@ -16,7 +12,7 @@ import {
   memberPaid,
   memberPending,
   memberStatus,
-  statusLabel,
+  statusLabel
 } from "./distributionMath";
 import { escapeHtml, formatDate, formatTime12, money, today } from "./format";
 import {
@@ -26,13 +22,13 @@ import {
   htmlDocument,
   row,
   summaryCards,
-  table,
+  table
 } from "./reportTemplate";
 import { buildTeamList, eventTeamDetails, sortEventsForTeamList } from "./teamList";
 
 /** One line per recorded payment: "Rs. 2,000 - 3 Nov 2026 - note". */
 export function paymentHistoryLines(member: DistributionMember): string[] {
-  return (member.payments || []).map((payment) =>
+  return (member.payments || []).map(payment =>
     [money(payment.amount), formatDate(payment.paidDate), payment.referenceNote]
       .filter(Boolean)
       .join(" - ")
@@ -52,7 +48,7 @@ export function buildCashDistributionReportHtml(
   const totals = {
     allocated: sumMoney(source.map(eventAllocated)),
     paid: sumMoney(source.map(eventPaid)),
-    pending: sumMoney(source.map(eventPending)),
+    pending: sumMoney(source.map(eventPending))
   };
 
   const overview =
@@ -61,30 +57,44 @@ export function buildCashDistributionReportHtml(
           <div class="panel-heading"><div><h2>Events overview</h2>
           <p>${source.length} events</p></div></div>
           ${table({
-            headers: ["Event", "Date", "Expected", "In", "Out", "Allocated", "Paid", "Pending", "Status"],
+            headers: [
+              "Event",
+              "Date",
+              "Expected",
+              "In",
+              "Out",
+              "Allocated",
+              "Paid",
+              "Pending",
+              "Status"
+            ],
             rows: source
-              .map((event) =>
+              .map(event =>
                 row([
                   escapeHtml(event.eventName),
                   escapeHtml(formatDate(event.eventAttendedDate)),
-                  escapeHtml(event.expectedPaymentDate ? formatDate(event.expectedPaymentDate) : "-"),
+                  escapeHtml(
+                    event.expectedPaymentDate
+                      ? formatDate(event.expectedPaymentDate)
+                      : "-"
+                  ),
                   escapeHtml(formatTime12(event.inTime) || "-"),
                   escapeHtml(formatTime12(event.outTime) || "-"),
                   money(eventAllocated(event)),
                   money(eventPaid(event)),
                   money(eventPending(event)),
-                  escapeHtml(statusLabel(eventStatus(event))),
+                  escapeHtml(statusLabel(eventStatus(event)))
                 ])
               )
-              .join(""),
+              .join("")
           })}
         </section>`
       : "";
 
   const eventSections = source
-    .map((event) => {
+    .map(event => {
       const members = event.members
-        .map((member) => {
+        .map(member => {
           const history = paymentHistoryLines(member);
 
           return row(
@@ -96,7 +106,7 @@ export function buildCashDistributionReportHtml(
               history.length
                 ? history.map(escapeHtml).join("<br />")
                 : "No payment recorded",
-              escapeHtml(statusLabel(memberStatus(member))),
+              escapeHtml(statusLabel(memberStatus(member)))
             ],
             ["", "", "", "", "history", ""]
           );
@@ -109,10 +119,10 @@ export function buildCashDistributionReportHtml(
           : "",
         event.category,
         event.clientName ? `Client ${event.clientName}` : "",
-        event.location,
+        event.location
       ]
         .filter(Boolean)
-        .map((part) => ` · ${escapeHtml(part)}`)
+        .map(part => ` · ${escapeHtml(part)}`)
         .join("");
 
       return `
@@ -127,8 +137,15 @@ export function buildCashDistributionReportHtml(
             <div class="panel-total">${money(eventAllocated(event))}</div>
           </div>
           ${table({
-            headers: ["Team Member", "Allocated", "Paid", "Pending", "Payment History", "Status"],
-            rows: members,
+            headers: [
+              "Team Member",
+              "Allocated",
+              "Paid",
+              "Pending",
+              "Payment History",
+              "Status"
+            ],
+            rows: members
           })}
         </section>`;
     })
@@ -139,7 +156,7 @@ export function buildCashDistributionReportHtml(
     ${summaryCards([
       { label: "Total Allocated", value: money(totals.allocated) },
       { label: "Total Paid", value: money(totals.paid) },
-      { label: "Total Pending", value: money(totals.pending) },
+      { label: "Total Pending", value: money(totals.pending) }
     ])}
     ${overview}
     ${eventSections}
@@ -149,12 +166,16 @@ export function buildCashDistributionReportHtml(
   return htmlDocument({
     title: "MaxLedger Cash Distribution",
     theme: "navy",
-    body,
+    body
   });
 }
 
 export function paymentReceiptReference(payment: DistributionPayment): string {
-  return `ML-${String(payment.id || "").slice(0, 8).toUpperCase() || "PAYMENT"}`;
+  return `ML-${
+    String(payment.id || "")
+      .slice(0, 8)
+      .toUpperCase() || "PAYMENT"
+  }`;
 }
 
 export function eventReceiptReference(event: CashDistribution): string {
@@ -168,7 +189,7 @@ export function buildPaymentReceiptHtml(
   payment: DistributionPayment
 ): string {
   const payments = member.payments || [];
-  const paymentIndex = payments.findIndex((item) => item.id === payment.id);
+  const paymentIndex = payments.findIndex(item => item.id === payment.id);
   const cumulativePaid = sumMoney(
     payments
       .slice(0, paymentIndex >= 0 ? paymentIndex + 1 : payments.length)
@@ -184,7 +205,7 @@ export function buildPaymentReceiptHtml(
       ${brandHeader({
         tagline: "Event cash distribution",
         label: "Payment Receipt",
-        reference: `Receipt ref: ${paymentReceiptReference(payment)}`,
+        reference: `Receipt ref: ${paymentReceiptReference(payment)}`
       })}
 
       <section class="amount-block">
@@ -221,26 +242,28 @@ export function buildPaymentReceiptHtml(
     title: `Payment Receipt - ${event.eventName}`,
     theme: "receipt",
     body,
-    sheetWidth: 720,
+    sheetWidth: 720
   });
 }
 
 /** Receipt for a whole event: totals plus every member's payments. */
 export function buildEventReceiptHtml(event: CashDistribution): string {
   const memberRows = event.members
-    .map((member) => {
+    .map(member => {
       const payments = member.payments || [];
 
       const history = payments.length
         ? payments
             .map(
-              (payment) => `
+              payment => `
               <div class="payment-entry">
                 <strong>${money(payment.amount)}</strong>
                 <span>${escapeHtml(formatDate(payment.paidDate))}</span>
-                ${payment.referenceNote
-                  ? `<small>${escapeHtml(payment.referenceNote)}</small>`
-                  : ""}
+                ${
+                  payment.referenceNote
+                    ? `<small>${escapeHtml(payment.referenceNote)}</small>`
+                    : ""
+                }
               </div>`
             )
             .join("")
@@ -252,7 +275,7 @@ export function buildEventReceiptHtml(event: CashDistribution): string {
         money(memberPaid(member)),
         history,
         money(memberPending(member)),
-        escapeHtml(statusLabel(memberStatus(member))),
+        escapeHtml(statusLabel(memberStatus(member)))
       ]);
     })
     .join("");
@@ -270,14 +293,21 @@ export function buildEventReceiptHtml(event: CashDistribution): string {
     ${summaryCards([
       { label: "Total Allocated", value: money(eventAllocated(event)) },
       { label: "Total Paid", value: money(eventPaid(event)) },
-      { label: "Outstanding Balance", value: money(eventPending(event)) },
+      { label: "Outstanding Balance", value: money(eventPending(event)) }
     ])}
     <section class="panel">
       <div class="panel-heading"><div><h2>Team Payment Breakdown</h2></div></div>
       ${table({
-        headers: ["Team Member", "Allocated", "Paid", "Payment History", "Pending", "Status"],
+        headers: [
+          "Team Member",
+          "Allocated",
+          "Paid",
+          "Payment History",
+          "Pending",
+          "Status"
+        ],
         rows: memberRows,
-        numeric: true,
+        numeric: true
       })}
     </section>
     ${footer(["Generated by MaxLedger"])}
@@ -286,7 +316,7 @@ export function buildEventReceiptHtml(event: CashDistribution): string {
   return htmlDocument({
     title: `Event Receipt - ${event.eventName}`,
     theme: "navy",
-    body,
+    body
   });
 }
 
@@ -302,9 +332,12 @@ export function buildTeamListReportHtml(
   const sorted = sortEventsForTeamList(events);
 
   const sections = sorted
-    .map((event) => {
+    .map(event => {
       const details = eventTeamDetails(event)
-        .map(([name, value]) => `<p>${escapeHtml(name)}: <strong>${escapeHtml(value)}</strong></p>`)
+        .map(
+          ([name, value]) =>
+            `<p>${escapeHtml(name)}: <strong>${escapeHtml(value)}</strong></p>`
+        )
         .join("");
 
       const people = event.members.length
@@ -321,12 +354,12 @@ export function buildTeamListReportHtml(
                         escapeHtml(member.memberName),
                         money(member.allocatedAmount),
                         money(memberPaid(member)),
-                        money(memberPending(member)),
+                        money(memberPending(member))
                       ]
                     : [String(index + 1), escapeHtml(member.memberName)]
                 )
               )
-              .join(""),
+              .join("")
           })
         : "<p>No team members on this event.</p>";
 
@@ -344,7 +377,7 @@ export function buildTeamListReportHtml(
     ${bannerHeader(`Team List · ${label} · ${today()}`)}
     ${summaryCards([
       { label: "Team Members", value: String(buildTeamList(sorted).length) },
-      { label: "Events", value: String(sorted.length) },
+      { label: "Events", value: String(sorted.length) }
     ])}
     ${sections}
     ${footer(["Generated by MaxLedger"])}
@@ -353,16 +386,14 @@ export function buildTeamListReportHtml(
   return htmlDocument({
     title: `Team List - ${label}`,
     theme: "navy",
-    body,
+    body
   });
 }
 
 /** Event details plus the names of everyone on the team. No amounts. */
 export function buildEventTeamListHtml(event: CashDistribution): string {
   const rows = event.members
-    .map((member, index) =>
-      row([String(index + 1), escapeHtml(member.memberName)])
-    )
+    .map((member, index) => row([String(index + 1), escapeHtml(member.memberName)]))
     .join("");
 
   const body = `
@@ -385,6 +416,6 @@ export function buildEventTeamListHtml(event: CashDistribution): string {
   return htmlDocument({
     title: `Team List - ${event.eventName}`,
     theme: "navy",
-    body,
+    body
   });
 }

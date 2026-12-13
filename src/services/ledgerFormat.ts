@@ -35,7 +35,9 @@ const convert = (value: unknown, change: (n: number) => number): unknown =>
   typeof value === "number" ? change(value) : value;
 
 function mapList<T>(value: unknown, change: (item: T) => T): unknown {
-  return Array.isArray(value) ? value.map(item => (isObj(item) ? change(item as T) : item)) : value;
+  return Array.isArray(value)
+    ? value.map(item => (isObj(item) ? change(item as T) : item))
+    : value;
 }
 
 /** Applies `change` to every money field of a ledger. Returns a copy. */
@@ -73,7 +75,13 @@ export function encodeLedger<T>(data: T): T {
   const encoded = mapMoney(data, toPaise);
 
   // Keep absent lists absent, so an empty ledger stays small.
-  for (const key of ["budgets", "pendingPayments", "cashDistributions", "transactions", "recurringEntries"]) {
+  for (const key of [
+    "budgets",
+    "pendingPayments",
+    "cashDistributions",
+    "transactions",
+    "recurringEntries"
+  ]) {
     if (!(key in data)) delete encoded[key];
   }
 
@@ -102,7 +110,13 @@ export function decodeLedger(stored: unknown): unknown {
 
   const decoded = mapMoney(rest, fromPaise);
 
-  for (const key of ["budgets", "pendingPayments", "cashDistributions", "transactions", "recurringEntries"]) {
+  for (const key of [
+    "budgets",
+    "pendingPayments",
+    "cashDistributions",
+    "transactions",
+    "recurringEntries"
+  ]) {
     if (!(key in rest)) delete decoded[key];
   }
 

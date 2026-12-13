@@ -19,7 +19,11 @@ import {
   migrateData
 } from "./dataMerge";
 
-function tx(id: string, updatedAt: number, overrides: Partial<Transaction> = {}): Transaction {
+function tx(
+  id: string,
+  updatedAt: number,
+  overrides: Partial<Transaction> = {}
+): Transaction {
   return {
     id,
     title: `Transaction ${id}`,
@@ -135,11 +139,7 @@ describe("a phone with a wrong clock", () => {
   });
 
   it("does not change the saved times", () => {
-    const merged = mergeRecords(
-      [tx("a", 5)],
-      [tx("a", NOW + 400 * DAY)],
-      NOW
-    );
+    const merged = mergeRecords([tx("a", 5)], [tx("a", NOW + 400 * DAY)], NOW);
 
     expect(merged[0].updatedAt).toBe(NOW + 400 * DAY);
   });
@@ -252,8 +252,12 @@ describe("mergeData", () => {
     });
 
     const merged = mergeData(
-      data({ dashboardPreferences: { ...prefs(10, false), order: [...prefs(10, false).order] } }),
-      data({ dashboardPreferences: { ...prefs(20, true), order: [...prefs(20, true).order] } })
+      data({
+        dashboardPreferences: { ...prefs(10, false), order: [...prefs(10, false).order] }
+      }),
+      data({
+        dashboardPreferences: { ...prefs(20, true), order: [...prefs(20, true).order] }
+      })
     );
 
     expect(merged.dashboardPreferences?.sizes.balance).toBe("expanded");
@@ -284,7 +288,9 @@ describe("migrateData", () => {
     const custom: Category[] = [DEFAULT_CATEGORIES[0]];
     const migrated = migrateData(data({ categories: custom }));
 
-    const salary = migrated.categories.filter(item => item.id === DEFAULT_CATEGORIES[0].id);
+    const salary = migrated.categories.filter(
+      item => item.id === DEFAULT_CATEGORIES[0].id
+    );
     expect(salary).toHaveLength(1);
   });
 
@@ -314,7 +320,9 @@ describe("migrateData", () => {
   it("does not bring back a default category that was deleted during a merge", () => {
     const merged = mergeData(
       data({ deletedTransactionIds: ["expense-bills"] }),
-      data({ categories: [DEFAULT_CATEGORIES.find(item => item.id === "expense-bills")!] })
+      data({
+        categories: [DEFAULT_CATEGORIES.find(item => item.id === "expense-bills")!]
+      })
     );
 
     expect(merged.categories.some(item => item.id === "expense-bills")).toBe(false);

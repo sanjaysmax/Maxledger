@@ -40,7 +40,11 @@ describe("automatic generation", () => {
     const { data, created } = generateAutomatic(base([entry()]), "2026-04-15", 100);
 
     expect(created).toBe(3);
-    expect(data.transactions.map(t => t.date)).toEqual(["2026-01-31", "2026-02-28", "2026-03-31"]);
+    expect(data.transactions.map(t => t.date)).toEqual([
+      "2026-01-31",
+      "2026-02-28",
+      "2026-03-31"
+    ]);
     expect(data.transactions.map(t => t.id)).toEqual([
       "rec_r1_2026-01-31",
       "rec_r1_2026-02-28",
@@ -60,7 +64,10 @@ describe("automatic generation", () => {
   });
 
   it("does not create future occurrences", () => {
-    expect(generateAutomatic(base([entry({ nextDueDate: "2026-05-31" })]), "2026-04-15", 1).created).toBe(0);
+    expect(
+      generateAutomatic(base([entry({ nextDueDate: "2026-05-31" })]), "2026-04-15", 1)
+        .created
+    ).toBe(0);
   });
 
   it("leaves manual, paused and completed entries alone", () => {
@@ -71,7 +78,10 @@ describe("automatic generation", () => {
     ];
     const input = base(entries);
 
-    expect(generateAutomatic(input, "2030-01-01", 1)).toEqual({ data: input, created: 0 });
+    expect(generateAutomatic(input, "2030-01-01", 1)).toEqual({
+      data: input,
+      created: 0
+    });
   });
 
   it("never recreates an occurrence that exists or was deleted, but still moves on", () => {
@@ -95,7 +105,11 @@ describe("automatic generation", () => {
   });
 
   it("completes the entry after its end date", () => {
-    const { data } = generateAutomatic(base([entry({ endDate: "2026-02-28" })]), "2026-12-01", 1);
+    const { data } = generateAutomatic(
+      base([entry({ endDate: "2026-02-28" })]),
+      "2026-12-01",
+      1
+    );
 
     expect(data.transactions.length).toBe(2);
     expect(data.recurringEntries?.[0].status).toBe("completed");
@@ -103,7 +117,11 @@ describe("automatic generation", () => {
   });
 
   it("catches up more than one batch of daily entries", () => {
-    const daily = entry({ frequency: "daily", startDate: "2025-01-01", nextDueDate: "2025-01-01" });
+    const daily = entry({
+      frequency: "daily",
+      startDate: "2025-01-01",
+      nextDueDate: "2025-01-01"
+    });
     const { created } = generateAutomatic(base([daily]), "2026-03-01", 1);
 
     expect(created).toBe(425);
@@ -120,7 +138,10 @@ describe("manual confirmation", () => {
   const manual = entry({ mode: "manual" });
 
   it("lists the oldest due date per entry and how many more are due", () => {
-    const due = dueForConfirmation([manual, entry({ id: "x", mode: "automatic" })], "2026-03-31");
+    const due = dueForConfirmation(
+      [manual, entry({ id: "x", mode: "automatic" })],
+      "2026-03-31"
+    );
 
     expect(due.length).toBe(1);
     expect(due[0].dueDate).toBe("2026-01-31");
@@ -146,7 +167,10 @@ describe("manual confirmation", () => {
     const input = base([manual]);
 
     expect(confirmOccurrence(input, "r1", "2026-02-28", 1)).toBe(input);
-    expect(confirmOccurrence(base([{ ...manual, status: "paused" }]), "r1", "2026-01-31", 1).transactions).toEqual([]);
+    expect(
+      confirmOccurrence(base([{ ...manual, status: "paused" }]), "r1", "2026-01-31", 1)
+        .transactions
+    ).toEqual([]);
   });
 
   it("skip moves on without creating a transaction", () => {
@@ -172,7 +196,10 @@ describe("manual confirmation", () => {
 
 describe("totals", () => {
   it("counts only created transactions, never the expected entries", () => {
-    const before = base([entry({ amount: 500 }), entry({ id: "r2", type: "income", amount: 9000 })]);
+    const before = base([
+      entry({ amount: 500 }),
+      entry({ id: "r2", type: "income", amount: 9000 })
+    ]);
 
     expect(calculateTotals(before.transactions)).toEqual(calculateTotals([]));
 

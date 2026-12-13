@@ -22,7 +22,8 @@ const entry = (over: Partial<RecurringEntry> = {}): RecurringEntry => ({
 // 16 Nov 2026, 8:00 in the phone's own time zone.
 const NOW = new Date(2026, 10, 16, 8, 0, 0, 0);
 const at = (plan: { at: Date }[], index: number) => plan[index].at.getTime();
-const day = (y: number, m: number, d: number, h = 9) => new Date(y, m - 1, d, h, 0, 0, 0).getTime();
+const day = (y: number, m: number, d: number, h = 9) =>
+  new Date(y, m - 1, d, h, 0, 0, 0).getTime();
 
 describe("upcoming, due and waiting reminders", () => {
   const plan = buildRecurringReminderPlan([entry()], { now: NOW, daysBefore: 1 });
@@ -53,14 +54,19 @@ describe("upcoming, due and waiting reminders", () => {
   });
 
   it("says that automatic entries are added when the app is opened", () => {
-    const auto = buildRecurringReminderPlan([entry({ mode: "automatic" })], { now: NOW, daysBefore: 0 });
+    const auto = buildRecurringReminderPlan([entry({ mode: "automatic" })], {
+      now: NOW,
+      daysBefore: 0
+    });
 
     expect(auto[0].body.includes("added when you open")).toBe(true);
     expect(plan[1].body.includes("Open MaxLedger to add it")).toBe(true);
   });
 
   it("shows income and expense signs and amounts", () => {
-    const income = buildRecurringReminderPlan([entry({ type: "income", amount: 5000 })], { now: NOW });
+    const income = buildRecurringReminderPlan([entry({ type: "income", amount: 5000 })], {
+      now: NOW
+    });
 
     expect(income[0].body.includes("+₹5,000")).toBe(true);
     expect(plan[0].body.includes("-₹12,000")).toBe(true);
@@ -90,7 +96,10 @@ describe("what is not reminded", () => {
   });
 
   it("stops after the end date", () => {
-    const plan = buildRecurringReminderPlan([entry({ endDate: "2026-11-30" })], { now: NOW, daysBefore: 0 });
+    const plan = buildRecurringReminderPlan([entry({ endDate: "2026-11-30" })], {
+      now: NOW,
+      daysBefore: 0
+    });
 
     expect(plan).toHaveLength(2); // due on the 20th, waiting on the 21st
   });
@@ -100,10 +109,13 @@ describe("past due digest", () => {
   const late = entry({ nextDueDate: "2026-11-10" });
 
   it("groups past due entries into one reminder at the next reminder hour", () => {
-    const plan = buildRecurringReminderPlan([late, entry({ id: "r2", name: "Gym", nextDueDate: "2026-11-12" })], {
-      now: NOW,
-      daysBefore: 0
-    });
+    const plan = buildRecurringReminderPlan(
+      [late, entry({ id: "r2", name: "Gym", nextDueDate: "2026-11-12" })],
+      {
+        now: NOW,
+        daysBefore: 0
+      }
+    );
     const digest = plan.filter(item => item.kind === "digest");
 
     expect(digest).toHaveLength(1);
@@ -113,14 +125,18 @@ describe("past due digest", () => {
   });
 
   it("a single past due entry uses the singular wording", () => {
-    const digest = buildRecurringReminderPlan([late], { now: NOW }).filter(item => item.kind === "digest");
+    const digest = buildRecurringReminderPlan([late], { now: NOW }).filter(
+      item => item.kind === "digest"
+    );
 
     expect(digest[0].title).toBe("1 recurring entry is waiting");
   });
 
   it("moves the digest to tomorrow once today's hour has passed", () => {
     const evening = new Date(2026, 10, 16, 20, 0, 0, 0);
-    const digest = buildRecurringReminderPlan([late], { now: evening }).filter(item => item.kind === "digest");
+    const digest = buildRecurringReminderPlan([late], { now: evening }).filter(
+      item => item.kind === "digest"
+    );
 
     expect(digest[0].at.getTime()).toBe(day(2026, 11, 17));
   });

@@ -20,7 +20,11 @@ import { addDays } from "../services/recurrence";
 import { localToday } from "../services/pendingMath";
 import { balanceChangeRows, flowBarWidths } from "../services/forecastView";
 import { useMotion } from "../services/motionPref";
-import { loadPlannerStart, savePlannerStart, type PlannerStart } from "../services/plannerStart";
+import {
+  loadPlannerStart,
+  savePlannerStart,
+  type PlannerStart
+} from "../services/plannerStart";
 
 const PERIODS: { id: ForecastPeriod; label: string }[] = [
   { id: "7d", label: "7 days" },
@@ -47,7 +51,10 @@ const compact = (value: number): string => {
 };
 
 const shortDate = (value: string): string =>
-  new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short"
+  });
 
 const bucketLabel = (bucket: Bucket): string =>
   bucket.granularity === "week"
@@ -107,8 +114,13 @@ function ItemList({ items, empty }: { items: ForecastItem[]; empty: string }) {
 }
 
 export default function Forecast(props: ForecastInput) {
-  const { transactions, pendingPayments, recurringEntries, cashDistributions, deletedTransactionIds } =
-    props;
+  const {
+    transactions,
+    pendingPayments,
+    recurringEntries,
+    cashDistributions,
+    deletedTransactionIds
+  } = props;
 
   const today = useMemo(() => localToday(), []);
   const { reduced } = useMotion();
@@ -153,11 +165,26 @@ export default function Forecast(props: ForecastInput) {
     () =>
       range
         ? buildForecast(
-            { transactions, pendingPayments, recurringEntries, cashDistributions, deletedTransactionIds },
+            {
+              transactions,
+              pendingPayments,
+              recurringEntries,
+              cashDistributions,
+              deletedTransactionIds
+            },
             { window: range, today, startingBalancePaise: startPaise }
           )
         : null,
-    [range, today, startPaise, transactions, pendingPayments, recurringEntries, cashDistributions, deletedTransactionIds]
+    [
+      range,
+      today,
+      startPaise,
+      transactions,
+      pendingPayments,
+      recurringEntries,
+      cashDistributions,
+      deletedTransactionIds
+    ]
   );
 
   const showEstimate = withEstimate && !!result?.estimate.available;
@@ -288,9 +315,16 @@ export default function Forecast(props: ForecastInput) {
         <>
           <article className="pl-hero mx-card mx-card--hero">
             <p className="pl-badge">Forecast, not a record</p>
-            {result.startOverridden && <p className="pl-badge pl-badge-custom">Starts from your amount</p>}
+            {result.startOverridden && (
+              <p className="pl-badge pl-badge-custom">Starts from your amount</p>
+            )}
             <span>Projected balance on {formatDate(result.window.to)}</span>
-            <strong key={popKey} className={popKey > 0 && !reduced ? "pl-hero-amount pl-pop" : "pl-hero-amount"}>
+            <strong
+              key={popKey}
+              className={
+                popKey > 0 && !reduced ? "pl-hero-amount pl-pop" : "pl-hero-amount"
+              }
+            >
               <MoneyText text={rupees(result.closingPaise)} />
             </strong>
 
@@ -326,7 +360,8 @@ export default function Forecast(props: ForecastInput) {
 
             {showEstimate && (
               <p className="pl-estimate">
-                With your usual spending (estimate): {rupees(result.closingWithEstimatePaise)}
+                With your usual spending (estimate):{" "}
+                {rupees(result.closingWithEstimatePaise)}
               </p>
             )}
           </article>
@@ -372,16 +407,21 @@ export default function Forecast(props: ForecastInput) {
                   checked={withEstimate}
                   onChange={event => setWithEstimate(event.target.checked)}
                 />
-                Include my usual spending (estimate of {rupees(result.estimate.dailyPaise)} a day)
+                Include my usual spending (estimate of{" "}
+                {rupees(result.estimate.dailyPaise)} a day)
               </label>
             ) : (
-              <p className="pl-muted">Usual spending estimate: {result.estimate.reason}</p>
+              <p className="pl-muted">
+                Usual spending estimate: {result.estimate.reason}
+              </p>
             )}
 
             <details className="pl-chart-table">
               <summary>View as table</summary>
               <table>
-                <caption className="pl-sr-only">Projected balance on the days it changes</caption>
+                <caption className="pl-sr-only">
+                  Projected balance on the days it changes
+                </caption>
                 <thead>
                   <tr>
                     <th scope="col">Date</th>
@@ -400,7 +440,9 @@ export default function Forecast(props: ForecastInput) {
                 </tbody>
               </table>
               {changeRows.hidden > 0 && (
-                <p className="pl-muted">and {changeRows.hidden} more days when the balance changes</p>
+                <p className="pl-muted">
+                  and {changeRows.hidden} more days when the balance changes
+                </p>
               )}
             </details>
           </div>
@@ -410,8 +452,8 @@ export default function Forecast(props: ForecastInput) {
 
             {result.warnings.length === 0 ? (
               <p className="pl-muted">
-                No warnings. Based only on dated receipts and recurring entries; spending you have
-                not scheduled is not included.
+                No warnings. Based only on dated receipts and recurring entries; spending
+                you have not scheduled is not included.
               </p>
             ) : (
               <ul className="pl-warnings">
@@ -465,8 +507,14 @@ export default function Forecast(props: ForecastInput) {
                   <span className="pl-flow-name">{bucketLabel(bucket)}</span>
 
                   <span className="pl-flow-bars" aria-hidden="true">
-                    <span className="pl-flow-in" style={{ width: `${flowBars[index]?.incomePct ?? 0}%` }} />
-                    <span className="pl-flow-out" style={{ width: `${flowBars[index]?.expensePct ?? 0}%` }} />
+                    <span
+                      className="pl-flow-in"
+                      style={{ width: `${flowBars[index]?.incomePct ?? 0}%` }}
+                    />
+                    <span
+                      className="pl-flow-out"
+                      style={{ width: `${flowBars[index]?.expensePct ?? 0}%` }}
+                    />
                   </span>
 
                   <span className="pl-flow-nums">
@@ -488,7 +536,8 @@ export default function Forecast(props: ForecastInput) {
                     <div>
                       <strong>{bucketLabel(month)}</strong>
                       <small>
-                        In +{rupees(month.incomePaise)} · Out -{rupees(month.expensePaise)}
+                        In +{rupees(month.incomePaise)} · Out -
+                        {rupees(month.expensePaise)}
                       </small>
                     </div>
 
@@ -503,12 +552,18 @@ export default function Forecast(props: ForecastInput) {
 
           <div className="pl-card">
             <h3>Upcoming payments</h3>
-            <ItemList items={result.upcomingBills} empty="No recurring payments are scheduled in this period." />
+            <ItemList
+              items={result.upcomingBills}
+              empty="No recurring payments are scheduled in this period."
+            />
           </div>
 
           <div className="pl-card">
             <h3>Expected customer receipts</h3>
-            <ItemList items={result.expectedReceipts} empty="No dated customer receipts fall in this period." />
+            <ItemList
+              items={result.expectedReceipts}
+              empty="No dated customer receipts fall in this period."
+            />
           </div>
 
           <div className="pl-card">
@@ -530,7 +585,8 @@ export default function Forecast(props: ForecastInput) {
 
                 <div>
                   <dt>
-                    Forecast, {formatDate(result.window.from)} to {formatDate(result.window.to)}
+                    Forecast, {formatDate(result.window.from)} to{" "}
+                    {formatDate(result.window.to)}
                   </dt>
                   <dd>
                     Net {rupees(result.comparison.forecastNetPaise)} (known items only)
@@ -538,20 +594,27 @@ export default function Forecast(props: ForecastInput) {
                 </div>
               </dl>
             ) : (
-              <p className="pl-muted">No transactions were recorded in the {result.window.days} days before today.</p>
+              <p className="pl-muted">
+                No transactions were recorded in the {result.window.days} days before
+                today.
+              </p>
             )}
 
             <p className="pl-muted">
-              The forecast lists only dated receipts and recurring payments, so it will usually
-              look smaller than actual spending.
+              The forecast lists only dated receipts and recurring payments, so it will
+              usually look smaller than actual spending.
             </p>
           </div>
 
           <p className="pl-method">
-            How it works: {startPaise !== null ? "your custom starting amount" : "balance today (all recorded transactions)"} + expected receipts (remaining
-            amount of pending payments with an expected date) - recurring payments not yet recorded.
-            Received money only changes your balance when you record it. Paid and cancelled payments,
-            and recurring entries already recorded, are left out.
+            How it works:{" "}
+            {startPaise !== null
+              ? "your custom starting amount"
+              : "balance today (all recorded transactions)"}{" "}
+            + expected receipts (remaining amount of pending payments with an expected
+            date) - recurring payments not yet recorded. Received money only changes your
+            balance when you record it. Paid and cancelled payments, and recurring entries
+            already recorded, are left out.
           </p>
         </>
       )}

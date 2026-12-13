@@ -1,13 +1,7 @@
 import type { CashDistribution, EventCategory } from "../types";
 
 /** Starter categories offered for a cash distribution event. */
-export const PRESET_CATEGORIES = [
-  "Wedding",
-  "Corporate",
-  "Party",
-  "Concert",
-  "Festival"
-];
+export const PRESET_CATEGORIES = ["Wedding", "Corporate", "Party", "Concert", "Festival"];
 
 /** Value of the <select> option that reveals the custom-category input. */
 export const CUSTOM_OPTION = "__custom__";
@@ -117,15 +111,11 @@ export function ensureEventCategories(data: {
 
 /** Category names for a dropdown, A to Z. */
 export function categoryNames(categories: EventCategory[]): string[] {
-  return categories
-    .map(item => item.name)
-    .sort((a, b) => a.localeCompare(b));
+  return categories.map(item => item.name).sort((a, b) => a.localeCompare(b));
 }
 
 /** How many events use each category (keys are lower case). */
-export function countEventsByCategory(
-  events: CashDistribution[]
-): Map<string, number> {
+export function countEventsByCategory(events: CashDistribution[]): Map<string, number> {
   const counts = new Map<string, number>();
 
   for (const event of events) {
@@ -137,10 +127,7 @@ export function countEventsByCategory(
 }
 
 /** Whether an event belongs to the chosen category filter. */
-export function matchesCategoryFilter(
-  event: CashDistribution,
-  filter: string
-): boolean {
+export function matchesCategoryFilter(event: CashDistribution, filter: string): boolean {
   if (filter === "all") return true;
   if (filter === NO_CATEGORY) return !clean(event.category || "");
   return sameName(event.category, filter);
@@ -157,9 +144,7 @@ export function renameCategoryOnEvents(
   now: number
 ): CashDistribution[] {
   return events.map(event =>
-    sameName(event.category, from)
-      ? { ...event, category: to, updatedAt: now }
-      : event
+    sameName(event.category, from) ? { ...event, category: to, updatedAt: now } : event
   );
 }
 

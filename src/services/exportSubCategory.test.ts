@@ -39,7 +39,12 @@ const categories: Category[] = [
   category("salary", "Salary", { type: "income" })
 ];
 
-const entry = (id: string, name: string, amount: number, extra: Partial<Transaction> = {}): Transaction => ({
+const entry = (
+  id: string,
+  name: string,
+  amount: number,
+  extra: Partial<Transaction> = {}
+): Transaction => ({
   id,
   title: `Entry ${id}`,
   amount,
@@ -61,29 +66,42 @@ const transactions: Transaction[] = [
 
 describe("categoryPlace", () => {
   it("puts a sub category entry under its main category", () => {
-    expect(categoryPlace(categories, transactions[0])).toEqual({ main: "Food", sub: "Snacks" });
+    expect(categoryPlace(categories, transactions[0])).toEqual({
+      main: "Food",
+      sub: "Snacks"
+    });
   });
 
   it("keeps a plain category as the main with no sub", () => {
-    expect(categoryPlace(categories, entry("x", "Salary", 1, { type: "income" }))).toEqual({
+    expect(
+      categoryPlace(categories, entry("x", "Salary", 1, { type: "income" }))
+    ).toEqual({
       main: "Salary",
       sub: ""
     });
   });
 
   it("uses the old text sub category under a plain category", () => {
-    expect(categoryPlace(categories, transactions[3])).toEqual({ main: "Fuel", sub: "Petrol" });
+    expect(categoryPlace(categories, transactions[3])).toEqual({
+      main: "Fuel",
+      sub: "Petrol"
+    });
   });
 
   it("works for an unknown category and for no category list", () => {
     expect(categoryPlace([], entry("x", "Gone", 1))).toEqual({ main: "Gone", sub: "" });
-    expect(categoryPlace(categories, entry("x", "Gone", 1))).toEqual({ main: "Gone", sub: "" });
+    expect(categoryPlace(categories, entry("x", "Gone", 1))).toEqual({
+      main: "Gone",
+      sub: ""
+    });
   });
 });
 
 describe("export category choices", () => {
   it("lists each main once, with its sub categories after it", () => {
-    expect(exportCategoryOptions(categories, transactions).map(option => option.key)).toEqual([
+    expect(
+      exportCategoryOptions(categories, transactions).map(option => option.key)
+    ).toEqual([
       "Food",
       "Food › Groceries",
       "Food › Snacks",
@@ -94,7 +112,9 @@ describe("export category choices", () => {
   });
 
   it("choosing a main includes all its sub categories", () => {
-    const rows = transactions.filter(item => matchesExportSelection(categories, item, ["Food"]));
+    const rows = transactions.filter(item =>
+      matchesExportSelection(categories, item, ["Food"])
+    );
 
     expect(rows.map(item => item.id)).toEqual(["a", "b", "c"]);
   });
@@ -108,12 +128,17 @@ describe("export category choices", () => {
   });
 
   it("an empty choice means everything", () => {
-    expect(transactions.every(item => matchesExportSelection(categories, item, []))).toBe(true);
+    expect(transactions.every(item => matchesExportSelection(categories, item, []))).toBe(
+      true
+    );
   });
 });
 
 describe("CSV export", () => {
-  const lines = buildTransactionsCsv(transactions, categories).replace("\uFEFF", "").trim().split("\r\n");
+  const lines = buildTransactionsCsv(transactions, categories)
+    .replace("\uFEFF", "")
+    .trim()
+    .split("\r\n");
 
   it("has Category (main) then Sub Category columns", () => {
     expect(lines[0].split(",").slice(0, 6)).toEqual([
@@ -131,7 +156,9 @@ describe("CSV export", () => {
   });
 
   it("leaves the sub category empty for a plain entry and keeps the money exact", () => {
-    expect(lines.find(line => line.includes("Entry e"))).toBe("2026-11-02,Entry e,Income,Salary,,9000.00,,,");
+    expect(lines.find(line => line.includes("Entry e"))).toBe(
+      "2026-11-02,Entry e,Income,Salary,,9000.00,,,"
+    );
   });
 
   it("still works with no category list", () => {
@@ -155,7 +182,13 @@ describe("Excel export", () => {
     const sheet = sheets.find(item => item.name === "Categories");
     const food = sheet?.rows.find(row => row[0] === "Food");
 
-    expect(sheet?.headers).toEqual(["Category", "Type", "Total", "Transactions", "Share of Type %"]);
+    expect(sheet?.headers).toEqual([
+      "Category",
+      "Type",
+      "Total",
+      "Transactions",
+      "Share of Type %"
+    ]);
     expect(sheet?.rows.map(row => row[0])).toEqual(["Food", "Fuel", "Salary"]);
     expect(food).toEqual(["Food", "Expense", 500.3, 3, 50.03]);
   });
@@ -205,7 +238,10 @@ describe("report model", () => {
       ["Groceries", 300, 1],
       ["Snacks", 200.3, 2]
     ]);
-    expect(model.expenseCategories.reduce((sum, row) => sum + row.total, 0)).toBeCloseTo(1000, 2);
+    expect(model.expenseCategories.reduce((sum, row) => sum + row.total, 0)).toBeCloseTo(
+      1000,
+      2
+    );
   });
 
   it("is unchanged when there are no sub categories", () => {

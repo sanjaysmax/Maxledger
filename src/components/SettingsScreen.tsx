@@ -42,47 +42,49 @@ export default function SettingsScreen({
   const motion = useMotion();
 
   // Reminders can only be scheduled in the installed app.
-  const sections = SECTIONS.filter(item => item.id !== "reminders" || paymentRemindersAvailable());
+  const sections = SECTIONS.filter(
+    item => item.id !== "reminders" || paymentRemindersAvailable()
+  );
 
   return (
     <div className="settings-screen st9">
       <div className="st9-general" role="group" aria-label="General">
-      {onOpenHelp && (
-        <button type="button" className="help-settings-card" onClick={onOpenHelp}>
-          <HelpCircle size={20} />
-          <span>
-            <strong>Help &amp; Tutorials</strong>
-            <small>Step-by-step guides for every part of MaxLedger</small>
-          </span>
-          <ChevronRight size={18} />
-        </button>
-      )}
+        {onOpenHelp && (
+          <button type="button" className="help-settings-card" onClick={onOpenHelp}>
+            <HelpCircle size={20} />
+            <span>
+              <strong>Help &amp; Tutorials</strong>
+              <small>Step-by-step guides for every part of MaxLedger</small>
+            </span>
+            <ChevronRight size={18} />
+          </button>
+        )}
 
-      <ReportProblem />
+        <ReportProblem />
 
-      <div className="st-motion" role="group" aria-label="Motion">
-        <div className="st-motion-text">
-          <strong>Motion</strong>
-          <small>
-            {motion.source === "system"
-              ? "Reduced (following your phone's setting)"
-              : "Animations and transitions"}
-          </small>
+        <div className="st-motion" role="group" aria-label="Motion">
+          <div className="st-motion-text">
+            <strong>Motion</strong>
+            <small>
+              {motion.source === "system"
+                ? "Reduced (following your phone's setting)"
+                : "Animations and transitions"}
+            </small>
+          </div>
+          <div className="st-motion-choice">
+            {(["full", "reduced"] as const).map(mode => (
+              <button
+                type="button"
+                key={mode}
+                className={motion.mode === mode ? "active" : ""}
+                aria-pressed={motion.mode === mode}
+                onClick={() => motion.setChoice(mode)}
+              >
+                {mode === "full" ? "Full" : "Reduced"}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="st-motion-choice">
-          {(["full", "reduced"] as const).map(mode => (
-            <button
-              type="button"
-              key={mode}
-              className={motion.mode === mode ? "active" : ""}
-              aria-pressed={motion.mode === mode}
-              onClick={() => motion.setChoice(mode)}
-            >
-              {mode === "full" ? "Full" : "Reduced"}
-            </button>
-          ))}
-        </div>
-      </div>
       </div>
 
       <div

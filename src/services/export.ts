@@ -1,6 +1,11 @@
 import type { Category, PendingPayment, Transaction } from "../types";
 import { categoryPlace } from "./categoryTree";
-import { PENDING_STATUS_LABELS, pendingStatusKey, receivedTotal, remainingAmount } from "./pendingMath";
+import {
+  PENDING_STATUS_LABELS,
+  pendingStatusKey,
+  receivedTotal,
+  remainingAmount
+} from "./pendingMath";
 import { saveFileToDevice } from "./files";
 import { showError, showToast } from "./toast";
 import { formatTime12 } from "./format";

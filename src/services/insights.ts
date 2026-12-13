@@ -161,7 +161,11 @@ export function monthlyTrend(rows: Row[], endMonth: string, count: number): Tren
     const month = monthKeyOf(new Date(year, mon - 1 - (count - 1 - index), 1));
     const monthRows = inMonth(rows, month);
 
-    return { month, income: totalOf(monthRows, "income"), expenses: totalOf(monthRows, "expense") };
+    return {
+      month,
+      income: totalOf(monthRows, "income"),
+      expenses: totalOf(monthRows, "expense")
+    };
   });
 }
 
@@ -176,7 +180,10 @@ export function monthsBetween(from: string, to: string, max = 12): string[] {
   while (monthKeyOf(new Date(year, mon - 1, 1)) <= end && months.length < 600) {
     months.push(monthKeyOf(new Date(year, mon - 1, 1)));
     mon += 1;
-    if (mon > 12) { mon = 1; year += 1; }
+    if (mon > 12) {
+      mon = 1;
+      year += 1;
+    }
   }
 
   return months.slice(-max);
@@ -249,7 +256,11 @@ export function incomeSummary(rows: IncomeRow[]): IncomeSummary {
 
   incomeRows.forEach(item => {
     if (largest === null || item.amount > largest.amount) {
-      largest = { title: item.title ?? item.category, amount: item.amount, date: item.date };
+      largest = {
+        title: item.title ?? item.category,
+        amount: item.amount,
+        date: item.date
+      };
     }
   });
 

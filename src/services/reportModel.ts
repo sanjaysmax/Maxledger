@@ -9,7 +9,16 @@ import { addMoney, round2, subMoney, sumMoney } from "./money";
 
 type Item = Pick<
   Transaction,
-  "id" | "title" | "amount" | "category" | "subCategory" | "type" | "date" | "notes" | "eventAttendedDate" | "paymentDate"
+  | "id"
+  | "title"
+  | "amount"
+  | "category"
+  | "subCategory"
+  | "type"
+  | "date"
+  | "notes"
+  | "eventAttendedDate"
+  | "paymentDate"
 >;
 
 export interface TypeStats {
@@ -198,15 +207,25 @@ export function buildLedgerModel(
 export function monthLabel(month: string): string {
   const match = /^(\d{4})-(\d{2})$/.exec(month);
   if (!match) return month;
-  const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const names = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec"
+  ];
   return `${names[Number(match[2]) - 1] ?? match[2]} ${match[1]}`;
 }
 
 /** Notes plus the event / payment dates, as one text for the notes column. */
-export function noteText(
-  item: Item,
-  fmt: (date?: string) => string
-): string {
+export function noteText(item: Item, fmt: (date?: string) => string): string {
   const parts: string[] = [];
   if (item.notes) parts.push(item.notes);
   if (item.eventAttendedDate) parts.push(`Event: ${fmt(item.eventAttendedDate)}`);
@@ -225,7 +244,20 @@ export function categoryCell(
 }
 
 const MAX_POINTS = 12;
-const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const SHORT_MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec"
+];
 
 function dayLabel(date: string): string {
   const [, month, day] = date.split("-");
@@ -239,7 +271,11 @@ function weekStart(date: string): string {
   return d.toISOString().slice(0, 10);
 }
 
-function group(items: Item[], keyOf: (date: string) => string, labelOf: (key: string) => string): TrendPoint[] {
+function group(
+  items: Item[],
+  keyOf: (date: string) => string,
+  labelOf: (key: string) => string
+): TrendPoint[] {
   const map = new Map<string, { income: number; expenses: number }>();
 
   for (const item of items) {
@@ -274,7 +310,12 @@ export function buildTrend(items: readonly Item[]): Trend | null {
   for (const granularity of attempts) {
     const points =
       granularity === "month"
-        ? group(list, date => date.slice(0, 7), key => `${SHORT_MONTHS[Number(key.slice(5)) - 1] ?? key.slice(5)} ${key.slice(2, 4)}`)
+        ? group(
+            list,
+            date => date.slice(0, 7),
+            key =>
+              `${SHORT_MONTHS[Number(key.slice(5)) - 1] ?? key.slice(5)} ${key.slice(2, 4)}`
+          )
         : granularity === "week"
           ? group(list, weekStart, dayLabel)
           : group(list, date => date, dayLabel);

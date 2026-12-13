@@ -69,7 +69,12 @@ describe("PDF report iframe", () => {
   it("is sandboxed so no script can run inside a report", async () => {
     const html = "<p>&lt;img src=x onerror=alert(1)&gt;</p>";
 
-    await savePdfDocument("report", {} as ReportTheme, () => {}, () => html);
+    await savePdfDocument(
+      "report",
+      {} as ReportTheme,
+      () => {},
+      () => html
+    );
 
     expect(iframes).toHaveLength(1);
 
@@ -82,7 +87,12 @@ describe("PDF report iframe", () => {
   });
 
   it("removes the iframe when drawing fails", async () => {
-    await savePdfDocument("report", {} as ReportTheme, () => {}, () => "<p>x</p>");
+    await savePdfDocument(
+      "report",
+      {} as ReportTheme,
+      () => {},
+      () => "<p>x</p>"
+    );
 
     expect(iframes[0].removed).toBe(true);
   });

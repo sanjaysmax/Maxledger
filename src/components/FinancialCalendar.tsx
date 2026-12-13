@@ -67,7 +67,10 @@ const longDate = (date: string): string =>
   });
 
 const monthTitle = (month: string): string =>
-  new Date(`${month}-01T00:00:00`).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+  new Date(`${month}-01T00:00:00`).toLocaleDateString("en-IN", {
+    month: "long",
+    year: "numeric"
+  });
 
 export interface CalendarProps extends CalendarInput {
   /** Same handler the Pending screen uses. Called only after the person confirms. */
@@ -86,7 +89,14 @@ interface DetailProps extends CalendarProps {
 }
 
 function EntryDetail(props: DetailProps) {
-  const { entry, today, transactions, pendingPayments, recurringEntries, cashDistributions } = props;
+  const {
+    entry,
+    today,
+    transactions,
+    pendingPayments,
+    recurringEntries,
+    cashDistributions
+  } = props;
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
   const lock = useRef(false);
@@ -94,17 +104,33 @@ function EntryDetail(props: DetailProps) {
   if (entry.ref.type === "transaction") {
     const item = transactions.find(row => row.id === entry.ref.id);
 
-    if (!item) return <p className="pl-muted">This transaction is no longer available.</p>;
+    if (!item)
+      return <p className="pl-muted">This transaction is no longer available.</p>;
 
     return (
       <div className="pc-detail">
         <dl>
-          <div><dt>Date</dt><dd>{formatDate(item.date)}</dd></div>
-          <div><dt>Category</dt><dd>{item.category}</dd></div>
-          {item.notes && <div><dt>Notes</dt><dd>{item.notes}</dd></div>}
+          <div>
+            <dt>Date</dt>
+            <dd>{formatDate(item.date)}</dd>
+          </div>
+          <div>
+            <dt>Category</dt>
+            <dd>{item.category}</dd>
+          </div>
+          {item.notes && (
+            <div>
+              <dt>Notes</dt>
+              <dd>{item.notes}</dd>
+            </div>
+          )}
         </dl>
 
-        <button type="button" className="pc-action" onClick={() => props.onOpenTransaction(item.id)}>
+        <button
+          type="button"
+          className="pc-action"
+          onClick={() => props.onOpenTransaction(item.id)}
+        >
           Open in Home
         </button>
       </div>
@@ -157,11 +183,32 @@ function EntryDetail(props: DetailProps) {
     return (
       <div className="pc-detail">
         <dl>
-          <div><dt>Customer</dt><dd>{payment.customerName}</dd></div>
-          <div><dt>Expected</dt><dd>{money(payment.expectedAmount)} on {formatDate(payment.expectedDate)}</dd></div>
-          <div><dt>Still due</dt><dd>{money(remaining)}</dd></div>
-          {payment.clientName && <div><dt>Client</dt><dd>{payment.clientName}</dd></div>}
-          {payment.location && <div><dt>Place</dt><dd>{payment.location}</dd></div>}
+          <div>
+            <dt>Customer</dt>
+            <dd>{payment.customerName}</dd>
+          </div>
+          <div>
+            <dt>Expected</dt>
+            <dd>
+              {money(payment.expectedAmount)} on {formatDate(payment.expectedDate)}
+            </dd>
+          </div>
+          <div>
+            <dt>Still due</dt>
+            <dd>{money(remaining)}</dd>
+          </div>
+          {payment.clientName && (
+            <div>
+              <dt>Client</dt>
+              <dd>{payment.clientName}</dd>
+            </div>
+          )}
+          {payment.location && (
+            <div>
+              <dt>Place</dt>
+              <dd>{payment.location}</dd>
+            </div>
+          )}
         </dl>
 
         {payment.receipts.length > 0 && (
@@ -178,7 +225,11 @@ function EntryDetail(props: DetailProps) {
           </ul>
         )}
 
-        {done && <p className="pl-notice" role="status">{done}</p>}
+        {done && (
+          <p className="pl-notice" role="status">
+            {done}
+          </p>
+        )}
 
         {canReceive && !done && (
           <form className="pc-form" onSubmit={submit}>
@@ -202,7 +253,11 @@ function EntryDetail(props: DetailProps) {
               </select>
             </label>
 
-            {error && <p className="pl-notice" role="alert">{error}</p>}
+            {error && (
+              <p className="pl-notice" role="alert">
+                {error}
+              </p>
+            )}
 
             <button type="submit" className="pc-action pc-primary">
               Confirm received
@@ -216,19 +271,43 @@ function EntryDetail(props: DetailProps) {
   if (entry.ref.type === "recurring") {
     const item = recurringEntries?.find(row => row.id === entry.ref.id);
 
-    if (!item) return <p className="pl-muted">This recurring entry is no longer available.</p>;
+    if (!item)
+      return <p className="pl-muted">This recurring entry is no longer available.</p>;
 
     return (
       <div className="pc-detail">
         <dl>
-          <div><dt>Amount</dt><dd>{money(item.amount)}</dd></div>
-          <div><dt>Repeats</dt><dd>{item.frequency}</dd></div>
-          <div><dt>This occurrence</dt><dd>{formatDate(entry.ref.dueDate)}</dd></div>
-          <div><dt>Mode</dt><dd>{item.mode === "automatic" ? "Recorded automatically" : "You confirm each time"}</dd></div>
-          {item.notes && <div><dt>Notes</dt><dd>{item.notes}</dd></div>}
+          <div>
+            <dt>Amount</dt>
+            <dd>{money(item.amount)}</dd>
+          </div>
+          <div>
+            <dt>Repeats</dt>
+            <dd>{item.frequency}</dd>
+          </div>
+          <div>
+            <dt>This occurrence</dt>
+            <dd>{formatDate(entry.ref.dueDate)}</dd>
+          </div>
+          <div>
+            <dt>Mode</dt>
+            <dd>
+              {item.mode === "automatic"
+                ? "Recorded automatically"
+                : "You confirm each time"}
+            </dd>
+          </div>
+          {item.notes && (
+            <div>
+              <dt>Notes</dt>
+              <dd>{item.notes}</dd>
+            </div>
+          )}
         </dl>
 
-        <p className="pl-muted">Confirm or skip it in Budgets. Nothing is recorded from here.</p>
+        <p className="pl-muted">
+          Confirm or skip it in Budgets. Nothing is recorded from here.
+        </p>
       </div>
     );
   }
@@ -241,18 +320,42 @@ function EntryDetail(props: DetailProps) {
     );
   }
 
-  const event = cashDistributions?.find(row => row.id === (entry.ref.parentId ?? entry.ref.id));
+  const event = cashDistributions?.find(
+    row => row.id === (entry.ref.parentId ?? entry.ref.id)
+  );
 
   if (!event) return <p className="pl-muted">This event is no longer available.</p>;
 
   return (
     <div className="pc-detail">
       <dl>
-        <div><dt>Event</dt><dd>{event.eventName}</dd></div>
-        <div><dt>Date</dt><dd>{formatDate(event.eventAttendedDate)}</dd></div>
-        {event.clientName && <div><dt>Client</dt><dd>{event.clientName}</dd></div>}
-        {event.location && <div><dt>Place</dt><dd>{event.location}</dd></div>}
-        <div><dt>Team</dt><dd>{event.members.length} members, {money(eventPaid(event))} paid of {money(eventAllocated(event))}</dd></div>
+        <div>
+          <dt>Event</dt>
+          <dd>{event.eventName}</dd>
+        </div>
+        <div>
+          <dt>Date</dt>
+          <dd>{formatDate(event.eventAttendedDate)}</dd>
+        </div>
+        {event.clientName && (
+          <div>
+            <dt>Client</dt>
+            <dd>{event.clientName}</dd>
+          </div>
+        )}
+        {event.location && (
+          <div>
+            <dt>Place</dt>
+            <dd>{event.location}</dd>
+          </div>
+        )}
+        <div>
+          <dt>Team</dt>
+          <dd>
+            {event.members.length} members, {money(eventPaid(event))} paid of{" "}
+            {money(eventAllocated(event))}
+          </dd>
+        </div>
       </dl>
 
       <p className="pl-muted">Manage payments in Distribution.</p>
@@ -260,14 +363,21 @@ function EntryDetail(props: DetailProps) {
   );
 }
 
-function EntryRow(props: DetailProps & { open: boolean; onToggle: () => void; showDate: boolean }) {
+function EntryRow(
+  props: DetailProps & { open: boolean; onToggle: () => void; showDate: boolean }
+) {
   const { entry, open, onToggle, showDate } = props;
   const colour = KIND_COLOUR[entry.kind];
   const sign = entry.flow === "income" ? "+" : entry.flow === "expense" ? "-" : "";
 
   return (
     <li className={`pc-entry ${open ? "pc-open" : ""}`}>
-      <button type="button" className="pc-entry-head" aria-expanded={open} onClick={onToggle}>
+      <button
+        type="button"
+        className="pc-entry-head"
+        aria-expanded={open}
+        onClick={onToggle}
+      >
         <Dot colour={colour} />
 
         <span className="pc-entry-text">
@@ -282,7 +392,11 @@ function EntryRow(props: DetailProps & { open: boolean; onToggle: () => void; sh
         </span>
 
         {entry.amountPaise !== null && entry.kind !== "event" && (
-          <span className={entry.flow === "income" ? "pl-in" : entry.flow === "expense" ? "pl-out" : ""}>
+          <span
+            className={
+              entry.flow === "income" ? "pl-in" : entry.flow === "expense" ? "pl-out" : ""
+            }
+          >
             {sign}
             {rupees(entry.amountPaise)}
           </span>
@@ -302,7 +416,8 @@ export default function FinancialCalendar(props: CalendarProps) {
   const [filters, setFilters] = useState<CalendarFilters>(NO_FILTERS);
   const [openId, setOpenId] = useState("");
   const [paymentReminders, setPaymentReminders] = useState<boolean | null>(null);
-  const [recurringReminders, setRecurringReminders] = useState<RecurringReminderPrefs | null>(null);
+  const [recurringReminders, setRecurringReminders] =
+    useState<RecurringReminderPrefs | null>(null);
 
   const input: CalendarInput = useMemo(
     () => ({
@@ -328,7 +443,9 @@ export default function FinancialCalendar(props: CalendarProps) {
 
     if (paymentRemindersAvailable()) {
       void isPaymentRemindersEnabled().then(value => alive && setPaymentReminders(value));
-      void getRecurringReminderPrefs().then(value => alive && setRecurringReminders(value));
+      void getRecurringReminderPrefs().then(
+        value => alive && setRecurringReminders(value)
+      );
     }
 
     return () => {
@@ -360,7 +477,10 @@ export default function FinancialCalendar(props: CalendarProps) {
   const overdueShown = useMemo(() => filterEntries(overdue, filters), [overdue, filters]);
 
   const upcoming = useMemo(
-    () => (view === "upcoming" ? filterEntries(upcomingEntries(input, today, UPCOMING_DAYS), filters) : []),
+    () =>
+      view === "upcoming"
+        ? filterEntries(upcomingEntries(input, today, UPCOMING_DAYS), filters)
+        : [],
     [view, input, today, filters]
   );
 
@@ -442,11 +562,15 @@ export default function FinancialCalendar(props: CalendarProps) {
           Category
           <select
             value={filters.category}
-            onChange={event => setFilters(current => ({ ...current, category: event.target.value }))}
+            onChange={event =>
+              setFilters(current => ({ ...current, category: event.target.value }))
+            }
           >
             <option value="">All categories</option>
             {categories.map(name => (
-              <option key={name} value={name}>{name}</option>
+              <option key={name} value={name}>
+                {name}
+              </option>
             ))}
           </select>
         </label>
@@ -456,7 +580,9 @@ export default function FinancialCalendar(props: CalendarProps) {
             <input
               type="checkbox"
               checked={filters.eventsOnly}
-              onChange={event => setFilters(current => ({ ...current, eventsOnly: event.target.checked }))}
+              onChange={event =>
+                setFilters(current => ({ ...current, eventsOnly: event.target.checked }))
+              }
             />
             Events only
           </label>
@@ -465,13 +591,19 @@ export default function FinancialCalendar(props: CalendarProps) {
             <input
               type="checkbox"
               checked={filters.overdueOnly}
-              onChange={event => setFilters(current => ({ ...current, overdueOnly: event.target.checked }))}
+              onChange={event =>
+                setFilters(current => ({ ...current, overdueOnly: event.target.checked }))
+              }
             />
             Overdue only
           </label>
 
           {filtersActive(filters) && (
-            <button type="button" className="pc-action" onClick={() => setFilters(NO_FILTERS)}>
+            <button
+              type="button"
+              className="pc-action"
+              onClick={() => setFilters(NO_FILTERS)}
+            >
               Clear filters
             </button>
           )}
@@ -489,18 +621,28 @@ export default function FinancialCalendar(props: CalendarProps) {
       {!empty && view === "month" && (
         <div className="pl-card">
           <div className="pc-nav">
-            <button type="button" aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))}>
+            <button
+              type="button"
+              aria-label="Previous month"
+              onClick={() => setMonth(shiftMonth(month, -1))}
+            >
               <ChevronLeft size={20} />
             </button>
             <h3>{monthTitle(month)}</h3>
-            <button type="button" aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))}>
+            <button
+              type="button"
+              aria-label="Next month"
+              onClick={() => setMonth(shiftMonth(month, 1))}
+            >
               <ChevronRight size={20} />
             </button>
           </div>
 
           <div className="pc-grid" role="group" aria-label={monthTitle(month)}>
             {WEEKDAYS.map((name, index) => (
-              <span key={index} className="pc-weekday" aria-hidden="true">{name}</span>
+              <span key={index} className="pc-weekday" aria-hidden="true">
+                {name}
+              </span>
             ))}
 
             {grid.map(date => {
@@ -523,9 +665,11 @@ export default function FinancialCalendar(props: CalendarProps) {
                 >
                   <span>{Number(date.slice(8))}</span>
                   <span className="pc-dots">
-                    {dayColours(list).slice(0, 4).map(colour => (
-                      <Dot key={colour} colour={colour} />
-                    ))}
+                    {dayColours(list)
+                      .slice(0, 4)
+                      .map(colour => (
+                        <Dot key={colour} colour={colour} />
+                      ))}
                   </span>
                 </button>
               );
@@ -545,18 +689,28 @@ export default function FinancialCalendar(props: CalendarProps) {
       {!empty && view !== "upcoming" && view !== "week" && (
         <div className="pl-card">
           <div className="pc-nav">
-            <button type="button" aria-label="Previous day" onClick={() => pickDate(addDays(selected, -1))}>
+            <button
+              type="button"
+              aria-label="Previous day"
+              onClick={() => pickDate(addDays(selected, -1))}
+            >
               <ChevronLeft size={20} />
             </button>
             <h3>{longDate(selected)}</h3>
-            <button type="button" aria-label="Next day" onClick={() => pickDate(addDays(selected, 1))}>
+            <button
+              type="button"
+              aria-label="Next day"
+              onClick={() => pickDate(addDays(selected, 1))}
+            >
               <ChevronRight size={20} />
             </button>
           </div>
 
           {dayList.length === 0 ? (
             <p className="pl-muted">
-              {filtersActive(filters) ? "Nothing matches the filters on this day." : "Nothing on this day."}
+              {filtersActive(filters)
+                ? "Nothing matches the filters on this day."
+                : "Nothing on this day."}
             </p>
           ) : (
             rows(dayList, false)
@@ -567,11 +721,21 @@ export default function FinancialCalendar(props: CalendarProps) {
       {!empty && view === "week" && (
         <div className="pl-card">
           <div className="pc-nav">
-            <button type="button" aria-label="Previous week" onClick={() => pickDate(addDays(selected, -7))}>
+            <button
+              type="button"
+              aria-label="Previous week"
+              onClick={() => pickDate(addDays(selected, -7))}
+            >
               <ChevronLeft size={20} />
             </button>
-            <h3>{formatDate(week[0])} to {formatDate(week[6])}</h3>
-            <button type="button" aria-label="Next week" onClick={() => pickDate(addDays(selected, 7))}>
+            <h3>
+              {formatDate(week[0])} to {formatDate(week[6])}
+            </h3>
+            <button
+              type="button"
+              aria-label="Next week"
+              onClick={() => pickDate(addDays(selected, 7))}
+            >
               <ChevronRight size={20} />
             </button>
           </div>
@@ -581,8 +745,14 @@ export default function FinancialCalendar(props: CalendarProps) {
 
             return (
               <section key={date} className="pc-week-day">
-                <h4 className={date === today ? "pc-today-label" : ""}>{longDate(date)}</h4>
-                {list.length === 0 ? <p className="pl-muted">Nothing</p> : rows(list, false)}
+                <h4 className={date === today ? "pc-today-label" : ""}>
+                  {longDate(date)}
+                </h4>
+                {list.length === 0 ? (
+                  <p className="pl-muted">Nothing</p>
+                ) : (
+                  rows(list, false)
+                )}
               </section>
             );
           })}
@@ -601,7 +771,9 @@ export default function FinancialCalendar(props: CalendarProps) {
           <div className="pl-card">
             <h3>Next {UPCOMING_DAYS} days</h3>
             {upcoming.length === 0 ? (
-              <p className="pl-muted">Nothing scheduled in the next {UPCOMING_DAYS} days.</p>
+              <p className="pl-muted">
+                Nothing scheduled in the next {UPCOMING_DAYS} days.
+              </p>
             ) : (
               rows(upcoming, true)
             )}
@@ -621,7 +793,9 @@ export default function FinancialCalendar(props: CalendarProps) {
                 <strong>Pending payments</strong>
                 <small>Due today and overdue</small>
               </div>
-              <span>{paymentReminders === null ? "..." : paymentReminders ? "On" : "Off"}</span>
+              <span>
+                {paymentReminders === null ? "..." : paymentReminders ? "On" : "Off"}
+              </span>
             </li>
 
             <li>
@@ -633,14 +807,20 @@ export default function FinancialCalendar(props: CalendarProps) {
                     : "Bills and repeating income"}
                 </small>
               </div>
-              <span>{recurringReminders === null ? "..." : recurringReminders.enabled ? "On" : "Off"}</span>
+              <span>
+                {recurringReminders === null
+                  ? "..."
+                  : recurringReminders.enabled
+                    ? "On"
+                    : "Off"}
+              </span>
             </li>
           </ul>
         )}
 
         <p className="pl-muted">
-          Team payments have no due date, so they have no reminder. A reminder only notifies you.
-          Nothing is recorded until you confirm it.
+          Team payments have no due date, so they have no reminder. A reminder only
+          notifies you. Nothing is recorded until you confirm it.
         </p>
 
         <button type="button" className="pc-action" onClick={props.onOpenSettings}>

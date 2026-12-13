@@ -159,16 +159,14 @@ export default function RecurringEntries({
     ...entryCategories(categories, type),
     ...categories.filter(
       item =>
-        item.type === type &&
-        item.name === category &&
-        hasChildren(categories, item.id)
+        item.type === type && item.name === category && hasChildren(categories, item.id)
     )
   ];
 
   // If the chosen category does not belong to this type, fall back to the first one.
   const chosenCategory = categoryOptions.some(item => item.name === category)
     ? category
-    : categoryOptions[0]?.name ?? "";
+    : (categoryOptions[0]?.name ?? "");
 
   const counts = useMemo(
     () => ({
@@ -194,13 +192,19 @@ export default function RecurringEntries({
     return { income, expense };
   }, [entries]);
 
-  const dueNow = useMemo(() => dueForConfirmation(entries, todayText), [entries, todayText]);
+  const dueNow = useMemo(
+    () => dueForConfirmation(entries, todayText),
+    [entries, todayText]
+  );
 
   const upcoming = useMemo(() => {
     const limit = addDays(todayText, UPCOMING_DAYS);
 
     return entries
-      .filter(item => item.status === "active" && item.nextDueDate !== "" && item.nextDueDate <= limit)
+      .filter(
+        item =>
+          item.status === "active" && item.nextDueDate !== "" && item.nextDueDate <= limit
+      )
       .sort((a, b) => a.nextDueDate.localeCompare(b.nextDueDate))
       .slice(0, 5);
   }, [entries, todayText]);
@@ -291,7 +295,8 @@ export default function RecurringEntries({
     if (!chosenCategory) return setError(`Add a ${type} category first.`);
     if (!isValidIsoDate(startDate)) return setError("Choose a valid start date.");
     if (endDate && !isValidIsoDate(endDate)) return setError("Choose a valid end date.");
-    if (endDate && endDate < startDate) return setError("The end date cannot be before the start date.");
+    if (endDate && endDate < startDate)
+      return setError("The end date cannot be before the start date.");
 
     if (
       frequency === "custom" &&
@@ -339,7 +344,12 @@ export default function RecurringEntries({
         const next = nextOccurrenceOnOrAfter(shape, from);
 
         nextDueDate = next ?? "";
-        status = next === null ? "completed" : existing.status === "completed" ? "active" : existing.status;
+        status =
+          next === null
+            ? "completed"
+            : existing.status === "completed"
+              ? "active"
+              : existing.status;
       } else {
         nextDueDate = existing.nextDueDate;
         status = existing.status;
@@ -371,9 +381,14 @@ export default function RecurringEntries({
       updatedAt: now
     });
 
-    if (!entry) return setError("This entry could not be saved. Please check the details.");
+    if (!entry)
+      return setError("This entry could not be saved. Please check the details.");
 
-    onChange(existing ? entries.map(item => (item.id === existing.id ? entry : item)) : [...entries, entry]);
+    onChange(
+      existing
+        ? entries.map(item => (item.id === existing.id ? entry : item))
+        : [...entries, entry]
+    );
 
     // Show the list the entry now belongs to, so it never seems to disappear.
     setStatusFilter(entry.status);
@@ -385,7 +400,9 @@ export default function RecurringEntries({
   function pauseEntry(item: RecurringEntry) {
     onChange(
       entries.map(entry =>
-        entry.id === item.id ? { ...entry, status: "paused", updatedAt: Date.now() } : entry
+        entry.id === item.id
+          ? { ...entry, status: "paused", updatedAt: Date.now() }
+          : entry
       )
     );
   }
@@ -451,8 +468,8 @@ export default function RecurringEntries({
             </div>
           </div>
           <p className="form-hint rec-note">
-            Average of your active entries. Planned figures only: they are not counted in your
-            real income or expenses.
+            Average of your active entries. Planned figures only: they are not counted in
+            your real income or expenses.
           </p>
         </>
       )}
@@ -464,12 +481,21 @@ export default function RecurringEntries({
         aria-controls="recurring-form"
         onClick={toggleForm}
       >
-        {showForm ? <X size={18} strokeWidth={1.5} /> : <Plus size={18} strokeWidth={1.5} />}
+        {showForm ? (
+          <X size={18} strokeWidth={1.5} />
+        ) : (
+          <Plus size={18} strokeWidth={1.5} />
+        )}
         {showForm ? "Close" : "Add recurring entry"}
       </button>
 
       {showForm && (
-        <form id="recurring-form" className="transaction-form rec-form" onSubmit={saveEntry} noValidate>
+        <form
+          id="recurring-form"
+          className="transaction-form rec-form"
+          onSubmit={saveEntry}
+          noValidate
+        >
           <h3>{editingId ? "Edit recurring entry" : "New recurring entry"}</h3>
 
           <label htmlFor="rec-name">Entry name</label>
@@ -518,7 +544,9 @@ export default function RecurringEntries({
             value={chosenCategory}
             onChange={event => setCategory(event.target.value)}
           >
-            {categoryOptions.length === 0 && <option value="">No {type} categories</option>}
+            {categoryOptions.length === 0 && (
+              <option value="">No {type} categories</option>
+            )}
             {categoryOptions.map(item => (
               <option key={item.id} value={item.name}>
                 {categoryPath(categories, item)}
@@ -577,7 +605,9 @@ export default function RecurringEntries({
                 <select
                   id="rec-unit"
                   value={intervalUnit}
-                  onChange={event => setIntervalUnit(event.target.value as RecurrenceUnit)}
+                  onChange={event =>
+                    setIntervalUnit(event.target.value as RecurrenceUnit)
+                  }
                 >
                   {UNITS.map(item => (
                     <option key={item} value={item}>
@@ -630,10 +660,11 @@ export default function RecurringEntries({
           />
 
           <p className="form-hint">
-            This only saves the schedule. It is not counted as income or expense until a real
-            transaction is created from it. A start date in the past creates the missed
-            transactions for automatic entries, or lists them for you to confirm.
-            {editingId && " Changing the schedule recalculates the next due date from today."}
+            This only saves the schedule. It is not counted as income or expense until a
+            real transaction is created from it. A start date in the past creates the
+            missed transactions for automatic entries, or lists them for you to confirm.
+            {editingId &&
+              " Changing the schedule recalculates the next due date from today."}
           </p>
 
           {error && (
@@ -650,9 +681,14 @@ export default function RecurringEntries({
       )}
 
       {dueNow.length > 0 && (
-        <div className="rec-due mx-card" role="region" aria-label="Waiting for your confirmation">
+        <div
+          className="rec-due mx-card"
+          role="region"
+          aria-label="Waiting for your confirmation"
+        >
           <h3>
-            <Check size={18} strokeWidth={1.5} aria-hidden="true" /> Waiting for you · {dueNow.length}
+            <Check size={18} strokeWidth={1.5} aria-hidden="true" /> Waiting for you ·{" "}
+            {dueNow.length}
           </h3>
           <ul>
             {dueNow.map(item => (
@@ -695,7 +731,8 @@ export default function RecurringEntries({
       {upcoming.length > 0 && (
         <div className="rec-upcoming mx-card">
           <h3>
-            <CalendarDays size={18} strokeWidth={1.5} aria-hidden="true" /> Upcoming · next {UPCOMING_DAYS} days
+            <CalendarDays size={18} strokeWidth={1.5} aria-hidden="true" /> Upcoming ·
+            next {UPCOMING_DAYS} days
           </h3>
           <ul>
             {upcoming.map(item => (
@@ -703,7 +740,9 @@ export default function RecurringEntries({
                 <span className="rec-up-name">{item.name}</span>
                 <span
                   className={
-                    item.nextDueDate < todayText ? "rec-overdue mx-badge mx-badge--bad" : "rec-up-date"
+                    item.nextDueDate < todayText
+                      ? "rec-overdue mx-badge mx-badge--bad"
+                      : "rec-up-date"
                   }
                 >
                   {item.nextDueDate < todayText ? "Overdue · " : ""}
@@ -730,7 +769,11 @@ export default function RecurringEntries({
               placeholder="Search name, category or notes"
             />
             {search && (
-              <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setSearch("")}
+              >
                 <X size={18} strokeWidth={1.5} />
               </button>
             )}
@@ -763,7 +806,9 @@ export default function RecurringEntries({
           compact
           icon={<Search />}
           title={search ? "No entries match your search" : `No ${statusFilter} entries`}
-          hint={search ? "Try another word or clear the search." : "Entries will appear here."}
+          hint={
+            search ? "Try another word or clear the search." : "Entries will appear here."
+          }
         />
       ) : (
         <ul className="rec-list" aria-label="Recurring entries">
@@ -788,28 +833,44 @@ export default function RecurringEntries({
                     {STATUS_LABEL[item.status]}
                   </span>
                   {item.status === "active" && (
-                    <span className={`rec-next mx-badge rec-next-${due.tone} ${NEXT_BADGE[due.tone]}`}>
-                      <CalendarDays size={14} strokeWidth={1.5} aria-hidden="true" /> {due.text}
+                    <span
+                      className={`rec-next mx-badge rec-next-${due.tone} ${NEXT_BADGE[due.tone]}`}
+                    >
+                      <CalendarDays size={14} strokeWidth={1.5} aria-hidden="true" />{" "}
+                      {due.text}
                     </span>
                   )}
                 </div>
 
                 <p className="rec-meta">
-                  {item.category} · {item.mode === "automatic" ? "Automatic" : "Confirm first"}
+                  {item.category} ·{" "}
+                  {item.mode === "automatic" ? "Automatic" : "Confirm first"}
                   {item.endDate ? ` · Ends ${formatDate(item.endDate)}` : ""}
                 </p>
 
                 <div className="rec-actions">
-                  <button type="button" aria-label={`Edit ${item.name}`} onClick={() => startEdit(item)}>
+                  <button
+                    type="button"
+                    aria-label={`Edit ${item.name}`}
+                    onClick={() => startEdit(item)}
+                  >
                     <Pencil size={18} strokeWidth={1.5} /> Edit
                   </button>
                   {item.status === "active" && (
-                    <button type="button" aria-label={`Pause ${item.name}`} onClick={() => pauseEntry(item)}>
+                    <button
+                      type="button"
+                      aria-label={`Pause ${item.name}`}
+                      onClick={() => pauseEntry(item)}
+                    >
                       <Pause size={18} strokeWidth={1.5} /> Pause
                     </button>
                   )}
                   {item.status === "paused" && (
-                    <button type="button" aria-label={`Resume ${item.name}`} onClick={() => resumeEntry(item)}>
+                    <button
+                      type="button"
+                      aria-label={`Resume ${item.name}`}
+                      onClick={() => resumeEntry(item)}
+                    >
                       <Play size={18} strokeWidth={1.5} /> Resume
                     </button>
                   )}

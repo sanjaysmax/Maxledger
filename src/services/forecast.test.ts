@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { buildForecast, forecastWindow, type ForecastInput } from "./forecast";
 import { occurrenceTransactionId } from "./recurringModel";
-import type { CashDistribution, PendingPayment, RecurringEntry, Transaction } from "../types";
+import type {
+  CashDistribution,
+  PendingPayment,
+  RecurringEntry,
+  Transaction
+} from "../types";
 
 const TODAY = "2026-06-15";
 
-const tx = (over: Partial<Transaction> & Pick<Transaction, "type" | "amount" | "date">): Transaction => ({
+const tx = (
+  over: Partial<Transaction> & Pick<Transaction, "type" | "amount" | "date">
+): Transaction => ({
   id: `t_${Math.random().toString(36).slice(2)}`,
   title: "Item",
   category: "General",
@@ -61,14 +68,21 @@ const run = (data: ForecastInput, period: "7d" | "30d" | "90d" | "6m" = "30d") =
 
 describe("forecastWindow", () => {
   it("covers today plus the next days", () => {
-    expect(forecastWindow("7d", TODAY)).toMatchObject({ from: TODAY, to: "2026-06-21", days: 7 });
+    expect(forecastWindow("7d", TODAY)).toMatchObject({
+      from: TODAY,
+      to: "2026-06-21",
+      days: 7
+    });
     expect(forecastWindow("30d", TODAY)).toMatchObject({ to: "2026-07-14", days: 30 });
     expect(forecastWindow("90d", TODAY)).toMatchObject({ days: 90 });
     expect(forecastWindow("6m", TODAY)).toMatchObject({ to: "2026-12-14" });
   });
 
   it("moves a past start to today and explains it", () => {
-    const window = forecastWindow("custom", TODAY, { from: "2026-01-01", to: "2026-06-30" });
+    const window = forecastWindow("custom", TODAY, {
+      from: "2026-01-01",
+      to: "2026-06-30"
+    });
 
     expect(window?.from).toBe(TODAY);
     expect(window?.note).toMatch(/starts today/);
@@ -76,8 +90,12 @@ describe("forecastWindow", () => {
 
   it("rejects an unusable custom range and caps a far one", () => {
     expect(forecastWindow("custom", TODAY)).toBeNull();
-    expect(forecastWindow("custom", TODAY, { from: "2026-07-10", to: "2026-07-01" })).toBeNull();
-    expect(forecastWindow("custom", TODAY, { from: "2026-02-31", to: "2026-07-01" })).toBeNull();
+    expect(
+      forecastWindow("custom", TODAY, { from: "2026-07-10", to: "2026-07-01" })
+    ).toBeNull();
+    expect(
+      forecastWindow("custom", TODAY, { from: "2026-02-31", to: "2026-07-01" })
+    ).toBeNull();
 
     const far = forecastWindow("custom", TODAY, { from: TODAY, to: "2040-01-01" });
 
@@ -117,7 +135,9 @@ describe("buildForecast", () => {
         pendingPayments: [
           pending({
             status: "partially_paid",
-            receipts: [{ id: "x", amount: 4000, receivedDate: "2026-06-10", method: "Cash" }]
+            receipts: [
+              { id: "x", amount: 4000, receivedDate: "2026-06-10", method: "Cash" }
+            ]
           })
         ]
       })
@@ -130,7 +150,12 @@ describe("buildForecast", () => {
     const result = run(
       input({
         pendingPayments: [
-          pending({ id: "paid", receipts: [{ id: "x", amount: 10000, receivedDate: "2026-06-10", method: "Cash" }] }),
+          pending({
+            id: "paid",
+            receipts: [
+              { id: "x", amount: 10000, receivedDate: "2026-06-10", method: "Cash" }
+            ]
+          }),
           pending({ id: "gone", status: "cancelled" })
         ]
       })
@@ -170,7 +195,10 @@ describe("buildForecast", () => {
     });
 
     const open = run(input({ recurringEntries: [entry] }), "90d");
-    const done = run(input({ transactions: [handled], recurringEntries: [entry] }), "90d");
+    const done = run(
+      input({ transactions: [handled], recurringEntries: [entry] }),
+      "90d"
+    );
 
     // 20 Jun, 20 Jul, 20 Aug, 20 Sep fall inside 90 days from 15 Jun.
     expect(open.recurringExpensesPaise).toBe(3 * 500_000);
@@ -181,7 +209,10 @@ describe("buildForecast", () => {
   it("skips paused and completed recurring entries", () => {
     const result = run(
       input({
-        recurringEntries: [recurring({ status: "paused" }), recurring({ id: "r2", nextDueDate: "" })]
+        recurringEntries: [
+          recurring({ status: "paused" }),
+          recurring({ id: "r2", nextDueDate: "" })
+        ]
       })
     );
 
@@ -189,7 +220,14 @@ describe("buildForecast", () => {
   });
 
   it("counts a recurring entry that is already due today and flags it", () => {
-    const result = run(input({ recurringEntries: [recurring({ startDate: "2026-06-10", nextDueDate: "2026-06-10" })] }), "7d");
+    const result = run(
+      input({
+        recurringEntries: [
+          recurring({ startDate: "2026-06-10", nextDueDate: "2026-06-10" })
+        ]
+      }),
+      "7d"
+    );
     const first = result.items[0];
 
     expect(first.date).toBe(TODAY);
@@ -224,7 +262,10 @@ describe("buildForecast", () => {
   });
 
   it("opens a later window from the projected balance", () => {
-    const window = forecastWindow("custom", TODAY, { from: "2026-06-25", to: "2026-07-05" });
+    const window = forecastWindow("custom", TODAY, {
+      from: "2026-06-25",
+      to: "2026-07-05"
+    });
 
     if (!window) throw new Error("window");
 
@@ -267,7 +308,9 @@ describe("buildForecast", () => {
   });
 
   it("offers a usual-spending estimate only with enough history", () => {
-    const few = run(input({ transactions: [tx({ type: "expense", amount: 100, date: "2026-06-10" })] }));
+    const few = run(
+      input({ transactions: [tx({ type: "expense", amount: 100, date: "2026-06-10" })] })
+    );
 
     expect(few.estimate.available).toBe(false);
     expect(few.estimate.reason).toMatch(/at least/);
@@ -276,7 +319,11 @@ describe("buildForecast", () => {
     const history = [
       tx({ type: "income", amount: 90000, date: "2026-04-01" }),
       ...[10, 20, 30, 40, 50, 60].map(back =>
-        tx({ type: "expense", amount: 600, date: `2026-05-${String(31 - back / 10).padStart(2, "0")}` })
+        tx({
+          type: "expense",
+          amount: 600,
+          date: `2026-05-${String(31 - back / 10).padStart(2, "0")}`
+        })
       )
     ];
     const enough = run(input({ transactions: history }), "7d");
@@ -285,7 +332,9 @@ describe("buildForecast", () => {
     expect(enough.estimate.dailyPaise).toBeGreaterThan(0);
     // Known-only closing is untouched; the estimate is shown separately.
     expect(enough.closingPaise).toBe(enough.openingPaise);
-    expect(enough.closingWithEstimatePaise).toBe(enough.closingPaise - enough.estimatedSpendPaise);
+    expect(enough.closingWithEstimatePaise).toBe(
+      enough.closingPaise - enough.estimatedSpendPaise
+    );
   });
 
   it("compares the same number of recorded days before today", () => {

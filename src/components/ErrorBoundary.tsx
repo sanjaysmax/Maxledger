@@ -64,10 +64,7 @@ export default class ErrorBoundary extends Component<Props, State> {
     const whole = this.props.scope === "app";
 
     return (
-      <main
-        className={`error-screen ${whole ? "error-screen-app" : ""}`}
-        role="alert"
-      >
+      <main className={`error-screen ${whole ? "error-screen-app" : ""}`} role="alert">
         <div className="error-screen-icon" aria-hidden="true">
           <AlertTriangle />
         </div>
@@ -107,9 +104,7 @@ export default class ErrorBoundary extends Component<Props, State> {
         )}
 
         {rescue === "failed" && (
-          <p className="error-screen-note">
-            Could not save a copy. Please try again.
-          </p>
+          <p className="error-screen-note">Could not save a copy. Please try again.</p>
         )}
 
         <details className="error-screen-details">

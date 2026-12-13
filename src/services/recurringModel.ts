@@ -25,8 +25,17 @@ export const RECURRENCE_FREQUENCIES: readonly RecurrenceFrequency[] = [
   "custom"
 ];
 
-export const RECURRENCE_UNITS: readonly RecurrenceUnit[] = ["days", "weeks", "months", "years"];
-export const RECURRING_STATUSES: readonly RecurringStatus[] = ["active", "paused", "completed"];
+export const RECURRENCE_UNITS: readonly RecurrenceUnit[] = [
+  "days",
+  "weeks",
+  "months",
+  "years"
+];
+export const RECURRING_STATUSES: readonly RecurringStatus[] = [
+  "active",
+  "paused",
+  "completed"
+];
 export const RECURRING_MODES: readonly RecurringMode[] = ["automatic", "manual"];
 
 /** Fixed steps for the named frequencies, in a single unit. */
@@ -46,7 +55,9 @@ export const FREQUENCY_STEP: Record<
 export const MAX_INTERVAL = 365;
 
 /** The step of an entry: how many of which unit between occurrences. */
-export function stepOf(entry: Pick<RecurringEntry, "frequency" | "interval" | "intervalUnit">): {
+export function stepOf(
+  entry: Pick<RecurringEntry, "frequency" | "interval" | "intervalUnit">
+): {
   every: number;
   unit: RecurrenceUnit;
 } {
@@ -80,7 +91,9 @@ export function isOccurrenceHandled(
   if (deletedIds?.includes(id)) return true;
 
   return transactions.some(
-    item => item.id === id || (item.recurringId === entryId && item.recurringDueDate === dueDate)
+    item =>
+      item.id === id ||
+      (item.recurringId === entryId && item.recurringDueDate === dueDate)
   );
 }
 
@@ -109,7 +122,12 @@ export function normalizeRecurringEntry(raw: unknown): RecurringEntry | null {
 
   const amount = raw.amount;
 
-  if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0 || amount > MAX_AMOUNT) {
+  if (
+    typeof amount !== "number" ||
+    !Number.isFinite(amount) ||
+    amount <= 0 ||
+    amount > MAX_AMOUNT
+  ) {
     return null;
   }
 
@@ -154,7 +172,7 @@ export function normalizeRecurringEntry(raw: unknown): RecurringEntry | null {
 
   // A missing next date falls back to the start date; the engine moves it on.
   const nextDueDate =
-    status === "completed" ? storedNext ?? "" : storedNext ?? startDate;
+    status === "completed" ? (storedNext ?? "") : (storedNext ?? startDate);
 
   if (nextDueDate !== "" && !isValidIsoDate(nextDueDate)) return null;
 

@@ -46,7 +46,10 @@ describe("cash distribution totals are exact", () => {
   });
 
   it("leaves no fake balance after many small payments", () => {
-    const m = member(100, Array.from({ length: 1000 }, () => 0.1));
+    const m = member(
+      100,
+      Array.from({ length: 1000 }, () => 0.1)
+    );
 
     expect(memberPending(m)).toBe(0);
     expect(memberStatus(m)).toBe("paid");
@@ -69,7 +72,9 @@ describe("cash distribution totals are exact", () => {
   });
 
   it("marks an event paid when every member is settled", () => {
-    expect(eventStatus(event([member(0.3, [0.1, 0.2]), member(1.1, [1.1])]))).toBe("paid");
+    expect(eventStatus(event([member(0.3, [0.1, 0.2]), member(1.1, [1.1])]))).toBe(
+      "paid"
+    );
   });
 });
 

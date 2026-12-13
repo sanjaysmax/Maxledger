@@ -2,11 +2,7 @@ import type { PendingPayment } from "../types";
 import { subMoney, sumMoney } from "./money";
 
 export type PendingStatusKey =
-  | "pending"
-  | "partially_paid"
-  | "overdue"
-  | "paid"
-  | "cancelled";
+  "pending" | "partially_paid" | "overdue" | "paid" | "cancelled";
 
 export const PENDING_STATUS_LABELS: Record<PendingStatusKey, string> = {
   pending: "Pending",

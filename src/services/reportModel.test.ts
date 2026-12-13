@@ -2,8 +2,19 @@ import { describe, expect, it } from "vitest";
 import { buildLedgerModel, monthLabel } from "./reportModel";
 import { calculateTotals } from "./totals";
 
-const tx = (id: string, type: "income" | "expense", amount: number, category: string, date: string) => ({
-  id, title: id, type, amount, category, date
+const tx = (
+  id: string,
+  type: "income" | "expense",
+  amount: number,
+  category: string,
+  date: string
+) => ({
+  id,
+  title: id,
+  type,
+  amount,
+  category,
+  date
 });
 
 describe("buildLedgerModel", () => {
@@ -48,7 +59,9 @@ describe("buildLedgerModel", () => {
   });
 
   it("handles income-only and expense-only data", () => {
-    expect(buildLedgerModel([tx("a", "income", 5, "x", "2026-01-01")]).expense.count).toBe(0);
+    expect(
+      buildLedgerModel([tx("a", "income", 5, "x", "2026-01-01")]).expense.count
+    ).toBe(0);
     const e = buildLedgerModel([tx("a", "expense", 5, "x", "2026-01-01")]);
     expect(e.savingsRate).toBe(0);
     expect(e.income.highest).toBeNull();
@@ -63,7 +76,12 @@ import { buildTrend } from "./reportModel";
 
 describe("buildTrend", () => {
   const t = (id: string, type: "income" | "expense", amount: number, date: string) => ({
-    id, title: id, type, amount, category: "c", date
+    id,
+    title: id,
+    type,
+    amount,
+    category: "c",
+    date
   });
 
   it("returns null with a single period", () => {
@@ -72,21 +90,35 @@ describe("buildTrend", () => {
   });
 
   it("uses months when the data spans two or more months", () => {
-    const trend = buildTrend([t("a", "income", 100, "2026-01-30"), t("b", "expense", 40, "2026-02-02")]);
+    const trend = buildTrend([
+      t("a", "income", 100, "2026-01-30"),
+      t("b", "expense", 40, "2026-02-02")
+    ]);
     expect(trend?.granularity).toBe("month");
     expect(trend?.points.map(p => p.net)).toEqual([100, -40]);
   });
 
   it("uses weeks inside one month, days inside one week", () => {
-    const weeks = buildTrend([t("a", "income", 1, "2026-03-02"), t("b", "income", 2, "2026-03-12")]);
+    const weeks = buildTrend([
+      t("a", "income", 1, "2026-03-02"),
+      t("b", "income", 2, "2026-03-12")
+    ]);
     expect(weeks?.granularity).toBe("week");
-    const days = buildTrend([t("a", "income", 1, "2026-03-02"), t("b", "expense", 2, "2026-03-04")]);
+    const days = buildTrend([
+      t("a", "income", 1, "2026-03-02"),
+      t("b", "expense", 2, "2026-03-04")
+    ]);
     expect(days?.granularity).toBe("day");
   });
 
   it("keeps only the latest 12 periods and says so", () => {
     const list = Array.from({ length: 14 }, (_, i) =>
-      t(String(i), "income", 1, `${2025 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}-05`)
+      t(
+        String(i),
+        "income",
+        1,
+        `${2025 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}-05`
+      )
     );
     const trend = buildTrend(list);
     expect(trend?.points).toHaveLength(12);

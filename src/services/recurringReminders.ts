@@ -60,7 +60,10 @@ export function buildRecurringReminderPlan(
   const today = dateKey(now);
 
   const active = entries.filter(
-    entry => entry.status === "active" && entry.nextDueDate !== "" && isValidIsoDate(entry.nextDueDate)
+    entry =>
+      entry.status === "active" &&
+      entry.nextDueDate !== "" &&
+      isValidIsoDate(entry.nextDueDate)
   );
 
   const plan: PlannedReminder[] = [];
@@ -87,7 +90,8 @@ export function buildRecurringReminderPlan(
           id: reminderId(`${entry.id}@${date}`, "due"),
           kind: "due",
           at: dueAt,
-          title: entry.type === "income" ? "Recurring income due" : "Recurring payment due",
+          title:
+            entry.type === "income" ? "Recurring income due" : "Recurring payment due",
           body:
             entry.mode === "automatic"
               ? `${entry.name} · ${amount} is due today. It is added when you open MaxLedger.`
@@ -129,13 +133,18 @@ export function buildRecurringReminderPlan(
 
   if (late.length > 0) {
     const nextMorning =
-      atHour(today, hour).getTime() > now.getTime() ? atHour(today, hour) : atHour(today, hour, 1);
+      atHour(today, hour).getTime() > now.getTime()
+        ? atHour(today, hour)
+        : atHour(today, hour, 1);
 
     plan.push({
       id: RECURRING_DIGEST_ID,
       kind: "digest",
       at: nextMorning,
-      title: late.length === 1 ? "1 recurring entry is waiting" : `${late.length} recurring entries are waiting`,
+      title:
+        late.length === 1
+          ? "1 recurring entry is waiting"
+          : `${late.length} recurring entries are waiting`,
       body: `${names(late)}. Open MaxLedger to review.`
     });
   }

@@ -20,7 +20,14 @@ export interface PdfSurface {
   text(value: string, x: number, y: number, align?: "left" | "right" | "center"): void;
   /** Width of `value` in the current font and size. */
   textWidth(value: string): number;
-  rect(x: number, y: number, w: number, h: number, style: "F" | "S" | "FD", radius?: number): void;
+  rect(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    style: "F" | "S" | "FD",
+    radius?: number
+  ): void;
   line(x1: number, y1: number, x2: number, y2: number): void;
   /** Optional: draws a PNG data URI. Surfaces without it simply skip the logo. */
   /** Optional: filled or stroked closed shape. Charts that need it are skipped without it. */
@@ -44,10 +51,32 @@ export interface JsPdfLike {
   text(text: string, x: number, y: number, options?: { align?: string }): unknown;
   getTextWidth(text: string): number;
   rect(x: number, y: number, w: number, h: number, style?: string): unknown;
-  roundedRect(x: number, y: number, w: number, h: number, rx: number, ry: number, style?: string): unknown;
+  roundedRect(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    rx: number,
+    ry: number,
+    style?: string
+  ): unknown;
   line(x1: number, y1: number, x2: number, y2: number): unknown;
-  lines(lines: number[][], x: number, y: number, scale?: number[], style?: string, closed?: boolean): unknown;
-  addImage(data: string, format: string, x: number, y: number, w: number, h: number): unknown;
+  lines(
+    lines: number[][],
+    x: number,
+    y: number,
+    scale?: number[],
+    style?: string,
+    closed?: boolean
+  ): unknown;
+  addImage(
+    data: string,
+    format: string,
+    x: number,
+    y: number,
+    w: number,
+    h: number
+  ): unknown;
   addPage(): unknown;
   getNumberOfPages(): number;
   setPage(page: number): unknown;
@@ -55,12 +84,18 @@ export interface JsPdfLike {
 
 export function hexToRgb(hex: string): [number, number, number] {
   const value = hex.replace("#", "");
-  const full = value.length === 3 ? value.split("").map((c) => c + c).join("") : value;
+  const full =
+    value.length === 3
+      ? value
+          .split("")
+          .map(c => c + c)
+          .join("")
+      : value;
 
   return [
     parseInt(full.slice(0, 2), 16) || 0,
     parseInt(full.slice(2, 4), 16) || 0,
-    parseInt(full.slice(4, 6), 16) || 0,
+    parseInt(full.slice(4, 6), 16) || 0
   ];
 }
 
@@ -70,15 +105,15 @@ export function createJsPdfSurface(doc: JsPdfLike): PdfSurface {
     pageWidth: doc.internal.pageSize.getWidth(),
     pageHeight: doc.internal.pageSize.getHeight(),
 
-    setFont: (style) => void doc.setFont("helvetica", style),
-    setFontSize: (points) => void doc.setFontSize(points),
-    setTextColor: (hex) => void doc.setTextColor(...hexToRgb(hex)),
-    setFillColor: (hex) => void doc.setFillColor(...hexToRgb(hex)),
-    setDrawColor: (hex) => void doc.setDrawColor(...hexToRgb(hex)),
-    setLineWidth: (mm) => void doc.setLineWidth(mm),
+    setFont: style => void doc.setFont("helvetica", style),
+    setFontSize: points => void doc.setFontSize(points),
+    setTextColor: hex => void doc.setTextColor(...hexToRgb(hex)),
+    setFillColor: hex => void doc.setFillColor(...hexToRgb(hex)),
+    setDrawColor: hex => void doc.setDrawColor(...hexToRgb(hex)),
+    setLineWidth: mm => void doc.setLineWidth(mm),
 
     text: (value, x, y, align = "left") => void doc.text(value, x, y, { align }),
-    textWidth: (value) => doc.getTextWidth(value),
+    textWidth: value => doc.getTextWidth(value),
     rect: (x, y, w, h, style, radius = 0) =>
       void (radius > 0
         ? doc.roundedRect(x, y, w, h, radius, radius, style)
@@ -97,6 +132,6 @@ export function createJsPdfSurface(doc: JsPdfLike): PdfSurface {
 
     addPage: () => void doc.addPage(),
     pageCount: () => doc.getNumberOfPages(),
-    goToPage: (page) => void doc.setPage(page),
+    goToPage: page => void doc.setPage(page)
   };
 }

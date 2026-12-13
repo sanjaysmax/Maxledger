@@ -15,7 +15,11 @@ const RECEIPT_TINT = "#effaf4";
 const RECEIPT_NOTE = "#f7faf8";
 
 export function pendingReceiptReference(receipt: PaymentReceipt): string {
-  return `ML-${String(receipt.id || "").slice(0, 8).toUpperCase() || "RECEIPT"}`;
+  return `ML-${
+    String(receipt.id || "")
+      .slice(0, 8)
+      .toUpperCase() || "RECEIPT"
+  }`;
 }
 
 export interface PendingReceiptSummary {
@@ -39,8 +43,7 @@ export function pendingReceiptSummary(
     .map((item, index) => ({ item, index }))
     .sort(
       (a, b) =>
-        a.item.receivedDate.localeCompare(b.item.receivedDate) ||
-        a.index - b.index
+        a.item.receivedDate.localeCompare(b.item.receivedDate) || a.index - b.index
     )
     .map(entry => entry.item);
 

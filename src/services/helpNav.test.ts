@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { HELP_CATEGORIES, HELP_TUTORIALS } from "./helpContent";
-import { findCategory, findTutorial, tutorialPosition, tutorialsInCategory } from "./helpNav";
+import {
+  findCategory,
+  findTutorial,
+  tutorialPosition,
+  tutorialsInCategory
+} from "./helpNav";
 import { searchTutorials } from "./helpSearch";
 
 describe("help content integrity", () => {
@@ -18,7 +23,9 @@ describe("help content integrity", () => {
   });
 
   it("puts every tutorial in a real category", () => {
-    expect(HELP_TUTORIALS.every(tutorial => findCategory(tutorial.categoryId) !== undefined)).toBe(true);
+    expect(
+      HELP_TUTORIALS.every(tutorial => findCategory(tutorial.categoryId) !== undefined)
+    ).toBe(true);
   });
 
   it("gives every tutorial the required parts", () => {
@@ -77,8 +84,14 @@ describe("phase 3 content", () => {
 
   it("finds tutorials by what people would type", () => {
     expect(searchTutorials("partial").map(item => item.id)).toContain("pending-record");
-    expect(searchTutorials("receipt").map(item => item.id)).toContain("pending-history-receipts");
-    expect(searchTutorials("undo").map(item => item.id)).toContain("edit-delete-transaction");
-    expect(searchTutorials("customise").map(item => item.id)).toContain("customise-dashboard");
+    expect(searchTutorials("receipt").map(item => item.id)).toContain(
+      "pending-history-receipts"
+    );
+    expect(searchTutorials("undo").map(item => item.id)).toContain(
+      "edit-delete-transaction"
+    );
+    expect(searchTutorials("customise").map(item => item.id)).toContain(
+      "customise-dashboard"
+    );
   });
 });

@@ -2,16 +2,66 @@ import type { HelpCategory, HelpTutorial } from "./helpTypes";
 
 /** Order here is the order shown in the Help Center. */
 export const HELP_CATEGORIES: HelpCategory[] = [
-  { id: "getting-started", title: "Getting Started", summary: "The dashboard, balance and moving around.", icon: "rocket" },
-  { id: "income-expenses", title: "Income and Expenses", summary: "Add, edit, search and filter transactions.", icon: "transactions" },
-  { id: "pending-payments", title: "Pending Payments", summary: "Track dues, part-payments and receipts.", icon: "pending" },
-  { id: "cash-distribution", title: "Cash Distribution", summary: "Events, team members and payouts.", icon: "distribution" },
-  { id: "budgets", title: "Budgets", summary: "Set monthly limits and watch usage.", icon: "budgets" },
-  { id: "recurring-entries", title: "Recurring Entries", summary: "Repeat income and expenses on a schedule.", icon: "recurring" },
-  { id: "categories", title: "Categories", summary: "Organise income and expense categories.", icon: "categories" },
-  { id: "analytics", title: "Analytics", summary: "Periods, totals, insights and charts.", icon: "analytics" },
-  { id: "data-safety", title: "Data Safety and Security", summary: "Backups, restore, PIN and fingerprint.", icon: "security" },
-  { id: "settings-account", title: "Settings and Account", summary: "What each Settings section does.", icon: "settings" }
+  {
+    id: "getting-started",
+    title: "Getting Started",
+    summary: "The dashboard, balance and moving around.",
+    icon: "rocket"
+  },
+  {
+    id: "income-expenses",
+    title: "Income and Expenses",
+    summary: "Add, edit, search and filter transactions.",
+    icon: "transactions"
+  },
+  {
+    id: "pending-payments",
+    title: "Pending Payments",
+    summary: "Track dues, part-payments and receipts.",
+    icon: "pending"
+  },
+  {
+    id: "cash-distribution",
+    title: "Cash Distribution",
+    summary: "Events, team members and payouts.",
+    icon: "distribution"
+  },
+  {
+    id: "budgets",
+    title: "Budgets",
+    summary: "Set monthly limits and watch usage.",
+    icon: "budgets"
+  },
+  {
+    id: "recurring-entries",
+    title: "Recurring Entries",
+    summary: "Repeat income and expenses on a schedule.",
+    icon: "recurring"
+  },
+  {
+    id: "categories",
+    title: "Categories",
+    summary: "Organise income and expense categories.",
+    icon: "categories"
+  },
+  {
+    id: "analytics",
+    title: "Analytics",
+    summary: "Periods, totals, insights and charts.",
+    icon: "analytics"
+  },
+  {
+    id: "data-safety",
+    title: "Data Safety and Security",
+    summary: "Backups, restore, PIN and fingerprint.",
+    icon: "security"
+  },
+  {
+    id: "settings-account",
+    title: "Settings and Account",
+    summary: "What each Settings section does.",
+    icon: "settings"
+  }
 ];
 
 /**
@@ -55,7 +105,8 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
       "The card at the top of Home shows how this month is going, with your overall balance underneath.",
     whyYouNeedIt:
       "It tells you at a glance whether you are ahead or behind, without opening any report.",
-    whereToFind: "Home tab, the balance card under the Dashboard heading (named after the current month).",
+    whereToFind:
+      "Home tab, the balance card under the Dashboard heading (named after the current month).",
     steps: [
       "Look at the large amount. It is this month's income minus this month's expenses.",
       "Check the chip below it. It shows your overall balance: all your income minus all your expenses, across every month.",
@@ -101,7 +152,8 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
       "On the first screen you can continue with Google, or choose Continue as guest to try MaxLedger without an account.",
     whyYouNeedIt:
       "A Google account keeps your ledger in the cloud so it is safe if you change phones. Guest mode is quicker, but everything stays on this phone only.",
-    whereToFind: "The sign-in screen. Guests can switch to Google later in Settings, Account.",
+    whereToFind:
+      "The sign-in screen. Guests can switch to Google later in Settings, Account.",
     steps: [
       "Tap Continue with Google to use your account and cloud sync.",
       "Or tap Continue as guest to open the app straight away.",
@@ -175,8 +227,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     summary: "How the Category box works.",
     whatItDoes:
       "A category groups similar entries so budgets and analytics can add them up.",
-    whyYouNeedIt:
-      "Consistent categories make your reports meaningful.",
+    whyYouNeedIt: "Consistent categories make your reports meaningful.",
     whereToFind: "The Category box in the transaction form on Home.",
     steps: [
       "Open the transaction form and choose Income or Expense first.",
@@ -215,10 +266,8 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     categoryId: "income-expenses",
     title: "Searching and filtering transactions",
     summary: "Find entries by name, date, category or amount.",
-    whatItDoes:
-      "Narrows the Transactions list to what you are looking for.",
-    whyYouNeedIt:
-      "Once you have hundreds of entries, scrolling is too slow.",
+    whatItDoes: "Narrows the Transactions list to what you are looking for.",
+    whyYouNeedIt: "Once you have hundreds of entries, scrolling is too slow.",
     whereToFind: "Home tab, above the Transactions list.",
     steps: [
       "Type in the search box. It matches the name or category. Tap the X to clear it.",
@@ -296,8 +345,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     summary: "See every instalment and print a receipt.",
     whatItDoes:
       "Each payment keeps a list of the amounts received, and each one can produce a receipt.",
-    whyYouNeedIt:
-      "You can prove what was paid and when, and give the client a receipt.",
+    whyYouNeedIt: "You can prove what was paid and when, and give the client a receipt.",
     whereToFind: "Pending tab, Payment history on a payment card.",
     steps: [
       "On a payment card that has received amounts, tap Payment history.",
@@ -314,10 +362,8 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     categoryId: "pending-payments",
     title: "Statuses, filters, exports and changes",
     summary: "Understand statuses and manage your list.",
-    whatItDoes:
-      "Shows where each payment stands and lets you edit, cancel or delete it.",
-    whyYouNeedIt:
-      "It keeps follow-ups organised and your records accurate.",
+    whatItDoes: "Shows where each payment stands and lets you edit, cancel or delete it.",
+    whyYouNeedIt: "It keeps follow-ups organised and your records accurate.",
     whereToFind: "Pending tab.",
     steps: [
       "The top card shows the Outstanding amount, how many payments are overdue and how much you have Collected.",
@@ -373,7 +419,8 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
       "While creating an event you pick the team members who took part and choose how their shares are worked out.",
     whyYouNeedIt:
       "It fixes what each person is owed, so later payments can be tracked against it.",
-    whereToFind: "Inside the New Event form, under Allocation Method and Select Team Members.",
+    whereToFind:
+      "Inside the New Event form, under Allocation Method and Select Team Members.",
     steps: [
       "Choose Equal Split or Custom Amount under Allocation Method.",
       "For Equal Split, enter the Total Amount. It is divided evenly between the selected members.",
@@ -399,7 +446,8 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
       "A payment records an amount you have paid to one team member for an event, with the date and an optional note.",
     whyYouNeedIt:
       "Each person's Paid and Pending amounts stay correct, and you have proof of every payout.",
-    whereToFind: "Distribution tab, Event History. Tap Pay on a member, or View Details to see everyone.",
+    whereToFind:
+      "Distribution tab, Event History. Tap Pay on a member, or View Details to see everyone.",
     steps: [
       "Find the event in Event History. Members who are still owed appear with a Pay button.",
       "Tap Pay beside the member. The Record Payment form opens with their pending amount filled in.",
@@ -450,7 +498,8 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
       "Reports & Analytics summarises payouts, and the Export section saves event information as a file.",
     whyYouNeedIt:
       "You can review how much each person has been paid, share records and keep copies outside the app.",
-    whereToFind: "Distribution tab. Reports & Analytics and Export are further down the page. The Export button at the top jumps to Export.",
+    whereToFind:
+      "Distribution tab. Reports & Analytics and Export are further down the page. The Export button at the top jumps to Export.",
     steps: [
       "In Reports & Analytics, tap Team Reports to see each member's totals. Use the search box to find someone.",
       "Tap Period Summary and choose Day, Month, Year or Custom range to see totals for that time.",
@@ -472,9 +521,9 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     summary: "Rename or remove people and event categories.",
     whatItDoes:
       "Team Management and Category Management keep the lists you pick from when creating events.",
-    whyYouNeedIt:
-      "Clean lists make events quicker to create and reports easier to read.",
-    whereToFind: "Distribution tab, near the bottom: Team Management and Category Management.",
+    whyYouNeedIt: "Clean lists make events quicker to create and reports easier to read.",
+    whereToFind:
+      "Distribution tab, near the bottom: Team Management and Category Management.",
     steps: [
       "Under Team Management, use Search Team Members to find a name.",
       "Tap Edit to rename a member, or Delete to remove them from the list.",
@@ -496,8 +545,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     summary: "Set a spending limit for a month.",
     whatItDoes:
       "A budget is the most you plan to spend in one month, either overall or for one expense category.",
-    whyYouNeedIt:
-      "You can see how much of your limit is used before the month ends.",
+    whyYouNeedIt: "You can see how much of your limit is used before the month ends.",
     whereToFind: "Budgets tab, the Set a budget button.",
     steps: [
       "Open the Budgets tab. Use the arrows or Select month to choose the month.",
@@ -521,8 +569,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     summary: "Read the progress bars and statuses.",
     whatItDoes:
       "The top card shows your total spending for the month, and each budget shows how much of it is used.",
-    whyYouNeedIt:
-      "You can spot categories running out of room and slow down in time.",
+    whyYouNeedIt: "You can spot categories running out of room and slow down in time.",
     whereToFind: "Budgets tab, the summary card and the list below it.",
     steps: [
       "The top card shows Total spending for the month and the percentage of your budget used.",
@@ -545,8 +592,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     summary: "Change a limit or delete a budget.",
     whatItDoes:
       "You can change a budget's amount at any time, or remove a budget you no longer want.",
-    whyYouNeedIt:
-      "Your limits can follow your real life as it changes.",
+    whyYouNeedIt: "Your limits can follow your real life as it changes.",
     whereToFind: "Budgets tab, the pencil and bin icons on each budget card.",
     steps: [
       "Tap the pencil icon on a budget. The form opens with its category and amount.",
@@ -567,9 +613,9 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     summary: "Set up rent, salary or any repeating amount once.",
     whatItDoes:
       "A recurring entry repeats an income or expense on a schedule, so you do not have to type it every time.",
-    whyYouNeedIt:
-      "Regular amounts such as rent or salary are never forgotten.",
-    whereToFind: "Budgets tab, in the Recurring entries section below the budgets. Tap Add recurring entry.",
+    whyYouNeedIt: "Regular amounts such as rent or salary are never forgotten.",
+    whereToFind:
+      "Budgets tab, in the Recurring entries section below the budgets. Tap Add recurring entry.",
     steps: [
       "Open the Budgets tab and scroll to Recurring entries. Tap Add recurring entry.",
       "Enter an Entry name, for example House rent.",
@@ -581,8 +627,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
       "Under When it is due, choose Ask me to confirm or Add automatically.",
       "Optional: add Notes, then tap Save recurring entry."
     ],
-    example:
-      "Rent of ₹12,000 repeating Monthly from the 1st, set to Ask me to confirm.",
+    example: "Rent of ₹12,000 repeating Monthly from the 1st, set to Ask me to confirm.",
     notes: [
       "Saving only stores the schedule. Nothing counts as income or expense until a real transaction is created from it.",
       "A start date in the past creates the missed transactions for automatic entries, or lists them for you to confirm.",
@@ -599,7 +644,8 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
       "Entries set to Ask me to confirm appear in a Waiting for you list when they are due.",
     whyYouNeedIt:
       "You decide whether each occurrence really happened before it affects your balance.",
-    whereToFind: "Budgets tab, Recurring entries. A small number on the Budgets tab shows how many are waiting.",
+    whereToFind:
+      "Budgets tab, Recurring entries. A small number on the Budgets tab shows how many are waiting.",
     steps: [
       "Open the Budgets tab and look for the Waiting for you list.",
       "Each row shows the entry name, due date and amount.",
@@ -619,8 +665,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     summary: "Stop an entry for a while or remove it.",
     whatItDoes:
       "You can pause an entry, resume it later, edit its schedule or delete it.",
-    whyYouNeedIt:
-      "Real life changes, such as a holiday or a cancelled subscription.",
+    whyYouNeedIt: "Real life changes, such as a holiday or a cancelled subscription.",
     whereToFind: "Budgets tab, Recurring entries list.",
     steps: [
       "Use the chips to show All, Active, Paused or Completed entries, or search by name, category or notes.",
@@ -645,8 +690,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     summary: "Add income and expense categories.",
     whatItDoes:
       "Categories group your transactions, for example Food, Travel or Freelance.",
-    whyYouNeedIt:
-      "They make your lists, budgets and analytics meaningful.",
+    whyYouNeedIt: "They make your lists, budgets and analytics meaningful.",
     whereToFind: "Categories tab.",
     steps: [
       "Open the Categories tab.",
@@ -692,8 +736,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     summary: "Rename, recolour or remove a category safely.",
     whatItDoes:
       "You can rename a category or change its colour, and delete categories you no longer need.",
-    whyYouNeedIt:
-      "It keeps your lists tidy without losing history.",
+    whyYouNeedIt: "It keeps your lists tidy without losing history.",
     whereToFind: "Categories tab, the pencil and bin icons on each row.",
     steps: [
       "Tap the pencil icon on a category, change its name or colour and tap Save changes.",
@@ -713,8 +756,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     categoryId: "analytics",
     title: "Choosing a reporting period",
     summary: "Look at a month, a year or your own dates.",
-    whatItDoes:
-      "Everything on the Analytics tab follows the report period you choose.",
+    whatItDoes: "Everything on the Analytics tab follows the report period you choose.",
     whyYouNeedIt:
       "You can compare this month with a busy season, or check a whole year, without any maths.",
     whereToFind: "Analytics tab, the Report period card at the top.",
@@ -737,8 +779,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     summary: "Read the main summary card.",
     whatItDoes:
       "The top card shows your Net savings for the period, which is income minus expenses, and how much you earned and spent.",
-    whyYouNeedIt:
-      "It tells you at a glance whether you kept more than you spent.",
+    whyYouNeedIt: "It tells you at a glance whether you kept more than you spent.",
     whereToFind: "Analytics tab, the large card under Report period.",
     steps: [
       "Read the Net savings figure. A negative figure means you spent more than you earned.",
@@ -748,9 +789,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     ],
     example:
       "Income ₹50,000 and expenses ₹38,000 gives Net savings of ₹12,000, which is 24% of income.",
-    notes: [
-      "If there is no income in the period, the savings percentage is not shown."
-    ]
+    notes: ["If there is no income in the period, the savings percentage is not shown."]
   },
   {
     id: "analytics-insights",
@@ -759,8 +798,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     summary: "See changes from last month and a month-end forecast.",
     whatItDoes:
       "Spending insights compare the month you picked with the month before it.",
-    whyYouNeedIt:
-      "You can see what changed and which categories pushed spending up.",
+    whyYouNeedIt: "You can see what changed and which categories pushed spending up.",
     whereToFind: "Analytics tab, Monthly view, the Spending insights card.",
     steps: [
       "Choose Monthly. The card says which month it is compared with.",
@@ -804,8 +842,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     categoryId: "data-safety",
     title: "Creating a backup",
     summary: "Keep a safe copy of your ledger.",
-    whatItDoes:
-      "A backup is a saved copy of all your data that you can restore later.",
+    whatItDoes: "A backup is a saved copy of all your data that you can restore later.",
     whyYouNeedIt:
       "If you lose or change your phone, or something is deleted by mistake, your records can come back.",
     whereToFind: "Settings tab, Backup section.",
@@ -827,8 +864,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     summary: "See your cloud restore points.",
     whatItDoes:
       "Backup history lists your recent cloud backups, newest first, with the date and what each contains.",
-    whyYouNeedIt:
-      "You can pick the right point in time to go back to.",
+    whyYouNeedIt: "You can pick the right point in time to go back to.",
     whereToFind: "Settings tab, Backup section, the Backup history list.",
     steps: [
       "Open Settings, then Backup, and scroll to Backup history.",
@@ -848,9 +884,9 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     summary: "Bring back an earlier copy of your data.",
     whatItDoes:
       "Restoring replaces what is in the app now with the contents of a backup.",
-    whyYouNeedIt:
-      "It recovers your records after a mistake or on a new phone.",
-    whereToFind: "Settings tab, Backup section: Restore on a history row, or Restore backup for a file.",
+    whyYouNeedIt: "It recovers your records after a mistake or on a new phone.",
+    whereToFind:
+      "Settings tab, Backup section: Restore on a history row, or Restore backup for a file.",
     steps: [
       "Open Settings and choose Backup.",
       "To use a cloud backup, tap Restore on the row you want.",
@@ -872,8 +908,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     summary: "Check what a backup contains before you restore it.",
     whatItDoes:
       "Before anything is replaced, MaxLedger shows what is inside the backup and what it will replace.",
-    whyYouNeedIt:
-      "You can make sure it is the right backup before committing.",
+    whyYouNeedIt: "You can make sure it is the right backup before committing.",
     whereToFind: "It appears in the confirmation box after you tap Restore.",
     steps: [
       "Check the first line for the date the backup was made, if known.",
@@ -917,8 +952,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     summary: "Ask for a PIN or fingerprint when the app opens.",
     whatItDoes:
       "App lock asks for your PIN or fingerprint when MaxLedger opens or when you return to it.",
-    whyYouNeedIt:
-      "Anyone who picks up your phone cannot read your finances.",
+    whyYouNeedIt: "Anyone who picks up your phone cannot read your finances.",
     whereToFind: "Settings tab, Security section, App lock.",
     steps: [
       "Open Settings, then Security, and find App lock.",
@@ -954,9 +988,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
       "Security shows how your data is protected and manages the app lock.",
       "Account shows who is signed in and lets you sign out or delete the account. In guest mode it shows Guest, with a Sign in with Google button."
     ],
-    notes: [
-      "Tap a section name to switch between them."
-    ]
+    notes: ["Tap a section name to switch between them."]
   },
   {
     id: "settings-account",
@@ -965,8 +997,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     summary: "Sign out or delete your account.",
     whatItDoes:
       "Shows the Google account you are signed in with and offers Sign out and Delete account.",
-    whyYouNeedIt:
-      "You can switch accounts or remove your data completely.",
+    whyYouNeedIt: "You can switch accounts or remove your data completely.",
     whereToFind: "Settings tab, Account section.",
     steps: [
       "Open Settings and choose Account.",
@@ -989,9 +1020,9 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     summary: "Get notifications for payments and recurring entries.",
     whatItDoes:
       "Reminders send phone notifications for payments that are due and recurring entries that are due or waiting.",
-    whyYouNeedIt:
-      "You follow up on time without checking the app every day.",
-    whereToFind: "Settings tab, Reminders section. It is available only in the installed Android app.",
+    whyYouNeedIt: "You follow up on time without checking the app every day.",
+    whereToFind:
+      "Settings tab, Reminders section. It is available only in the installed Android app.",
     steps: [
       "Open Settings and choose Reminders.",
       "Under Payment reminders, tap Turn on. You get a notification at 9 AM on the due date and again the next morning if the payment is still unpaid.",
@@ -1012,8 +1043,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     summary: "See how full your cloud storage is.",
     whatItDoes:
       "The Cloud storage card shows how much of the cloud limit your data uses.",
-    whyYouNeedIt:
-      "It warns you before syncing could stop.",
+    whyYouNeedIt: "It warns you before syncing could stop.",
     whereToFind: "Settings tab, Backup section, at the top.",
     steps: [
       "Open Settings and choose Backup.",

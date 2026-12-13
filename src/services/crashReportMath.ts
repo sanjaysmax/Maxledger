@@ -11,10 +11,7 @@ const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 const LONG_NUMBER = /\d[\d,.\s]{2,}\d/g;
 
 export function scrubText(text: string, max: number): string {
-  return text
-    .replace(EMAIL, "[email]")
-    .replace(LONG_NUMBER, "[number]")
-    .slice(0, max);
+  return text.replace(EMAIL, "[email]").replace(LONG_NUMBER, "[number]").slice(0, max);
 }
 
 export interface CleanError {

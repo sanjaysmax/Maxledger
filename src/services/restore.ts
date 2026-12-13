@@ -150,9 +150,7 @@ class Collector {
   }
 
   finish(): string[] {
-    return this.extra > 0
-      ? [...this.issues, `…and ${this.extra} more.`]
-      : this.issues;
+    return this.extra > 0 ? [...this.issues, `…and ${this.extra} more.`] : this.issues;
   }
 }
 
@@ -229,17 +227,15 @@ function checkTransaction(item: Obj, now: number): Transaction | string {
     distributionId: optString(item.distributionId),
     receiptId: optString(item.receiptId),
     recurringId: optString(item.recurringId),
-    recurringDueDate: isIsoDate(item.recurringDueDate) ? item.recurringDueDate : undefined,
+    recurringDueDate: isIsoDate(item.recurringDueDate)
+      ? item.recurringDueDate
+      : undefined,
     createdAt: created,
     updatedAt: timestampOr(item.updatedAt, created)
   };
 }
 
-function checkReceipts(
-  raw: unknown,
-  issues: Collector,
-  owner: string
-): PaymentReceipt[] {
+function checkReceipts(raw: unknown, issues: Collector, owner: string): PaymentReceipt[] {
   if (!Array.isArray(raw)) return [];
 
   const seen = new Set<string>();
@@ -479,17 +475,14 @@ function makeDistributionChecker(issues: Collector) {
         memberIds.has(entry.id)
       ) {
         issues.skipped += 1;
-        issues.note(
-          `Member #${index + 1} of "${item.eventName}" skipped: invalid`
-        );
+        issues.note(`Member #${index + 1} of "${item.eventName}" skipped: invalid`);
         return;
       }
 
       memberIds.add(entry.id);
       members.push({
         id: entry.id,
-        teamMemberId:
-          typeof entry.teamMemberId === "string" ? entry.teamMemberId : "",
+        teamMemberId: typeof entry.teamMemberId === "string" ? entry.teamMemberId : "",
         memberName: entry.memberName,
         allocatedAmount: entry.allocatedAmount,
         payments: checkDistributionPayments(
@@ -508,9 +501,7 @@ function makeDistributionChecker(issues: Collector) {
       id: item.id,
       eventName: item.eventName,
       eventAttendedDate:
-        typeof item.eventAttendedDate === "string"
-          ? item.eventAttendedDate
-          : "",
+        typeof item.eventAttendedDate === "string" ? item.eventAttendedDate : "",
       expectedPaymentDate: isIsoDate(item.expectedPaymentDate)
         ? item.expectedPaymentDate
         : undefined,
@@ -615,10 +606,7 @@ export function validateAppData(raw: unknown): ValidatedBackup {
     raw.accounts.length;
 
   const kept =
-    transactions.length +
-    pendingPayments.length +
-    categories.length +
-    accounts.length;
+    transactions.length + pendingPayments.length + categories.length + accounts.length;
 
   // A file where every record failed is the wrong file or badly damaged.
   if (total > 0 && kept === 0) {
@@ -725,8 +713,7 @@ export async function readBackup(file: File): Promise<ValidatedBackup> {
 
   return {
     ...result,
-    exportedAt:
-      typeof parsed.exportedAt === "string" ? parsed.exportedAt : undefined
+    exportedAt: typeof parsed.exportedAt === "string" ? parsed.exportedAt : undefined
   };
 }
 
@@ -738,10 +725,7 @@ function plural(count: number, one: string, many = `${one}s`): string {
  * Human-readable preview shown before a restore, for example
  * "1,240 transactions, 12 budgets", plus a comparison with current data.
  */
-export function describeBackup(
-  backup: ValidatedBackup,
-  current?: AppData
-): string {
+export function describeBackup(backup: ValidatedBackup, current?: AppData): string {
   const { summary } = backup;
   const lines: string[] = [];
 

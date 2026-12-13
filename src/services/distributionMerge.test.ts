@@ -253,7 +253,9 @@ describe("member deletes through mergeData", () => {
       withEvents([ev("e1", 100, [mem("m1"), mem("m2")])])
     );
 
-    expect(dropMember.cashDistributions?.[0].members.map(item => item.id)).toEqual(["m1"]);
+    expect(dropMember.cashDistributions?.[0].members.map(item => item.id)).toEqual([
+      "m1"
+    ]);
   });
 });
 
@@ -320,9 +322,7 @@ describe("undoing a payment delete", () => {
 });
 
 describe("removing a member from an event (the edit-event path)", () => {
-  const before = [
-    ev("e1", 100, [mem("m1"), mem("m2", [pay("p-2", 400, "2026-11-05")])])
-  ];
+  const before = [ev("e1", 100, [mem("m1"), mem("m2", [pay("p-2", 400, "2026-11-05")])])];
   const after = [ev("e1", 200, [mem("m1")])];
 
   it("records the removed member and their payments as deleted", () => {

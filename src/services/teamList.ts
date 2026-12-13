@@ -73,9 +73,10 @@ export function teamListRows(
 export function buildTeamListCsv(rows: TeamListRow[], includeAmounts: boolean): string {
   const escape = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
 
-  const lines = [teamListHeaders(includeAmounts), ...teamListRows(rows, includeAmounts)].map(
-    line => line.map(escape).join(",")
-  );
+  const lines = [
+    teamListHeaders(includeAmounts),
+    ...teamListRows(rows, includeAmounts)
+  ].map(line => line.map(escape).join(","));
 
   return "\uFEFF" + lines.join("\r\n") + "\r\n";
 }
@@ -165,9 +166,10 @@ export function buildEventTeamListCsv(
 ): string {
   const escape = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
 
-  const lines = [eventTeamHeaders(includeAmounts), ...eventTeamRows(events, includeAmounts)].map(
-    line => line.map(escape).join(",")
-  );
+  const lines = [
+    eventTeamHeaders(includeAmounts),
+    ...eventTeamRows(events, includeAmounts)
+  ].map(line => line.map(escape).join(","));
 
   return "\uFEFF" + lines.join("\r\n") + "\r\n";
 }

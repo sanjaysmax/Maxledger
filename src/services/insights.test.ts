@@ -81,7 +81,11 @@ describe("monthOverMonth", () => {
 
   it("keeps paise exact", () => {
     const result = monthOverMonth(
-      [expense("2026-10-01", 0.1), expense("2026-11-01", 0.2), expense("2026-11-02", 0.1)],
+      [
+        expense("2026-10-01", 0.1),
+        expense("2026-11-01", 0.2),
+        expense("2026-11-02", 0.1)
+      ],
       "2026-11"
     );
 
@@ -129,7 +133,11 @@ describe("forecastMonthEnd", () => {
 
   it("projects the rest of the month at the current pace", () => {
     const result = forecastMonthEnd(
-      [income("2026-11-01", 10000), expense("2026-11-04", 1000), expense("2026-11-09", 1000)],
+      [
+        income("2026-11-01", 10000),
+        expense("2026-11-04", 1000),
+        expense("2026-11-09", 1000)
+      ],
       today
     );
 
@@ -144,7 +152,11 @@ describe("forecastMonthEnd", () => {
 
   it("counts balance from earlier months but pace only from this month", () => {
     const result = forecastMonthEnd(
-      [income("2026-09-01", 5000), expense("2026-10-15", 2000), expense("2026-11-02", 100)],
+      [
+        income("2026-09-01", 5000),
+        expense("2026-10-15", 2000),
+        expense("2026-11-02", 100)
+      ],
       today
     );
 
@@ -242,7 +254,11 @@ describe("monthlyTrend", () => {
 
 describe("monthsBetween", () => {
   it("lists every month a range touches", () => {
-    expect(monthsBetween("2026-10-15", "2026-12-02")).toEqual(["2026-10", "2026-11", "2026-12"]);
+    expect(monthsBetween("2026-10-15", "2026-12-02")).toEqual([
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ]);
   });
 
   it("keeps only the latest months past the cap", () => {

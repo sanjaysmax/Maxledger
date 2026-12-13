@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { AppData, PaymentReceipt, PendingPayment, Transaction } from "../types";
-import { applyPendingEdit, pendingEditProblem, type PendingPaymentEdit } from "./pendingEdit";
+import {
+  applyPendingEdit,
+  pendingEditProblem,
+  type PendingPaymentEdit
+} from "./pendingEdit";
 import {
   buildPendingReceiptHtml,
   drawPendingReceipt,
@@ -123,7 +127,12 @@ describe("applyPendingEdit", () => {
   });
 
   it("sets, keeps and clears the optional client name", () => {
-    const set = applyPendingEdit(data(), "p1", edit({ clientName: "  Ravi Events  " }), 999);
+    const set = applyPendingEdit(
+      data(),
+      "p1",
+      edit({ clientName: "  Ravi Events  " }),
+      999
+    );
 
     expect(set.pendingPayments[0].clientName).toBe("Ravi Events");
 
@@ -139,7 +148,9 @@ describe("applyPendingEdit", () => {
   it("never touches money already received", () => {
     const result = applyPendingEdit(data(), "p1", edit(), 999);
 
-    expect(result.pendingPayments[0].receipts).toEqual([receipt("r1", 300, "2026-11-05")]);
+    expect(result.pendingPayments[0].receipts).toEqual([
+      receipt("r1", 300, "2026-11-05")
+    ]);
     expect(result.transactions[0].amount).toBe(300);
     expect(result.transactions[0].date).toBe("2026-11-05");
     expect(result.transactions[0].paymentDate).toBe("2026-11-05");
@@ -163,7 +174,11 @@ describe("applyPendingEdit", () => {
 
   it("does not touch other payments or unrelated transactions", () => {
     const other = payment({ id: "p2", customerName: "Ravi" });
-    const unrelated = income("t2", { paymentId: undefined, receiptId: undefined, title: "Salary" });
+    const unrelated = income("t2", {
+      paymentId: undefined,
+      receiptId: undefined,
+      title: "Salary"
+    });
     const start = data({
       pendingPayments: [payment(), other],
       transactions: [income("t1"), unrelated]
@@ -197,7 +212,9 @@ describe("applyPendingEdit", () => {
   it("refuses an amount below what was already received", () => {
     const start = data();
 
-    expect(applyPendingEdit(start, "p1", edit({ expectedAmount: 299.99 }), 999)).toBe(start);
+    expect(applyPendingEdit(start, "p1", edit({ expectedAmount: 299.99 }), 999)).toBe(
+      start
+    );
   });
 
   it("refuses an empty name, bad amount or bad date", () => {
@@ -205,21 +222,31 @@ describe("applyPendingEdit", () => {
 
     expect(applyPendingEdit(start, "p1", edit({ customerName: "   " }), 999)).toBe(start);
     expect(applyPendingEdit(start, "p1", edit({ expectedAmount: 0 }), 999)).toBe(start);
-    expect(applyPendingEdit(start, "p1", edit({ expectedDate: "2026-02-31" }), 999)).toBe(start);
-    expect(applyPendingEdit(start, "p1", edit({ eventAttendedDate: "nope" }), 999)).toBe(start);
+    expect(applyPendingEdit(start, "p1", edit({ expectedDate: "2026-02-31" }), 999)).toBe(
+      start
+    );
+    expect(applyPendingEdit(start, "p1", edit({ eventAttendedDate: "nope" }), 999)).toBe(
+      start
+    );
   });
 
   it("does not edit a cancelled or missing payment", () => {
     const cancelled = data({ pendingPayments: [payment({ status: "cancelled" })] });
 
     expect(applyPendingEdit(cancelled, "p1", edit(), 999)).toBe(cancelled);
-    expect(applyPendingEdit(data(), "missing", edit(), 999).pendingPayments[0].customerName).toBe("Asha");
+    expect(
+      applyPendingEdit(data(), "missing", edit(), 999).pendingPayments[0].customerName
+    ).toBe("Asha");
   });
 
   it("explains why an edit cannot be saved", () => {
     expect(pendingEditProblem(payment(), edit())).toBeNull();
-    expect(pendingEditProblem(payment(), edit({ customerName: "" }))).toBe("Enter a name.");
-    expect(pendingEditProblem(payment(), edit({ expectedAmount: 100 }))).toContain("already received");
+    expect(pendingEditProblem(payment(), edit({ customerName: "" }))).toBe(
+      "Enter a name."
+    );
+    expect(pendingEditProblem(payment(), edit({ expectedAmount: 100 }))).toContain(
+      "already received"
+    );
   });
 });
 
@@ -252,13 +279,18 @@ describe("pendingReceiptSummary", () => {
   });
 
   it("never shows a negative balance", () => {
-    const p = payment({ expectedAmount: 400, receipts: [receipt("a", 300, "2026-11-01"), receipt("b", 300, "2026-11-02")] });
+    const p = payment({
+      expectedAmount: 400,
+      receipts: [receipt("a", 300, "2026-11-01"), receipt("b", 300, "2026-11-02")]
+    });
 
     expect(pendingReceiptSummary(p, p.receipts[1]).remaining).toBe(0);
   });
 
   it("builds a short reference from the receipt id", () => {
-    expect(pendingReceiptReference(receipt("abcdef123456", 1, "2026-11-01"))).toBe("ML-ABCDEF12");
+    expect(pendingReceiptReference(receipt("abcdef123456", 1, "2026-11-01"))).toBe(
+      "ML-ABCDEF12"
+    );
   });
 });
 
@@ -305,7 +337,10 @@ describe("pending receipt document", () => {
   });
 
   it("marks the PDF as unsupported for names it cannot draw, so the HTML copy is used", () => {
-    const p = payment({ customerName: "ರಾಮ", receipts: [receipt("r1", 300, "2026-11-05")] });
+    const p = payment({
+      customerName: "ರಾಮ",
+      receipts: [receipt("r1", 300, "2026-11-05")]
+    });
     const { surface } = recordingSurface();
     const writer = createWriter(surface, "receipt");
 
@@ -315,7 +350,10 @@ describe("pending receipt document", () => {
   });
 
   it("escapes the customer name in the HTML copy", () => {
-    const p = payment({ customerName: "<b>Asha</b>", receipts: [receipt("r1", 300, "2026-11-05")] });
+    const p = payment({
+      customerName: "<b>Asha</b>",
+      receipts: [receipt("r1", 300, "2026-11-05")]
+    });
 
     const html = buildPendingReceiptHtml(p, p.receipts[0]);
 

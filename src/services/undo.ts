@@ -47,11 +47,7 @@ function revertSlice<T extends Record_>(
 
     // Still there. If this delete changed it (for example removed one payment
     // from an event) and nobody has touched it since, put the old version back.
-    if (
-      afterItem &&
-      SAME(afterItem, result[indexNow]) &&
-      !SAME(original, afterItem)
-    ) {
+    if (afterItem && SAME(afterItem, result[indexNow]) && !SAME(original, afterItem)) {
       result[indexNow] = original;
     }
   });
@@ -100,11 +96,7 @@ export function describeRemoval(
   return null;
 }
 
-export function revertDelete(
-  before: AppData,
-  after: AppData,
-  current: AppData
-): AppData {
+export function revertDelete(before: AppData, after: AppData, current: AppData): AppData {
   const transactions = revertSlice(
     before.transactions,
     after.transactions,
@@ -115,11 +107,7 @@ export function revertDelete(
     after.pendingPayments,
     current.pendingPayments
   );
-  const categories = revertSlice(
-    before.categories,
-    after.categories,
-    current.categories
-  );
+  const categories = revertSlice(before.categories, after.categories, current.categories);
   const accounts = revertSlice(before.accounts, after.accounts, current.accounts);
   const budgets = revertSlice(before.budgets, after.budgets, current.budgets);
   const teamMembers = revertSlice(

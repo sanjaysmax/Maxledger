@@ -46,7 +46,13 @@ export function formatAmountInput(raw: string): string {
   const body = text.replace(/[^0-9.]/g, "");
   const dot = body.indexOf(".");
   const whole = (dot === -1 ? body : body.slice(0, dot)).replace(/^0+(?=\d)/, "");
-  const decimals = dot === -1 ? null : body.slice(dot + 1).replace(/\./g, "").slice(0, 2);
+  const decimals =
+    dot === -1
+      ? null
+      : body
+          .slice(dot + 1)
+          .replace(/\./g, "")
+          .slice(0, 2);
 
   const grouped =
     whole.length > 3

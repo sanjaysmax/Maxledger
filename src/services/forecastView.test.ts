@@ -30,7 +30,11 @@ describe("balanceChangeRows", () => {
       day("2026-12-05", 900)
     ]);
 
-    expect(result.rows.map(row => row.date)).toEqual(["2026-12-01", "2026-12-03", "2026-12-05"]);
+    expect(result.rows.map(row => row.date)).toEqual([
+      "2026-12-01",
+      "2026-12-03",
+      "2026-12-05"
+    ]);
     expect(result.hidden).toBe(0);
   });
 
@@ -39,7 +43,9 @@ describe("balanceChangeRows", () => {
   });
 
   it("cuts at the cap and reports how many were left out", () => {
-    const rows = Array.from({ length: 10 }, (_, index) => day(`2026-12-${10 + index}`, index * 100));
+    const rows = Array.from({ length: 10 }, (_, index) =>
+      day(`2026-12-${10 + index}`, index * 100)
+    );
     const result = balanceChangeRows(rows, 4);
 
     expect(result.rows).toHaveLength(4);

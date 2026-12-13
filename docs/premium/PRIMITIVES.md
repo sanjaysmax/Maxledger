@@ -131,9 +131,9 @@ No box. Whitespace and hairlines group the numbers.
 
 ## Contrast (computed, not device-tested)
 
-| Pair | Ratio |
-|---|---|
-| Badge ok / warn / bad text on its tint | 7.96 / 7.78 / 6.33 |
-| Selected chip text on its tint | 9.03 |
-| Danger button text on its tint | 5.80 |
-| Primary button (`--on-green` on `--green`) | 11.02 |
+| Pair                                       | Ratio              |
+| ------------------------------------------ | ------------------ |
+| Badge ok / warn / bad text on its tint     | 7.96 / 7.78 / 6.33 |
+| Selected chip text on its tint             | 9.03               |
+| Danger button text on its tint             | 5.80               |
+| Primary button (`--on-green` on `--green`) | 11.02              |

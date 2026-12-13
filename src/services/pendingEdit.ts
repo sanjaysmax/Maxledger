@@ -82,11 +82,14 @@ export function applyPendingEdit(
   const categoryChanged = category !== payment.category;
 
   const clientName =
-    edit.clientName === undefined ? payment.clientName : edit.clientName.trim() || undefined;
+    edit.clientName === undefined
+      ? payment.clientName
+      : edit.clientName.trim() || undefined;
   const location =
     edit.location === undefined ? payment.location : edit.location.trim() || undefined;
   const inTime = edit.inTime === undefined ? payment.inTime : edit.inTime || undefined;
-  const outTime = edit.outTime === undefined ? payment.outTime : edit.outTime || undefined;
+  const outTime =
+    edit.outTime === undefined ? payment.outTime : edit.outTime || undefined;
 
   const updated: PendingPayment = {
     ...payment,

@@ -228,9 +228,7 @@ function removeUndefined(value: unknown): unknown {
   }
 
   if (Array.isArray(value)) {
-    return value.map(item =>
-      item === undefined ? null : removeUndefined(item)
-    );
+    return value.map(item => (item === undefined ? null : removeUndefined(item)));
   }
 
   const cleaned: Record<string, unknown> = {};
@@ -318,9 +316,7 @@ export async function saveCloudDataMerged<T>(
     if (error) throw new Error(error.message);
 
     // If the cloud copy cannot be read, this throws and nothing is overwritten.
-    const merged = row
-      ? merge(local, await readStoredLedger(row.data))
-      : local;
+    const merged = row ? merge(local, await readStoredLedger(row.data)) : local;
 
     const { stored, bytes } = await prepareForCloud(merged);
 
@@ -548,9 +544,7 @@ export async function getCloudBackups(_userId: string) {
       id: item.id as string,
       data: await readStoredLedger(item.data),
       createdAt: item.created_at as string,
-      kind: (item.kind === "automatic" ? "automatic" : "manual") as
-        | "automatic"
-        | "manual"
+      kind: (item.kind === "automatic" ? "automatic" : "manual") as "automatic" | "manual"
     }))
   );
 
@@ -575,10 +569,7 @@ export async function getCloudBackups(_userId: string) {
   return readable;
 }
 
-export async function restoreCloudBackup(
-  _userId: string,
-  backupId: string
-) {
+export async function restoreCloudBackup(_userId: string, backupId: string) {
   const id = await cloudUserId();
 
   const { data: backup, error } = await supabase
@@ -641,9 +632,7 @@ async function reauthenticateWithGoogle(): Promise<string | null> {
   const chosen = emailInIdToken(idToken);
 
   if (!chosen || chosen !== (user.email ?? "").toLowerCase()) {
-    throw new Error(
-      "Please choose the same Google account you are signed in with."
-    );
+    throw new Error("Please choose the same Google account you are signed in with.");
   }
 
   return idToken;

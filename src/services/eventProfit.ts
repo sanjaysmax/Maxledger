@@ -62,7 +62,9 @@ export function eventProfit(
   const received = sumMoney(active.map(receivedTotal));
   const teamPaid = eventPaid(event);
   const teamAllocated = eventAllocated(event);
-  const otherExpenses = sumMoney(expensesOfEvent(transactions, event.id).map(item => item.amount));
+  const otherExpenses = sumMoney(
+    expensesOfEvent(transactions, event.id).map(item => item.amount)
+  );
   const profit = subMoney(subMoney(revenue, teamPaid), otherExpenses);
 
   return {
@@ -92,7 +94,9 @@ export function setPaymentLink(
   now: number
 ): PendingPayment[] {
   return payments.map(payment =>
-    payment.id === paymentId ? { ...payment, distributionId: eventId ?? undefined, updatedAt: now } : payment
+    payment.id === paymentId
+      ? { ...payment, distributionId: eventId ?? undefined, updatedAt: now }
+      : payment
   );
 }
 

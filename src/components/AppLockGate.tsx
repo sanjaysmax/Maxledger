@@ -147,7 +147,7 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
         setMessage(
           infoRef.current?.hasPin
             ? "Fingerprint is not available. Use your PIN."
-            : "Fingerprint is not available on this phone. Use \"Can't unlock?\" below."
+            : 'Fingerprint is not available on this phone. Use "Can\'t unlock?" below.'
         );
       } else if (outcome === "failed") {
         setMessage(
@@ -171,37 +171,34 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
     }
   }, [locked, fingerprintOn, tryFingerprint]);
 
-  const submit = useCallback(
-    async (value: string) => {
-      setBusy(true);
+  const submit = useCallback(async (value: string) => {
+    setBusy(true);
 
-      try {
-        const result = await verifyAppLockPin(value);
+    try {
+      const result = await verifyAppLockPin(value);
 
-        if (result.ok) {
-          setLocked(false);
-          setMessage("");
-        } else if (result.wait > 0) {
-          setShakeTick(tick => tick + 1);
-          setWait(result.wait);
-          setMessage("Too many wrong PINs.");
-        } else {
-          setShakeTick(tick => tick + 1);
-          setMessage(
-            result.remaining
-              ? `Wrong PIN. ${result.remaining} ${result.remaining === 1 ? "try" : "tries"} left before a wait.`
-              : "Wrong PIN."
-          );
-        }
-      } catch {
-        setMessage("Could not check the PIN. Please try again.");
-      } finally {
-        setPin("");
-        setBusy(false);
+      if (result.ok) {
+        setLocked(false);
+        setMessage("");
+      } else if (result.wait > 0) {
+        setShakeTick(tick => tick + 1);
+        setWait(result.wait);
+        setMessage("Too many wrong PINs.");
+      } else {
+        setShakeTick(tick => tick + 1);
+        setMessage(
+          result.remaining
+            ? `Wrong PIN. ${result.remaining} ${result.remaining === 1 ? "try" : "tries"} left before a wait.`
+            : "Wrong PIN."
+        );
       }
-    },
-    []
-  );
+    } catch {
+      setMessage("Could not check the PIN. Please try again.");
+    } finally {
+      setPin("");
+      setBusy(false);
+    }
+  }, []);
 
   const press = useCallback(
     (digit: string) => {
@@ -267,7 +264,8 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
           role="dialog"
           aria-modal={locked ? "true" : undefined}
           aria-hidden={locked ? undefined : true}
-          aria-label="App locked">
+          aria-label="App locked"
+        >
           <div className="app-lock-card">
             <span className="app-lock-icon">
               <Lock size={18} strokeWidth={1.5} />
@@ -281,39 +279,48 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
 
             {info.hasPin ? (
               <>
-            <div
-              className={`app-lock-dots${shakeTick ? ` shake-${shakeTick % 2 ? "a" : "b"}` : ""}`}
-              role="img"
-              aria-label={`${pin.length} of ${info.length} digits entered`}>
-              {Array.from({ length: info.length }, (_, index) => (
-                <span key={index} className={index < pin.length ? "filled" : ""} />
-              ))}
-            </div>
+                <div
+                  className={`app-lock-dots${shakeTick ? ` shake-${shakeTick % 2 ? "a" : "b"}` : ""}`}
+                  role="img"
+                  aria-label={`${pin.length} of ${info.length} digits entered`}
+                >
+                  {Array.from({ length: info.length }, (_, index) => (
+                    <span key={index} className={index < pin.length ? "filled" : ""} />
+                  ))}
+                </div>
 
-            <p className="app-lock-message" role="status" aria-live="polite">
-              {wait > 0 ? `Try again in ${wait}s.` : message}
-            </p>
+                <p className="app-lock-message" role="status" aria-live="polite">
+                  {wait > 0 ? `Try again in ${wait}s.` : message}
+                </p>
 
-            <div className="app-lock-pad">
-              {KEYS.map(key => (
-                <button key={key} type="button" disabled={wait > 0 || busy} onClick={() => press(key)}>
-                  {key}
-                </button>
-              ))}
-              <span />
-              <button type="button" disabled={wait > 0 || busy} onClick={() => press("0")}>
-                0
-              </button>
-              <button
-                type="button"
-                aria-label="Delete last digit"
-                disabled={busy || pin.length === 0}
-                onClick={() => setPin(value => value.slice(0, -1))}
-              >
-                <Delete size={18} strokeWidth={1.5} />
-              </button>
-            </div>
-
+                <div className="app-lock-pad">
+                  {KEYS.map(key => (
+                    <button
+                      key={key}
+                      type="button"
+                      disabled={wait > 0 || busy}
+                      onClick={() => press(key)}
+                    >
+                      {key}
+                    </button>
+                  ))}
+                  <span />
+                  <button
+                    type="button"
+                    disabled={wait > 0 || busy}
+                    onClick={() => press("0")}
+                  >
+                    0
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Delete last digit"
+                    disabled={busy || pin.length === 0}
+                    onClick={() => setPin(value => value.slice(0, -1))}
+                  >
+                    <Delete size={18} strokeWidth={1.5} />
+                  </button>
+                </div>
               </>
             ) : (
               <p className="app-lock-message" role="status" aria-live="polite">
@@ -331,7 +338,11 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
               </button>
             )}
 
-            <button type="button" className="app-lock-forgot" onClick={() => void forgot()}>
+            <button
+              type="button"
+              className="app-lock-forgot"
+              onClick={() => void forgot()}
+            >
               {info.hasPin ? "Forgot PIN?" : "Can't unlock?"}
             </button>
           </div>

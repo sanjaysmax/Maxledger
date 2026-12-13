@@ -14,9 +14,13 @@ import {
   MAX_CATEGORY_LENGTH,
   NO_CATEGORY,
   renameCategoryOnEvents,
-  resolveCategory,
+  resolveCategory
 } from "../services/eventCategories";
-import { exportCashDistributionExcel, exportTeamListExcel, fileSafe } from "../services/excel";
+import {
+  exportCashDistributionExcel,
+  exportTeamListExcel,
+  fileSafe
+} from "../services/excel";
 import { buildEventTeamListCsv, buildTeamList } from "../services/teamList";
 import { joinClients, splitClients } from "../services/clientList";
 import ClientPicker from "./ClientPicker";
@@ -29,7 +33,7 @@ import {
 import {
   scopeEventsInPeriod,
   NO_CLIENT,
-  type ExportScopeMode,
+  type ExportScopeMode
 } from "../services/cashExportScope";
 import { saveFileToDevice } from "../services/files";
 import { savePdfDocument } from "../services/pdf";
@@ -38,7 +42,7 @@ import {
   drawEventReceipt,
   drawEventTeamList,
   drawPaymentReceipt,
-  drawTeamListReport,
+  drawTeamListReport
 } from "../services/pdfDocuments";
 import {
   buildCashDistributionReportHtml,
@@ -47,7 +51,7 @@ import {
   buildPaymentReceiptHtml,
   buildTeamListReportHtml,
   eventReceiptReference,
-  paymentReceiptReference,
+  paymentReceiptReference
 } from "../services/cashDocuments";
 import {
   eventAllocated,
@@ -59,7 +63,7 @@ import {
   memberPending,
   memberStatus,
   statusLabel,
-  type PaymentFilter,
+  type PaymentFilter
 } from "../services/distributionMath";
 import { emojiFor, labelWithEmoji } from "../services/emoji";
 import { formatDate, formatTime12, money, today } from "../services/format";
@@ -69,7 +73,7 @@ import {
   computePeriodRange,
   eventsInRange,
   type PeriodMode,
-  type PeriodValues,
+  type PeriodValues
 } from "../services/periodRange";
 import type {
   CashDistribution,
@@ -79,7 +83,7 @@ import type {
   PendingPayment,
   TeamMember,
   EventClient,
-  Transaction,
+  Transaction
 } from "../types";
 import { isReducedMotion } from "../services/motionPref";
 import { SHEET_OUT_MS } from "../services/motionTimings";
@@ -140,7 +144,7 @@ export default function CashDistribution({
   onPendingPaymentsChange,
   transactions,
   expenseCategories,
-  onAddEventExpense,
+  onAddEventExpense
 }: Props) {
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -163,8 +167,7 @@ export default function CashDistribution({
 
   const [newMemberName, setNewMemberName] = useState("");
   const [memberSearch, setMemberSearch] = useState("");
-  const [editingTeamMemberId, setEditingTeamMemberId] =
-    useState<string | null>(null);
+  const [editingTeamMemberId, setEditingTeamMemberId] = useState<string | null>(null);
   const [teamMemberEditName, setTeamMemberEditName] = useState("");
 
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
@@ -172,8 +175,7 @@ export default function CashDistribution({
   const [eventSearch, setEventSearch] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [filterDate, setFilterDate] = useState("");
-  const [paymentFilter, setPaymentFilter] =
-    useState<PaymentFilter>("all");
+  const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>("all");
   const [teamFilter, setTeamFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
 
@@ -185,7 +187,8 @@ export default function CashDistribution({
   // changing it never moves the Period Summary above.
   // "all" exports every date; the other choices narrow the export to that period.
   const [exportPeriodChoice, setExportPeriodChoice] = useState<"all" | PeriodMode>("all");
-  const exportPeriodMode: PeriodMode = exportPeriodChoice === "all" ? "monthly" : exportPeriodChoice;
+  const exportPeriodMode: PeriodMode =
+    exportPeriodChoice === "all" ? "monthly" : exportPeriodChoice;
   const [exportDay, setExportDay] = useState(today());
   const [exportMonth, setExportMonth] = useState(today().slice(0, 7));
   const [exportYear, setExportYear] = useState(today().slice(0, 4));
@@ -198,8 +201,7 @@ export default function CashDistribution({
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newCategoryEmoji, setNewCategoryEmoji] = useState("");
   const [categorySearch, setCategorySearch] = useState("");
-  const [editingCategoryId, setEditingCategoryId] =
-    useState<string | null>(null);
+  const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
   const [categoryEditName, setCategoryEditName] = useState("");
   const [categoryEditEmoji, setCategoryEditEmoji] = useState("");
   const [newClientName, setNewClientName] = useState("");
@@ -334,17 +336,14 @@ export default function CashDistribution({
   const [customTo, setCustomTo] = useState(today());
   const [reportSearch, setReportSearch] = useState("");
 
-  const stats = useMemo(() => ({
-    allocated: distributions.reduce(
-      (sum, event) => sum + eventAllocated(event), 0
-    ),
-    paid: distributions.reduce(
-      (sum, event) => sum + eventPaid(event), 0
-    ),
-    pending: distributions.reduce(
-      (sum, event) => sum + eventPending(event), 0
-    ),
-  }), [distributions]);
+  const stats = useMemo(
+    () => ({
+      allocated: distributions.reduce((sum, event) => sum + eventAllocated(event), 0),
+      paid: distributions.reduce((sum, event) => sum + eventPaid(event), 0),
+      pending: distributions.reduce((sum, event) => sum + eventPending(event), 0)
+    }),
+    [distributions]
+  );
 
   const periodRange = useMemo(
     () =>
@@ -353,7 +352,7 @@ export default function CashDistribution({
         month: selectedMonth,
         year: selectedYear,
         from: customFrom,
-        to: customTo,
+        to: customTo
       }),
     [periodMode, selectedDay, selectedMonth, selectedYear, customFrom, customTo]
   );
@@ -363,34 +362,32 @@ export default function CashDistribution({
     [distributions, periodRange]
   );
 
-    const periodPayments = useMemo(
-    () => periodEvents.flatMap((event) =>
-      event.members.flatMap((member) =>
-        (member.payments || []).map((payment) => ({
-          eventName: event.eventName,
-          memberName: member.memberName,
-          amount: payment.amount,
-          paidDate: payment.paidDate,
-          referenceNote: payment.referenceNote || "",
-        }))
-      )
-    ),
+  const periodPayments = useMemo(
+    () =>
+      periodEvents.flatMap(event =>
+        event.members.flatMap(member =>
+          (member.payments || []).map(payment => ({
+            eventName: event.eventName,
+            memberName: member.memberName,
+            amount: payment.amount,
+            paidDate: payment.paidDate,
+            referenceNote: payment.referenceNote || ""
+          }))
+        )
+      ),
     [periodEvents]
   );
 
-  const periodSummary = useMemo(() => ({
-    allocated: periodEvents.reduce(
-      (sum, event) => sum + eventAllocated(event), 0
-    ),
-    pending: periodEvents.reduce(
-      (sum, event) => sum + eventPending(event), 0
-    ),
-    paid: periodEvents.reduce(
-      (sum, event) => sum + eventPaid(event), 0
-    ),
-    eventCount: periodEvents.length,
-  }), [periodEvents]);
-  
+  const periodSummary = useMemo(
+    () => ({
+      allocated: periodEvents.reduce((sum, event) => sum + eventAllocated(event), 0),
+      pending: periodEvents.reduce((sum, event) => sum + eventPending(event), 0),
+      paid: periodEvents.reduce((sum, event) => sum + eventPaid(event), 0),
+      eventCount: periodEvents.length
+    }),
+    [periodEvents]
+  );
+
   const categoryChoices = useMemo(
     () => categoryNames(eventCategories),
     [eventCategories]
@@ -405,35 +402,35 @@ export default function CashDistribution({
     activeFilters.push({
       key: "search",
       label: `Search: ${eventSearch.trim()}`,
-      clear: () => setEventSearch(""),
+      clear: () => setEventSearch("")
     });
   }
   if (filterDate) {
     activeFilters.push({
       key: "date",
       label: `Date: ${formatDate(filterDate)}`,
-      clear: () => setFilterDate(""),
+      clear: () => setFilterDate("")
     });
   }
   if (paymentFilter !== "all") {
     activeFilters.push({
       key: "status",
       label: `Status: ${statusLabel(paymentFilter)}`,
-      clear: () => setPaymentFilter("all"),
+      clear: () => setPaymentFilter("all")
     });
   }
   if (teamFilter !== "all") {
     activeFilters.push({
       key: "team",
-      label: `Member: ${teamMembers.find((m) => m.id === teamFilter)?.name || "Unknown"}`,
-      clear: () => setTeamFilter("all"),
+      label: `Member: ${teamMembers.find(m => m.id === teamFilter)?.name || "Unknown"}`,
+      clear: () => setTeamFilter("all")
     });
   }
   if (categoryFilter !== "all") {
     activeFilters.push({
       key: "category",
       label: `Category: ${categoryFilter === NO_CATEGORY ? "No category" : categoryFilter}`,
-      clear: () => setCategoryFilter("all"),
+      clear: () => setCategoryFilter("all")
     });
   }
 
@@ -455,10 +452,10 @@ export default function CashDistribution({
   const exportMemberOptions = useMemo(() => {
     const people = new Map<string, string>();
 
-    teamMembers.forEach((person) => people.set(person.id, person.name));
+    teamMembers.forEach(person => people.set(person.id, person.name));
 
-    distributions.forEach((event) =>
-      event.members.forEach((member) => {
+    distributions.forEach(event =>
+      event.members.forEach(member => {
         if (!people.has(member.teamMemberId)) {
           people.set(member.teamMemberId, member.memberName);
         }
@@ -476,7 +473,7 @@ export default function CashDistribution({
       month: exportMonth,
       year: exportYear,
       from: exportFrom,
-      to: exportTo,
+      to: exportTo
     }),
     [exportDay, exportMonth, exportYear, exportFrom, exportTo]
   );
@@ -496,9 +493,8 @@ export default function CashDistribution({
           categories: exportCategories,
           memberId: exportMemberId,
           clients: exportClients,
-          memberName: exportMemberOptions.find(
-            (person) => person.id === exportMemberId
-          )?.name,
+          memberName: exportMemberOptions.find(person => person.id === exportMemberId)
+            ?.name
         },
         exportPeriodChoice === "all" ? null : exportPeriodRange
       ),
@@ -510,7 +506,7 @@ export default function CashDistribution({
       exportCategories,
       exportMemberId,
       exportClients,
-      exportMemberOptions,
+      exportMemberOptions
     ]
   );
 
@@ -521,8 +517,7 @@ export default function CashDistribution({
     [exportSelection]
   );
 
-  const exportPeriodInvalid =
-    exportPeriodChoice !== "all" && exportPeriodRange.invalid;
+  const exportPeriodInvalid = exportPeriodChoice !== "all" && exportPeriodRange.invalid;
 
   const exportNeedsChoice =
     (exportMode === "category" && exportCategories.length === 0) ||
@@ -578,47 +573,33 @@ export default function CashDistribution({
   }
 
   const filteredEvents = useMemo(
-    () => distributions.filter((event) => {
-      const query = eventSearch.trim().toLowerCase();
+    () =>
+      distributions.filter(event => {
+        const query = eventSearch.trim().toLowerCase();
 
-      const matchesName =
-        !query ||
-        event.eventName.toLowerCase().includes(query) ||
-        (event.clientName || "").toLowerCase().includes(query) ||
-        (event.location || "").toLowerCase().includes(query) ||
-        (event.category || "").toLowerCase().includes(query);
+        const matchesName =
+          !query ||
+          event.eventName.toLowerCase().includes(query) ||
+          (event.clientName || "").toLowerCase().includes(query) ||
+          (event.location || "").toLowerCase().includes(query) ||
+          (event.category || "").toLowerCase().includes(query);
 
-      const matchesDate =
-        !filterDate || event.eventAttendedDate === filterDate;
+        const matchesDate = !filterDate || event.eventAttendedDate === filterDate;
 
-      const matchesStatus =
-        paymentFilter === "all" ||
-        eventStatus(event) === paymentFilter;
+        const matchesStatus =
+          paymentFilter === "all" || eventStatus(event) === paymentFilter;
 
-      const matchesTeam =
-        teamFilter === "all" ||
-        event.members.some(
-          (member) => member.teamMemberId === teamFilter
+        const matchesTeam =
+          teamFilter === "all" ||
+          event.members.some(member => member.teamMemberId === teamFilter);
+
+        const matchesCategory = matchesCategoryFilter(event, categoryFilter);
+
+        return (
+          matchesName && matchesDate && matchesStatus && matchesTeam && matchesCategory
         );
-
-      const matchesCategory = matchesCategoryFilter(event, categoryFilter);
-
-      return (
-        matchesName &&
-        matchesDate &&
-        matchesStatus &&
-        matchesTeam &&
-        matchesCategory
-      );
-    }),
-    [
-      distributions,
-      eventSearch,
-      filterDate,
-      paymentFilter,
-      teamFilter,
-      categoryFilter,
-    ]
+      }),
+    [distributions, eventSearch, filterDate, paymentFilter, teamFilter, categoryFilter]
   );
 
   const sortedEvents = useMemo(() => {
@@ -633,65 +614,55 @@ export default function CashDistribution({
           const aOpen = eventPending(a) > 0 ? 1 : 0;
           const bOpen = eventPending(b) > 0 ? 1 : 0;
           if (aOpen !== bOpen) return bOpen - aOpen;
-          return (b.eventAttendedDate || "").localeCompare(
-            a.eventAttendedDate || ""
-          );
+          return (b.eventAttendedDate || "").localeCompare(a.eventAttendedDate || "");
         });
 
       case "oldest":
         return items.sort((a, b) =>
-          (a.eventAttendedDate || "").localeCompare(
-            b.eventAttendedDate || ""
-          )
+          (a.eventAttendedDate || "").localeCompare(b.eventAttendedDate || "")
         );
 
       case "pending":
-        return items.sort(
-          (a, b) => eventPending(b) - eventPending(a)
-        );
+        return items.sort((a, b) => eventPending(b) - eventPending(a));
 
       case "paid":
-        return items.sort(
-          (a, b) => eventPaid(b) - eventPaid(a)
-        );
+        return items.sort((a, b) => eventPaid(b) - eventPaid(a));
 
       default:
         return items.sort((a, b) =>
-          (b.eventAttendedDate || "").localeCompare(
-            a.eventAttendedDate || ""
-          )
+          (b.eventAttendedDate || "").localeCompare(a.eventAttendedDate || "")
         );
     }
   }, [filteredEvents, eventSort]);
 
-
   const memberReports = useMemo(
-    () => teamMembers.map((person) => {
-      const rows = distributions.flatMap((event) =>
-        event.members
-          .filter((member) => member.teamMemberId === person.id)
-          .map((member) => ({
-            event: event.eventName,
-            date: event.eventAttendedDate,
-            allocated: member.allocatedAmount,
-            paid: memberPaid(member),
-            pending: memberPending(member),
-          }))
-      );
+    () =>
+      teamMembers.map(person => {
+        const rows = distributions.flatMap(event =>
+          event.members
+            .filter(member => member.teamMemberId === person.id)
+            .map(member => ({
+              event: event.eventName,
+              date: event.eventAttendedDate,
+              allocated: member.allocatedAmount,
+              paid: memberPaid(member),
+              pending: memberPending(member)
+            }))
+        );
 
-      return {
-        ...person,
-        rows,
-        eventCount: rows.length,
-        allocated: sumMoney(rows.map(row => row.allocated)),
-        paid: sumMoney(rows.map(row => row.paid)),
-        pending: sumMoney(rows.map(row => row.pending)),
-      };
-    }),
+        return {
+          ...person,
+          rows,
+          eventCount: rows.length,
+          allocated: sumMoney(rows.map(row => row.allocated)),
+          paid: sumMoney(rows.map(row => row.paid)),
+          pending: sumMoney(rows.map(row => row.pending))
+        };
+      }),
     [teamMembers, distributions]
   );
 
-  const filteredMemberReports = memberReports.filter((member) =>
+  const filteredMemberReports = memberReports.filter(member =>
     member.name.toLowerCase().includes(reportSearch.toLowerCase())
   );
 
@@ -722,10 +693,8 @@ export default function CashDistribution({
   }
 
   function toggleMember(id: string) {
-    setSelected((previous) =>
-      previous.includes(id)
-        ? previous.filter((item) => item !== id)
-        : [...previous, id]
+    setSelected(previous =>
+      previous.includes(id) ? previous.filter(item => item !== id) : [...previous, id]
     );
   }
 
@@ -733,9 +702,7 @@ export default function CashDistribution({
     const name = newMemberName.trim();
     if (!name) return;
 
-    if (teamMembers.some(
-      (member) => member.name.toLowerCase() === name.toLowerCase()
-    )) {
+    if (teamMembers.some(member => member.name.toLowerCase() === name.toLowerCase())) {
       showToast("This team member already exists.");
       return;
     }
@@ -746,11 +713,11 @@ export default function CashDistribution({
       id: makeId(),
       name,
       createdAt: now,
-      updatedAt: now,
+      updatedAt: now
     };
 
     onTeamMembersChange([...teamMembers, member]);
-    setSelected((previous) => [...previous, member.id]);
+    setSelected(previous => [...previous, member.id]);
     setNewMemberName("");
   }
 
@@ -758,48 +725,47 @@ export default function CashDistribution({
     const name = teamMemberEditName.trim();
     if (!name) return;
 
-    if (teamMembers.some(
-      (member) =>
-        member.id !== id &&
-        member.name.toLowerCase() === name.toLowerCase()
-    )) {
+    if (
+      teamMembers.some(
+        member => member.id !== id && member.name.toLowerCase() === name.toLowerCase()
+      )
+    ) {
       showToast("Another team member already has that name.");
       return;
     }
 
-    onTeamMembersChange(teamMembers.map((member) =>
-      member.id === id
-        ? { ...member, name, updatedAt: Date.now() }
-        : member
-    ));
+    onTeamMembersChange(
+      teamMembers.map(member =>
+        member.id === id ? { ...member, name, updatedAt: Date.now() } : member
+      )
+    );
 
     setEditingTeamMemberId(null);
     setTeamMemberEditName("");
   }
 
   async function deleteTeamMember(id: string) {
-    const member = teamMembers.find((item) => item.id === id);
+    const member = teamMembers.find(item => item.id === id);
     if (!member) return;
 
-    if (!(await confirmAction(
-      `Delete ${member.name} from the team list? Existing event history will remain.`,
-      { title: "Delete team member", confirmLabel: "Delete", danger: true }
-    ))) return;
+    if (
+      !(await confirmAction(
+        `Delete ${member.name} from the team list? Existing event history will remain.`,
+        { title: "Delete team member", confirmLabel: "Delete", danger: true }
+      ))
+    )
+      return;
 
-    onTeamMembersChange(
-      teamMembers.filter((item) => item.id !== id)
-    );
+    onTeamMembersChange(teamMembers.filter(item => item.id !== id));
 
-    setSelected((previous) =>
-      previous.filter((item) => item !== id)
-    );
+    setSelected(previous => previous.filter(item => item !== id));
   }
 
   function addClient() {
     const name = cleanClientName(newClientName);
     if (!name) return;
 
-    if (eventClients.some((item) => item.name.toLowerCase() === name.toLowerCase())) {
+    if (eventClients.some(item => item.name.toLowerCase() === name.toLowerCase())) {
       showToast("This client already exists.");
       return;
     }
@@ -815,12 +781,14 @@ export default function CashDistribution({
 
   function saveClientEdit(id: string) {
     const name = cleanClientName(clientEditName);
-    const current = eventClients.find((item) => item.id === id);
+    const current = eventClients.find(item => item.id === id);
     if (!name || !current) return;
 
-    if (eventClients.some(
-      (item) => item.id !== id && item.name.toLowerCase() === name.toLowerCase()
-    )) {
+    if (
+      eventClients.some(
+        item => item.id !== id && item.name.toLowerCase() === name.toLowerCase()
+      )
+    ) {
       showToast("Another client already has that name.");
       return;
     }
@@ -828,15 +796,17 @@ export default function CashDistribution({
     const now = Date.now();
 
     onClientsChange(
-      eventClients.map((item) =>
+      eventClients.map(item =>
         item.id === id ? { ...item, name, updatedAt: now } : item
       ),
       renameClientOnEvents(distributions, current.name, name, now),
       renameClientOnEvents(pendingPayments, current.name, name, now)
     );
 
-    setSelectedClients((previous) =>
-      previous.map((item) => (item.toLowerCase() === current.name.toLowerCase() ? name : item))
+    setSelectedClients(previous =>
+      previous.map(item =>
+        item.toLowerCase() === current.name.toLowerCase() ? name : item
+      )
     );
 
     setEditingClientId(null);
@@ -844,15 +814,21 @@ export default function CashDistribution({
   }
 
   async function deleteClient(id: string) {
-    const item = eventClients.find((entry) => entry.id === id);
+    const item = eventClients.find(entry => entry.id === id);
     if (!item) return;
 
-    if (!(await confirmAction(
-      `Delete ${item.name} from the client list? Existing events keep the name.`,
-      { title: "Delete client", confirmLabel: "Delete", danger: true }
-    ))) return;
+    if (
+      !(await confirmAction(
+        `Delete ${item.name} from the client list? Existing events keep the name.`,
+        { title: "Delete client", confirmLabel: "Delete", danger: true }
+      ))
+    )
+      return;
 
-    onClientsChange(eventClients.filter((entry) => entry.id !== id), distributions);
+    onClientsChange(
+      eventClients.filter(entry => entry.id !== id),
+      distributions
+    );
   }
 
   function addCategory() {
@@ -864,9 +840,7 @@ export default function CashDistribution({
       return;
     }
 
-    if (eventCategories.some(
-      (item) => item.name.toLowerCase() === name.toLowerCase()
-    )) {
+    if (eventCategories.some(item => item.name.toLowerCase() === name.toLowerCase())) {
       showToast("This category already exists.");
       return;
     }
@@ -892,7 +866,7 @@ export default function CashDistribution({
 
   function saveCategoryEdit(id: string) {
     const name = categoryEditName.trim().replace(/\s+/g, " ");
-    const current = eventCategories.find((item) => item.id === id);
+    const current = eventCategories.find(item => item.id === id);
     if (!name || !current) return;
 
     if (name.length > MAX_CATEGORY_LENGTH) {
@@ -900,9 +874,11 @@ export default function CashDistribution({
       return;
     }
 
-    if (eventCategories.some(
-      (item) => item.id !== id && item.name.toLowerCase() === name.toLowerCase()
-    )) {
+    if (
+      eventCategories.some(
+        item => item.id !== id && item.name.toLowerCase() === name.toLowerCase()
+      )
+    ) {
       showToast("Another category already has that name.");
       return;
     }
@@ -910,8 +886,10 @@ export default function CashDistribution({
     const now = Date.now();
 
     onCategoriesChange(
-      eventCategories.map((item) =>
-        item.id === id ? { ...item, name, emoji: categoryEditEmoji, updatedAt: now } : item
+      eventCategories.map(item =>
+        item.id === id
+          ? { ...item, name, emoji: categoryEditEmoji, updatedAt: now }
+          : item
       ),
       renameCategoryOnEvents(distributions, current.name, name, now)
     );
@@ -926,20 +904,23 @@ export default function CashDistribution({
   }
 
   async function deleteCategory(id: string) {
-    const item = eventCategories.find((entry) => entry.id === id);
+    const item = eventCategories.find(entry => entry.id === id);
     if (!item) return;
 
     const used = categoryCounts.get(item.name.toLowerCase()) || 0;
 
-    if (!(await confirmAction(
-      used > 0
-        ? `Delete the "${item.name}" category? ${used} event${used === 1 ? "" : "s"} will become uncategorised. The events and their payments are kept.`
-        : `Delete the "${item.name}" category?`,
-      { title: "Delete category", confirmLabel: "Delete", danger: true }
-    ))) return;
+    if (
+      !(await confirmAction(
+        used > 0
+          ? `Delete the "${item.name}" category? ${used} event${used === 1 ? "" : "s"} will become uncategorised. The events and their payments are kept.`
+          : `Delete the "${item.name}" category?`,
+        { title: "Delete category", confirmLabel: "Delete", danger: true }
+      ))
+    )
+      return;
 
     onCategoriesChange(
-      eventCategories.filter((entry) => entry.id !== id),
+      eventCategories.filter(entry => entry.id !== id),
       clearCategoryOnEvents(distributions, item.name, Date.now())
     );
 
@@ -965,16 +946,13 @@ export default function CashDistribution({
     setOutTime(event.outTime || "");
     setNotes(event.notes || "");
 
-    setSelected(
-      event.members.map((member) => member.teamMemberId)
-    );
+    setSelected(event.members.map(member => member.teamMemberId));
 
-    setAmounts(Object.fromEntries(
-      event.members.map((member) => [
-        member.teamMemberId,
-        String(member.allocatedAmount),
-      ])
-    ));
+    setAmounts(
+      Object.fromEntries(
+        event.members.map(member => [member.teamMemberId, String(member.allocatedAmount)])
+      )
+    );
 
     setTotal(String(eventAllocated(event)));
     setSplit("custom");
@@ -1025,8 +1003,7 @@ export default function CashDistribution({
         return;
       }
 
-      const each =
-        Math.floor((totalValue / selected.length) * 100) / 100;
+      const each = Math.floor((totalValue / selected.length) * 100) / 100;
 
       const remainder = subMoney(totalValue, each * selected.length);
 
@@ -1037,38 +1014,30 @@ export default function CashDistribution({
       for (const id of selected) {
         const value = Number(amounts[id]);
 
-        if (
-          !amounts[id]?.trim() ||
-          !Number.isFinite(value) ||
-          value < 0
-        ) {
+        if (!amounts[id]?.trim() || !Number.isFinite(value) || value < 0) {
           showToast("Enter a valid allocation for each selected member.");
           return;
         }
 
         allocationAmounts[id] = value;
       }
-
     }
 
     const existing = editingId
-      ? distributions.find((item) => item.id === editingId)
+      ? distributions.find(item => item.id === editingId)
       : undefined;
 
-    const members: DistributionMember[] = selected.map((id) => {
-      const oldMember = existing?.members.find(
-        (member) => member.teamMemberId === id
-      );
+    const members: DistributionMember[] = selected.map(id => {
+      const oldMember = existing?.members.find(member => member.teamMemberId === id);
 
-      const person = teamMembers.find((member) => member.id === id);
+      const person = teamMembers.find(member => member.id === id);
 
       return {
         id: oldMember?.id || makeId(),
         teamMemberId: id,
-        memberName:
-          person?.name || oldMember?.memberName || "Unknown member",
+        memberName: person?.name || oldMember?.memberName || "Unknown member",
         allocatedAmount: round2(allocationAmounts[id] || 0),
-        payments: oldMember?.payments || [],
+        payments: oldMember?.payments || []
       };
     });
 
@@ -1087,13 +1056,13 @@ export default function CashDistribution({
       members,
       notes: notes.trim() || undefined,
       createdAt: existing?.createdAt || now,
-      updatedAt: now,
+      updatedAt: now
     };
 
     if (existing) {
-      onDistributionsChange(distributions.map((item) =>
-        item.id === existing.id ? savedEvent : item
-      ));
+      onDistributionsChange(
+        distributions.map(item => (item.id === existing.id ? savedEvent : item))
+      );
     } else {
       onDistributionsChange([savedEvent, ...distributions]);
     }
@@ -1110,11 +1079,11 @@ export default function CashDistribution({
       eventName: `${event.eventName} (Copy)`,
       createdAt: now,
       updatedAt: now,
-      members: event.members.map((member) => ({
+      members: event.members.map(member => ({
         ...member,
         id: makeId(),
-        payments: [],
-      })),
+        payments: []
+      }))
     };
 
     onDistributionsChange([copy, ...distributions]);
@@ -1123,20 +1092,15 @@ export default function CashDistribution({
 
   // No confirm dialog: the app shows an "Undo" toast for a few seconds instead.
   function deleteEvent(id: string) {
-    const event = distributions.find((item) => item.id === id);
+    const event = distributions.find(item => item.id === id);
     if (!event) return;
 
-    onDistributionsChange(
-      distributions.filter((item) => item.id !== id)
-    );
+    onDistributionsChange(distributions.filter(item => item.id !== id));
 
     if (expandedEventId === id) setExpandedEventId(null);
   }
 
-  function openPayment(
-    event: CashDistribution,
-    member: DistributionMember
-  ) {
+  function openPayment(event: CashDistribution, member: DistributionMember) {
     if (paymentCloseTimer.current !== undefined) {
       window.clearTimeout(paymentCloseTimer.current);
       paymentCloseTimer.current = undefined;
@@ -1162,8 +1126,8 @@ export default function CashDistribution({
     }
 
     const member = distributions
-      .find((item) => item.id === paymentEventId)
-      ?.members.find((item) => item.id === paymentMemberId);
+      .find(item => item.id === paymentEventId)
+      ?.members.find(item => item.id === paymentMemberId);
 
     if (member && toPaise(amount) > toPaise(memberPending(member))) {
       return `Payment cannot exceed the pending amount (${money(memberPending(member))}).`;
@@ -1192,13 +1156,9 @@ export default function CashDistribution({
       return;
     }
 
-    const distribution = distributions.find(
-      (item) => item.id === paymentEventId
-    );
+    const distribution = distributions.find(item => item.id === paymentEventId);
 
-    const member = distribution?.members.find(
-      (item) => item.id === paymentMemberId
-    );
+    const member = distribution?.members.find(item => item.id === paymentMemberId);
 
     if (!distribution || !member) return;
 
@@ -1207,64 +1167,59 @@ export default function CashDistribution({
       amount: round2(amount),
       paidDate: paymentDate,
       referenceNote: paymentNote.trim() || undefined,
-      createdAt: Date.now(),
+      createdAt: Date.now()
     };
 
-    onDistributionsChange(distributions.map((item) =>
-      item.id !== distribution.id
-        ? item
-        : {
-            ...item,
-            updatedAt: Date.now(),
-            members: item.members.map((currentMember) =>
-              currentMember.id === member.id
-                ? {
-                    ...currentMember,
-                    payments: [
-                      ...(currentMember.payments || []),
-                      payment,
-                    ],
-                  }
-                : currentMember
-            ),
-          }
-    ));
+    onDistributionsChange(
+      distributions.map(item =>
+        item.id !== distribution.id
+          ? item
+          : {
+              ...item,
+              updatedAt: Date.now(),
+              members: item.members.map(currentMember =>
+                currentMember.id === member.id
+                  ? {
+                      ...currentMember,
+                      payments: [...(currentMember.payments || []), payment]
+                    }
+                  : currentMember
+              )
+            }
+      )
+    );
 
     closePayment();
   }
 
   // No confirm dialog: the app shows an "Undo" toast for a few seconds instead.
-  function deletePayment(
-    eventId: string,
-    memberId: string,
-    paymentId: string
-  ) {
-    onDistributionsChange(distributions.map((event) =>
-      event.id !== eventId
-        ? event
-        : {
-            ...event,
-            updatedAt: Date.now(),
-            members: event.members.map((member) =>
-              member.id !== memberId
-                ? member
-                : {
-                    ...member,
-                    payments: (member.payments || []).filter(
-                      (payment) => payment.id !== paymentId
-                    ),
-                  }
-            ),
-          }
-    ));
+  function deletePayment(eventId: string, memberId: string, paymentId: string) {
+    onDistributionsChange(
+      distributions.map(event =>
+        event.id !== eventId
+          ? event
+          : {
+              ...event,
+              updatedAt: Date.now(),
+              members: event.members.map(member =>
+                member.id !== memberId
+                  ? member
+                  : {
+                      ...member,
+                      payments: (member.payments || []).filter(
+                        payment => payment.id !== paymentId
+                      )
+                    }
+              )
+            }
+      )
+    );
   }
 
   // Pay All records pending amounts as paid in MaxLedger.
   // It does not transfer money.
   async function payAllPendingMembers(event: CashDistribution) {
-    const pendingMembers = event.members.filter(
-      (member) => memberPending(member) > 0
-    );
+    const pendingMembers = event.members.filter(member => memberPending(member) > 0);
 
     if (pendingMembers.length === 0) {
       showToast("There are no pending payments for this event.");
@@ -1276,17 +1231,20 @@ export default function CashDistribution({
       0
     );
 
-    if (!(await confirmAction(
-      `Record ${money(totalPending)} as paid for all ${pendingMembers.length} pending team members?`,
-      { title: "Record all payments", confirmLabel: "Record payments" }
-    ))) return;
+    if (
+      !(await confirmAction(
+        `Record ${money(totalPending)} as paid for all ${pendingMembers.length} pending team members?`,
+        { title: "Record all payments", confirmLabel: "Record payments" }
+      ))
+    )
+      return;
 
     const now = Date.now();
 
     const updatedEvent: CashDistribution = {
       ...event,
       updatedAt: now,
-      members: event.members.map((member) => {
+      members: event.members.map(member => {
         const pending = memberPending(member);
         if (pending <= 0) return member;
 
@@ -1295,25 +1253,25 @@ export default function CashDistribution({
           amount: round2(pending),
           paidDate: today(),
           referenceNote: "Recorded using Pay All",
-          createdAt: now,
+          createdAt: now
         };
 
         return {
           ...member,
-          payments: [...(member.payments || []), payment],
+          payments: [...(member.payments || []), payment]
         };
-      }),
+      })
     };
 
-    onDistributionsChange(distributions.map((item) =>
-      item.id === event.id ? updatedEvent : item
-    ));
+    onDistributionsChange(
+      distributions.map(item => (item.id === event.id ? updatedEvent : item))
+    );
 
     showToast(
       `${money(totalPending)} recorded as paid for ${pendingMembers.length} team members.`
     );
   }
-    // CSV export
+  // CSV export
   async function exportCSV(
     source: CashDistribution[] = distributions,
     label = "All events"
@@ -1338,13 +1296,13 @@ export default function CashDistribution({
       "Payment Date",
       "Payment Amount",
       "Payment Note",
-      "Status",
+      "Status"
     ];
 
     const rows: string[][] = [];
 
-    source.forEach((event) => {
-      event.members.forEach((member) => {
+    source.forEach(event => {
+      event.members.forEach(member => {
         const payments = member.payments || [];
 
         if (payments.length === 0) {
@@ -1363,10 +1321,10 @@ export default function CashDistribution({
             "",
             "0",
             "",
-            statusLabel(memberStatus(member)),
+            statusLabel(memberStatus(member))
           ]);
         } else {
-          payments.forEach((payment) => {
+          payments.forEach(payment => {
             rows.push([
               event.eventName,
               event.eventAttendedDate || "",
@@ -1382,32 +1340,24 @@ export default function CashDistribution({
               payment.paidDate || "",
               String(payment.amount),
               payment.referenceNote || "",
-              statusLabel(memberStatus(member)),
+              statusLabel(memberStatus(member))
             ]);
           });
         }
       });
     });
 
-    const csvEscape = (value: string) =>
-      `"${String(value).replace(/"/g, '""')}"`;
+    const csvEscape = (value: string) => `"${String(value).replace(/"/g, '""')}"`;
 
-    const csvContent = [
-      headers,
-      ...rows,
-    ]
-      .map((row) => row.map(csvEscape).join(","))
+    const csvContent = [headers, ...rows]
+      .map(row => row.map(csvEscape).join(","))
       .join("\n");
 
     const fileContent = "\uFEFF" + csvContent;
     const fileName = `MaxLedger-Cash-Distribution-${fileSafe(label)}-${today()}.csv`;
 
     try {
-      await saveFileToDevice(
-        fileName,
-        { text: fileContent },
-        "text/csv;charset=utf-8"
-      );
+      await saveFileToDevice(fileName, { text: fileContent }, "text/csv;charset=utf-8");
     } catch (error) {
       console.error("CSV export failed:", error);
       showToast("Unable to export CSV. Please try again.");
@@ -1428,7 +1378,7 @@ export default function CashDistribution({
       await savePdfDocument(
         `MaxLedger-Cash-Distribution-${fileSafe(label)}-${today()}.pdf`,
         "ledger",
-        (writer) => drawCashDistributionReport(writer, source, label),
+        writer => drawCashDistributionReport(writer, source, label),
         () => buildCashDistributionReportHtml(source, label)
       );
     } catch (error) {
@@ -1449,7 +1399,7 @@ export default function CashDistribution({
       await savePdfDocument(
         `Receipt-${fileSafe(event.eventName)}-${receiptReference}.pdf`,
         "receipt",
-        (writer) => drawPaymentReceipt(writer, event, member, payment),
+        writer => drawPaymentReceipt(writer, event, member, payment),
         () => buildPaymentReceiptHtml(event, member, payment)
       );
     } catch (error) {
@@ -1457,7 +1407,7 @@ export default function CashDistribution({
       showToast("Unable to create the payment receipt. Please try again.");
     }
   }
-  
+
   // Generate a complete receipt for an entire event.
   async function exportEventReceipt(event: CashDistribution) {
     const receiptReference = eventReceiptReference(event);
@@ -1466,7 +1416,7 @@ export default function CashDistribution({
       await savePdfDocument(
         `Event-Receipt-${fileSafe(event.eventName)}-${receiptReference}.pdf`,
         "ledger",
-        (writer) => drawEventReceipt(writer, event),
+        writer => drawEventReceipt(writer, event),
         () => buildEventReceiptHtml(event)
       );
     } catch (error) {
@@ -1474,7 +1424,7 @@ export default function CashDistribution({
       showToast("Unable to create the event receipt. Please try again.");
     }
   }
-  
+
   // Team list for everything in the Export card's selection: one row per person.
   async function exportTeamListPdf(
     source: CashDistribution[],
@@ -1485,7 +1435,7 @@ export default function CashDistribution({
       await savePdfDocument(
         `MaxLedger-Team-List-${fileSafe(label)}-${today()}.pdf`,
         "ledger",
-        (writer) => drawTeamListReport(writer, source, label, includeAmounts),
+        writer => drawTeamListReport(writer, source, label, includeAmounts),
         () => buildTeamListReportHtml(source, label, includeAmounts)
       );
     } catch (error) {
@@ -1522,7 +1472,7 @@ export default function CashDistribution({
       await savePdfDocument(
         `Team-List-${fileSafe(event.eventName)}-${event.eventAttendedDate || today()}.pdf`,
         "ledger",
-        (writer) => drawEventTeamList(writer, event),
+        writer => drawEventTeamList(writer, event),
         () => buildEventTeamListHtml(event)
       );
     } catch (error) {
@@ -1534,13 +1484,13 @@ export default function CashDistribution({
   function getYearOptions() {
     const years = new Set<string>([today().slice(0, 4)]);
 
-    distributions.forEach((event) => {
+    distributions.forEach(event => {
       if (event.eventAttendedDate) {
         years.add(event.eventAttendedDate.slice(0, 4));
       }
 
-      event.members.forEach((member) => {
-        (member.payments || []).forEach((payment) => {
+      event.members.forEach(member => {
+        (member.payments || []).forEach(payment => {
           if (payment.paidDate) {
             years.add(payment.paidDate.slice(0, 4));
           }
@@ -1556,15 +1506,12 @@ export default function CashDistribution({
 
     document.getElementById("cash-export")?.scrollIntoView({
       behavior: reduce ? "auto" : "smooth",
-      block: "start",
+      block: "start"
     });
   }
 
   // Reusable team-member row inside an event
-  function renderEventMember(
-    event: CashDistribution,
-    member: DistributionMember
-  ) {
+  function renderEventMember(event: CashDistribution, member: DistributionMember) {
     const paid = memberPaid(member);
     const pending = memberPending(member);
     const status = memberStatus(member);
@@ -1606,7 +1553,7 @@ export default function CashDistribution({
 
         {member.payments?.length ? (
           <ul className="cx-history" aria-label={`Payments for ${member.memberName}`}>
-            {member.payments.map((payment) => (
+            {member.payments.map(payment => (
               <li className="cx-history-row" key={payment.id}>
                 <span className="cx-history-date">{formatDate(payment.paidDate)}</span>
                 <MoneyText className="cx-history-amount" text={money(payment.amount)} />
@@ -1626,9 +1573,7 @@ export default function CashDistribution({
                     type="button"
                     className="cx-link cx-link--danger"
                     aria-label={`Delete payment of ${money(payment.amount)} paid on ${formatDate(payment.paidDate)}`}
-                    onClick={() =>
-                      deletePayment(event.id, member.id, payment.id)
-                    }
+                    onClick={() => deletePayment(event.id, member.id, payment.id)}
                   >
                     Delete
                   </button>
@@ -1988,17 +1933,10 @@ export default function CashDistribution({
           </div>
         </div>
         <div className="cash-actions">
-          <button
-            className="cash-button cash-button-primary"
-            onClick={startNew}
-          >
+          <button className="cash-button cash-button-primary" onClick={startNew}>
             + New Event
           </button>
-          <button
-            type="button"
-            className="cash-button"
-            onClick={scrollToExport}
-          >
+          <button type="button" className="cash-button" onClick={scrollToExport}>
             Export
           </button>
         </div>
@@ -2013,7 +1951,9 @@ export default function CashDistribution({
         <div className="cx-collect" role="group" aria-label="Collection progress">
           <div className="cx-collect-row">
             <span>Collected</span>
-            <strong>{stats.allocated > 0 ? `${collectedPercent.toFixed(0)}%` : "—"}</strong>
+            <strong>
+              {stats.allocated > 0 ? `${collectedPercent.toFixed(0)}%` : "—"}
+            </strong>
           </div>
           <div
             className="cx-bar"
@@ -2023,7 +1963,10 @@ export default function CashDistribution({
             aria-valuemax={100}
             aria-valuenow={Math.round(collectedPercent)}
           >
-            <span className="cx-bar-fill mx-grow-x" style={{ width: `${collectedPercent}%` }} />
+            <span
+              className="cx-bar-fill mx-grow-x"
+              style={{ width: `${collectedPercent}%` }}
+            />
           </div>
         </div>
 
@@ -2043,7 +1986,7 @@ export default function CashDistribution({
         </div>
       </div>
 
-            {/* Event form */}
+      {/* Event form */}
       {formOpen && (
         <section className="cash-section">
           <h3>{editingId ? "Edit Event" : "Create Event"}</h3>
@@ -2052,9 +1995,10 @@ export default function CashDistribution({
             <div className="cash-form-grid">
               <div className="cash-field cash-field-full">
                 <label htmlFor="cash-event-name">Event Name</label>
-                <input id="cash-event-name"
+                <input
+                  id="cash-event-name"
                   value={eventName}
-                  onChange={(e) => setEventName(e.target.value)}
+                  onChange={e => setEventName(e.target.value)}
                   required
                   placeholder="Enter event name"
                 />
@@ -2062,50 +2006,59 @@ export default function CashDistribution({
 
               <div className="cash-field">
                 <label htmlFor="cash-event-date">Event Date</label>
-                <input id="cash-event-date"
+                <input
+                  id="cash-event-date"
                   type="date"
                   value={eventDate}
-                  onChange={(e) => setEventDate(e.target.value)}
+                  onChange={e => setEventDate(e.target.value)}
                   required
                 />
               </div>
 
               <div className="cash-field">
-                <label htmlFor="cash-expected-date">Expected payment date (optional)</label>
-                <input id="cash-expected-date"
+                <label htmlFor="cash-expected-date">
+                  Expected payment date (optional)
+                </label>
+                <input
+                  id="cash-expected-date"
                   type="date"
                   value={expectedDate}
-                  onChange={(e) => setExpectedDate(e.target.value)}
+                  onChange={e => setExpectedDate(e.target.value)}
                 />
               </div>
 
               <div className="cash-field">
                 <label htmlFor="cash-location">Location</label>
-                <input id="cash-location"
+                <input
+                  id="cash-location"
                   value={location}
-                  onChange={(e) => setLocation(e.target.value)}
+                  onChange={e => setLocation(e.target.value)}
                   placeholder="Event location"
                 />
               </div>
 
               <div className="cash-field">
                 <label htmlFor="cash-category">Category (optional)</label>
-                <select id="cash-category"
+                <select
+                  id="cash-category"
                   value={category}
-                  onChange={(e) => setCategory(e.target.value)}
+                  onChange={e => setCategory(e.target.value)}
                 >
                   <option value="">No category</option>
-                  {categoryChoices.map((name) => (
-                    <option key={name} value={name}>{categoryLabel(name)}</option>
+                  {categoryChoices.map(name => (
+                    <option key={name} value={name}>
+                      {categoryLabel(name)}
+                    </option>
                   ))}
                   <option value={CUSTOM_OPTION}>+ Custom category…</option>
                 </select>
 
                 {category === CUSTOM_OPTION && (
-                  <input id="cash-custom-category"
+                  <input
+                    id="cash-custom-category"
                     aria-label="Custom category name"
                     value={customCategory}
-                    onChange={(e) => setCustomCategory(e.target.value)}
+                    onChange={e => setCustomCategory(e.target.value)}
                     maxLength={MAX_CATEGORY_LENGTH}
                     placeholder="e.g. Product launch"
                     autoFocus
@@ -2115,27 +2068,30 @@ export default function CashDistribution({
 
               <div className="cash-field">
                 <label htmlFor="cash-in-time">In Time</label>
-                <input id="cash-in-time"
+                <input
+                  id="cash-in-time"
                   type="time"
                   value={inTime}
-                  onChange={(e) => setInTime(e.target.value)}
+                  onChange={e => setInTime(e.target.value)}
                 />
               </div>
 
               <div className="cash-field">
                 <label htmlFor="cash-out-time">Out Time</label>
-                <input id="cash-out-time"
+                <input
+                  id="cash-out-time"
                   type="time"
                   value={outTime}
-                  onChange={(e) => setOutTime(e.target.value)}
+                  onChange={e => setOutTime(e.target.value)}
                 />
               </div>
 
               <div className="cash-field cash-field-full">
                 <label htmlFor="cash-notes">Notes</label>
-                <textarea id="cash-notes"
+                <textarea
+                  id="cash-notes"
                   value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
+                  onChange={e => setNotes(e.target.value)}
                   rows={2}
                   placeholder="Optional event notes"
                 />
@@ -2143,9 +2099,10 @@ export default function CashDistribution({
 
               <div className="cash-field">
                 <label htmlFor="cash-allocation-method">Allocation Method</label>
-                <select id="cash-allocation-method"
+                <select
+                  id="cash-allocation-method"
                   value={split}
-                  onChange={(e) => setSplit(e.target.value as SplitMode)}
+                  onChange={e => setSplit(e.target.value as SplitMode)}
                 >
                   <option value="equal">Equal Split</option>
                   <option value="custom">Custom Amount</option>
@@ -2154,16 +2111,15 @@ export default function CashDistribution({
 
               <div className="cash-field">
                 <label>
-                  {split === "equal"
-                    ? "Total Amount (₹)"
-                    : "Total (auto, ₹)"}
+                  {split === "equal" ? "Total Amount (₹)" : "Total (auto, ₹)"}
                 </label>
-                <input aria-label="Total amount to split"
+                <input
+                  aria-label="Total amount to split"
                   type="number"
                   min="0"
                   step="0.01"
                   value={split === "equal" ? total : String(customTotal)}
-                  onChange={(e) => setTotal(e.target.value)}
+                  onChange={e => setTotal(e.target.value)}
                   readOnly={split !== "equal"}
                   required={split === "equal"}
                 />
@@ -2175,10 +2131,13 @@ export default function CashDistribution({
               clients={eventClients}
               selected={selectedClients}
               onChange={setSelectedClients}
-              onCreate={(name) => {
+              onCreate={name => {
                 const now = Date.now();
                 onClientsChange(
-                  [...eventClients, { id: makeId(), name, createdAt: now, updatedAt: now }],
+                  [
+                    ...eventClients,
+                    { id: makeId(), name, createdAt: now, updatedAt: now }
+                  ],
                   distributions
                 );
               }}
@@ -2190,9 +2149,10 @@ export default function CashDistribution({
               <div className="cash-form-grid">
                 <div className="cash-field">
                   <label htmlFor="cash-search-members">Search Members</label>
-                  <input id="cash-search-members"
+                  <input
+                    id="cash-search-members"
                     value={memberSearch}
-                    onChange={(e) => setMemberSearch(e.target.value)}
+                    onChange={e => setMemberSearch(e.target.value)}
                     placeholder="Search team"
                   />
                 </div>
@@ -2200,16 +2160,13 @@ export default function CashDistribution({
                 <div className="cash-field">
                   <label>Add Team Member</label>
                   <div className="cash-actions">
-                    <input aria-label="New team member name"
+                    <input
+                      aria-label="New team member name"
                       value={newMemberName}
-                      onChange={(e) => setNewMemberName(e.target.value)}
+                      onChange={e => setNewMemberName(e.target.value)}
                       placeholder="Member name"
                     />
-                    <button
-                      type="button"
-                      className="cash-button"
-                      onClick={addTeamMember}
-                    >
+                    <button type="button" className="cash-button" onClick={addTeamMember}>
                       Add
                     </button>
                   </div>
@@ -2218,12 +2175,10 @@ export default function CashDistribution({
 
               <div className="cash-team-list" style={{ marginTop: 12 }}>
                 {teamMembers
-                  .filter((member) =>
-                    member.name.toLowerCase().includes(
-                      memberSearch.toLowerCase()
-                    )
+                  .filter(member =>
+                    member.name.toLowerCase().includes(memberSearch.toLowerCase())
                   )
-                  .map((member) => (
+                  .map(member => (
                     <div className="cash-team-row" key={member.id}>
                       <label style={{ margin: 0 }}>
                         <input
@@ -2235,41 +2190,34 @@ export default function CashDistribution({
                         {member.name}
                       </label>
 
-                      {selected.includes(member.id) &&
-                        split === "custom" && (
-                          <input aria-label={`Allocation for ${member.name}`}
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            placeholder="Allocation ₹"
-                            value={amounts[member.id] || ""}
-                            onChange={(e) =>
-                              setAmounts((previous) => ({
-                                ...previous,
-                                [member.id]: e.target.value,
-                              }))
-                            }
-                            style={{ maxWidth: 150 }}
-                          />
-                        )}
+                      {selected.includes(member.id) && split === "custom" && (
+                        <input
+                          aria-label={`Allocation for ${member.name}`}
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          placeholder="Allocation ₹"
+                          value={amounts[member.id] || ""}
+                          onChange={e =>
+                            setAmounts(previous => ({
+                              ...previous,
+                              [member.id]: e.target.value
+                            }))
+                          }
+                          style={{ maxWidth: 150 }}
+                        />
+                      )}
                     </div>
                   ))}
               </div>
             </div>
 
             <div className="cash-actions" style={{ marginTop: 16 }}>
-              <button
-                type="submit"
-                className="cash-button cash-button-primary"
-              >
+              <button type="submit" className="cash-button cash-button-primary">
                 {editingId ? "Update Event" : "Save Event"}
               </button>
 
-              <button
-                type="button"
-                className="cash-button"
-                onClick={resetForm}
-              >
+              <button type="button" className="cash-button" onClick={resetForm}>
                 Cancel
               </button>
             </div>
@@ -2277,24 +2225,23 @@ export default function CashDistribution({
         </section>
       )}
 
-            {/* EVENT HISTORY */}
+      {/* EVENT HISTORY */}
       <section className="cash-section" id="cash-history">
         <div className="cash-section-head">
           <div>
             <h2>Event History</h2>
             <p>View, manage, and track every event payment.</p>
           </div>
-          <span className="cash-badge">
-            {filteredEvents.length} events
-          </span>
+          <span className="cash-badge">{filteredEvents.length} events</span>
         </div>
 
         <div className="cash-searchbar">
-          <input aria-label="Search events by name, client, location, category or member"
+          <input
+            aria-label="Search events by name, client, location, category or member"
             className="cash-input"
             placeholder="Search event, client, location, category..."
             value={eventSearch}
-            onChange={(e) => setEventSearch(e.target.value)}
+            onChange={e => setEventSearch(e.target.value)}
           />
 
           <button
@@ -2302,7 +2249,7 @@ export default function CashDistribution({
             className="cash-filter-toggle"
             aria-expanded={showFilters}
             aria-controls="cash-filter-panel"
-            onClick={() => setShowFilters((open) => !open)}
+            onClick={() => setShowFilters(open => !open)}
           >
             Filters
             {activeFilters.length > 0 && (
@@ -2312,69 +2259,74 @@ export default function CashDistribution({
         </div>
 
         {showFilters && (
-        <div id="cash-filter-panel" className="cash-filter-grid">
-          <input aria-label="Filter by event date"
-            className="cash-input"
-            type="date"
-            value={filterDate}
-            onChange={(e) => setFilterDate(e.target.value)}
-          />
+          <div id="cash-filter-panel" className="cash-filter-grid">
+            <input
+              aria-label="Filter by event date"
+              className="cash-input"
+              type="date"
+              value={filterDate}
+              onChange={e => setFilterDate(e.target.value)}
+            />
 
-          <select aria-label="Filter by payment status"
-            className="cash-input"
-            value={paymentFilter}
-            onChange={(e) => setPaymentFilter(e.target.value as PaymentFilter)}
-          >
-            <option value="all">All payment statuses</option>
-            <option value="paid">Fully paid</option>
-            <option value="unpaid">Pending payments</option>
-            <option value="partial">Partially paid</option>
-          </select>
-           <select aria-label="Sort events"
-            className="cash-input"
-            value={eventSort}
-            onChange={(e) => setEventSort(e.target.value)}
+            <select
+              aria-label="Filter by payment status"
+              className="cash-input"
+              value={paymentFilter}
+              onChange={e => setPaymentFilter(e.target.value as PaymentFilter)}
             >
-            <option value="expectedDate">Expected payment date (nearest first)</option>
-            <option value="pendingFirst">Pending first</option>
-            <option value="newest">Newest events</option>
-            <option value="oldest">Oldest events</option>
-            <option value="pending">Highest pending amount</option>
-            <option value="paid">Highest paid amount</option>
-           </select>
+              <option value="all">All payment statuses</option>
+              <option value="paid">Fully paid</option>
+              <option value="unpaid">Pending payments</option>
+              <option value="partial">Partially paid</option>
+            </select>
+            <select
+              aria-label="Sort events"
+              className="cash-input"
+              value={eventSort}
+              onChange={e => setEventSort(e.target.value)}
+            >
+              <option value="expectedDate">Expected payment date (nearest first)</option>
+              <option value="pendingFirst">Pending first</option>
+              <option value="newest">Newest events</option>
+              <option value="oldest">Oldest events</option>
+              <option value="pending">Highest pending amount</option>
+              <option value="paid">Highest paid amount</option>
+            </select>
 
-          <select aria-label="Filter by team member"
-            className="cash-input"
-            value={teamFilter}
-            onChange={(e) => setTeamFilter(e.target.value)}
-          >
-            <option value="all">All team members</option>
-            {teamMembers.map((member) => (
-              <option key={member.id} value={member.id}>
-                {member.name}
-              </option>
-            ))}
-          </select>
+            <select
+              aria-label="Filter by team member"
+              className="cash-input"
+              value={teamFilter}
+              onChange={e => setTeamFilter(e.target.value)}
+            >
+              <option value="all">All team members</option>
+              {teamMembers.map(member => (
+                <option key={member.id} value={member.id}>
+                  {member.name}
+                </option>
+              ))}
+            </select>
 
-          <select aria-label="Filter by category"
-            className="cash-input"
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-          >
-            <option value="all">All categories</option>
-            {categoryChoices.map((name) => (
-              <option key={name} value={name}>
-                {categoryLabel(name)}
-              </option>
-            ))}
-            <option value={NO_CATEGORY}>No category</option>
-          </select>
-        </div>
+            <select
+              aria-label="Filter by category"
+              className="cash-input"
+              value={categoryFilter}
+              onChange={e => setCategoryFilter(e.target.value)}
+            >
+              <option value="all">All categories</option>
+              {categoryChoices.map(name => (
+                <option key={name} value={name}>
+                  {categoryLabel(name)}
+                </option>
+              ))}
+              <option value={NO_CATEGORY}>No category</option>
+            </select>
+          </div>
         )}
 
         {activeFilters.length > 0 && (
           <div className="cash-chips" role="group" aria-label="Active filters">
-            {activeFilters.map((chip) => (
+            {activeFilters.map(chip => (
               <button
                 type="button"
                 key={chip.key}
@@ -2427,7 +2379,7 @@ export default function CashDistribution({
               transactions={transactions}
             />
 
-            {sortedEvents.map((event) => {
+            {sortedEvents.map(event => {
               const allocated = eventAllocated(event);
               const paid = eventPaid(event);
               const pending = eventPending(event);
@@ -2458,7 +2410,8 @@ export default function CashDistribution({
                         )}
                         {event.category && (
                           <span>
-                            {emojiFor(event.category, eventCategories) || "🏷"} {event.category}
+                            {emojiFor(event.category, eventCategories) || "🏷"}{" "}
+                            {event.category}
                           </span>
                         )}
                         {event.clientName && <span>👤 {event.clientName}</span>}
@@ -2471,9 +2424,7 @@ export default function CashDistribution({
                     <button
                       className="cash-btn cash-btn-secondary"
                       type="button"
-                      onClick={() =>
-                        setExpandedEventId(expanded ? null : event.id)
-                      }
+                      onClick={() => setExpandedEventId(expanded ? null : event.id)}
                     >
                       {expanded ? "Hide Details" : "View Details"}
                     </button>
@@ -2519,9 +2470,9 @@ export default function CashDistribution({
                   </div>
 
                   <div className="cx-counts">
-                    {(["paid", "partial", "unpaid"] as const).map((key) => {
+                    {(["paid", "partial", "unpaid"] as const).map(key => {
                       const count = event.members.filter(
-                        (member) => memberStatus(member) === key
+                        member => memberStatus(member) === key
                       ).length;
 
                       return count > 0 ? (
@@ -2538,9 +2489,9 @@ export default function CashDistribution({
                   {!expanded && pending > 0 && (
                     <div className="cx-owed">
                       {event.members
-                        .filter((member) => memberPending(member) > 0)
+                        .filter(member => memberPending(member) > 0)
                         .slice(0, 3)
-                        .map((member) => (
+                        .map(member => (
                           <div className="cx-owed-row" key={member.id}>
                             <div className="cx-owed-who">
                               <strong>{member.memberName}</strong>
@@ -2558,9 +2509,8 @@ export default function CashDistribution({
                             </button>
                           </div>
                         ))}
-                      {event.members.filter(
-                        (member) => memberPending(member) > 0
-                      ).length > 3 && (
+                      {event.members.filter(member => memberPending(member) > 0).length >
+                        3 && (
                         <button
                           type="button"
                           className="cx-link"
@@ -2674,9 +2624,7 @@ export default function CashDistribution({
                       />
 
                       <div className="cash-member-list">
-                        {event.members.map((member) =>
-                          renderEventMember(event, member)
-                        )}
+                        {event.members.map(member => renderEventMember(event, member))}
                       </div>
                     </div>
                   )}
@@ -2690,17 +2638,18 @@ export default function CashDistribution({
       <section className="cash-section" id="cash-export">
         <h3>Export</h3>
         <div className="cash-muted" style={{ marginBottom: 12 }}>
-          Download events or the team list as Excel, PDF or CSV. Choose a
-          period, and optionally narrow it to one category or one team member.
+          Download events or the team list as Excel, PDF or CSV. Choose a period, and
+          optionally narrow it to one category or one team member.
         </div>
 
         <div className="cash-form-grid" style={{ marginBottom: 12 }}>
           <div className="cash-field">
             <label htmlFor="cash-export-content">What to export</label>
-            <select id="cash-export-content"
+            <select
+              id="cash-export-content"
               className="cash-input"
               value={exportContent}
-              onChange={(e) => setExportContent(e.target.value as "events" | "team")}
+              onChange={e => setExportContent(e.target.value as "events" | "team")}
             >
               <option value="events">Event details</option>
               <option value="team">Team list</option>
@@ -2710,10 +2659,11 @@ export default function CashDistribution({
           {exportContent === "team" && (
             <div className="cash-field">
               <label className="cash-check" htmlFor="cash-export-team-amounts">
-                <input id="cash-export-team-amounts"
+                <input
+                  id="cash-export-team-amounts"
                   type="checkbox"
                   checked={exportTeamAmounts}
-                  onChange={(e) => setExportTeamAmounts(e.target.checked)}
+                  onChange={e => setExportTeamAmounts(e.target.checked)}
                 />{" "}
                 Include allocated, paid and pending amounts
               </label>
@@ -2722,10 +2672,11 @@ export default function CashDistribution({
 
           <div className="cash-field">
             <label htmlFor="cash-export-scope">Export</label>
-            <select id="cash-export-scope"
+            <select
+              id="cash-export-scope"
               className="cash-input"
               value={exportMode}
-              onChange={(e) => setExportMode(e.target.value as ExportScopeMode)}
+              onChange={e => setExportMode(e.target.value as ExportScopeMode)}
             >
               <option value="all">All events</option>
               <option value="category">By category</option>
@@ -2736,15 +2687,13 @@ export default function CashDistribution({
 
           {exportMode === "category" && (
             <div className="cash-field cash-export-categories">
-              <span id="cash-export-category-label">
-                Categories (pick one or more)
-              </span>
+              <span id="cash-export-category-label">Categories (pick one or more)</span>
               <div
                 className="chip-row chip-row-wrap"
                 role="group"
                 aria-labelledby="cash-export-category-label"
               >
-                {[...categoryChoices, NO_CATEGORY].map((name) => {
+                {[...categoryChoices, NO_CATEGORY].map(name => {
                   const selected = exportCategories.includes(name);
                   return (
                     <button
@@ -2753,9 +2702,9 @@ export default function CashDistribution({
                       className={`filter-chip${selected ? " filter-chip-active" : ""}`}
                       aria-pressed={selected}
                       onClick={() =>
-                        setExportCategories((current) =>
+                        setExportCategories(current =>
                           current.includes(name)
-                            ? current.filter((item) => item !== name)
+                            ? current.filter(item => item !== name)
                             : [...current, name]
                         )
                       }
@@ -2776,7 +2725,12 @@ export default function CashDistribution({
                 role="group"
                 aria-labelledby="cash-export-client-label"
               >
-                {[...eventClients.map((item) => item.name).sort((a, b) => a.localeCompare(b)), NO_CLIENT].map((name) => {
+                {[
+                  ...eventClients
+                    .map(item => item.name)
+                    .sort((a, b) => a.localeCompare(b)),
+                  NO_CLIENT
+                ].map(name => {
                   const selected = exportClients.includes(name);
                   return (
                     <button
@@ -2785,9 +2739,9 @@ export default function CashDistribution({
                       className={`filter-chip${selected ? " filter-chip-active" : ""}`}
                       aria-pressed={selected}
                       onClick={() =>
-                        setExportClients((current) =>
+                        setExportClients(current =>
                           current.includes(name)
-                            ? current.filter((item) => item !== name)
+                            ? current.filter(item => item !== name)
                             : [...current, name]
                         )
                       }
@@ -2803,13 +2757,14 @@ export default function CashDistribution({
           {exportMode === "member" && (
             <div className="cash-field">
               <label htmlFor="cash-export-member">Team member</label>
-              <select id="cash-export-member"
+              <select
+                id="cash-export-member"
                 className="cash-input"
                 value={exportMemberId}
-                onChange={(e) => setExportMemberId(e.target.value)}
+                onChange={e => setExportMemberId(e.target.value)}
               >
                 <option value="">Select team member</option>
-                {exportMemberOptions.map((person) => (
+                {exportMemberOptions.map(person => (
                   <option key={person.id} value={person.id}>
                     {person.name}
                   </option>
@@ -2817,7 +2772,7 @@ export default function CashDistribution({
               </select>
             </div>
           )}
-          {(
+          {
             <>
               <div className="cash-field">
                 <label htmlFor="cash-export-period">Period</label>
@@ -2825,7 +2780,9 @@ export default function CashDistribution({
                   id="cash-export-period"
                   className="cash-input"
                   value={exportPeriodChoice}
-                  onChange={(e) => setExportPeriodChoice(e.target.value as "all" | PeriodMode)}
+                  onChange={e =>
+                    setExportPeriodChoice(e.target.value as "all" | PeriodMode)
+                  }
                 >
                   <option value="all">All time</option>
                   <option value="daily">Day</option>
@@ -2843,7 +2800,7 @@ export default function CashDistribution({
                     className="cash-input"
                     type="date"
                     value={exportDay}
-                    onChange={(e) => setExportDay(e.target.value)}
+                    onChange={e => setExportDay(e.target.value)}
                   />
                 </div>
               )}
@@ -2856,7 +2813,7 @@ export default function CashDistribution({
                     className="cash-input"
                     type="month"
                     value={exportMonth}
-                    onChange={(e) => setExportMonth(e.target.value)}
+                    onChange={e => setExportMonth(e.target.value)}
                   />
                 </div>
               )}
@@ -2868,10 +2825,12 @@ export default function CashDistribution({
                     id="cash-export-year"
                     className="cash-input"
                     value={exportYear}
-                    onChange={(e) => setExportYear(e.target.value)}
+                    onChange={e => setExportYear(e.target.value)}
                   >
-                    {getYearOptions().map((year) => (
-                      <option key={year} value={year}>{year}</option>
+                    {getYearOptions().map(year => (
+                      <option key={year} value={year}>
+                        {year}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -2887,7 +2846,7 @@ export default function CashDistribution({
                       type="date"
                       value={exportFrom}
                       max={exportTo || undefined}
-                      onChange={(e) => setExportFrom(e.target.value)}
+                      onChange={e => setExportFrom(e.target.value)}
                     />
                   </div>
                   <div className="cash-field">
@@ -2898,18 +2857,19 @@ export default function CashDistribution({
                       type="date"
                       value={exportTo}
                       min={exportFrom || undefined}
-                      onChange={(e) => setExportTo(e.target.value)}
+                      onChange={e => setExportTo(e.target.value)}
                     />
                   </div>
                 </>
               )}
             </>
-          )}
+          }
         </div>
 
         {exportPeriodInvalid && (
           <p className="cash-period-warning">
-            Choose a valid {exportPeriodChoice === "custom" ? "date range" : "period"} to export.
+            Choose a valid {exportPeriodChoice === "custom" ? "date range" : "period"} to
+            export.
           </p>
         )}
 
@@ -2922,27 +2882,18 @@ export default function CashDistribution({
         )}
 
         <div className="cash-actions">
-          <button
-            className="cash-button"
-            onClick={() => runExport("excel")}
-          >
+          <button className="cash-button" onClick={() => runExport("excel")}>
             Export Excel
           </button>
-          <button
-            className="cash-button"
-            onClick={() => runExport("pdf")}
-          >
+          <button className="cash-button" onClick={() => runExport("pdf")}>
             Export PDF
           </button>
-          <button
-            className="cash-button"
-            onClick={() => runExport("csv")}
-          >
+          <button className="cash-button" onClick={() => runExport("csv")}>
             Export CSV
           </button>
         </div>
       </section>
-            {/* PREMIUM REPORTS & ANALYTICS */}
+      {/* PREMIUM REPORTS & ANALYTICS */}
       <section className="cash-section cash-report-shell" id="cash-reports">
         <div className="cash-report-hero">
           <div>
@@ -2979,17 +2930,33 @@ export default function CashDistribution({
                 </div>
                 <div className="cash-report-kpi violet">
                   <div className="cash-report-kpi-label">▤ EVENTS ASSIGNED</div>
-                  <strong>{filteredMemberReports.reduce((sum, person) => sum + person.eventCount, 0)}</strong>
+                  <strong>
+                    {filteredMemberReports.reduce(
+                      (sum, person) => sum + person.eventCount,
+                      0
+                    )}
+                  </strong>
                   <small>Total team event assignments</small>
                 </div>
                 <div className="cash-report-kpi green">
                   <div className="cash-report-kpi-label">↗ TOTAL PAID</div>
-                  <strong>{money(filteredMemberReports.reduce((sum, person) => sum + person.paid, 0))}</strong>
+                  <strong>
+                    {money(
+                      filteredMemberReports.reduce((sum, person) => sum + person.paid, 0)
+                    )}
+                  </strong>
                   <small>Payments recorded for this team</small>
                 </div>
                 <div className="cash-report-kpi amber">
                   <div className="cash-report-kpi-label">◷ OUTSTANDING</div>
-                  <strong>{money(filteredMemberReports.reduce((sum, person) => sum + person.pending, 0))}</strong>
+                  <strong>
+                    {money(
+                      filteredMemberReports.reduce(
+                        (sum, person) => sum + person.pending,
+                        0
+                      )
+                    )}
+                  </strong>
                   <small>Amount still to be paid</small>
                 </div>
               </div>
@@ -2999,11 +2966,12 @@ export default function CashDistribution({
                   <h3>Team payment performance</h3>
                   <p>Allocation, payment progress and outstanding amount by member.</p>
                 </div>
-                <input aria-label="Search team member in report"
+                <input
+                  aria-label="Search team member in report"
                   className="cash-input cash-report-search"
                   placeholder="⌕  Search team member..."
                   value={reportSearch}
-                  onChange={(e) => setReportSearch(e.target.value)}
+                  onChange={e => setReportSearch(e.target.value)}
                 />
               </div>
 
@@ -3031,15 +2999,17 @@ export default function CashDistribution({
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredMemberReports.map((report) => {
-                        const progress = report.allocated > 0
-                          ? Math.min(100, (report.paid / report.allocated) * 100)
-                          : 0;
-                        const status = report.pending <= 0
-                          ? "paid"
-                          : report.paid > 0
-                            ? "partial"
-                            : "unpaid";
+                      {filteredMemberReports.map(report => {
+                        const progress =
+                          report.allocated > 0
+                            ? Math.min(100, (report.paid / report.allocated) * 100)
+                            : 0;
+                        const status =
+                          report.pending <= 0
+                            ? "paid"
+                            : report.paid > 0
+                              ? "partial"
+                              : "unpaid";
                         return (
                           <tr key={report.id}>
                             <td>
@@ -3058,7 +3028,9 @@ export default function CashDistribution({
                             <td className="cash-positive">{money(report.paid)}</td>
                             <td>
                               <div style={{ minWidth: 95 }}>
-                                <small style={{ color: "var(--text-subtle)" }}>{progress.toFixed(0)}%</small>
+                                <small style={{ color: "var(--text-subtle)" }}>
+                                  {progress.toFixed(0)}%
+                                </small>
                                 <div className="cash-report-progress">
                                   <span style={{ width: `${progress}%` }} />
                                 </div>
@@ -3067,7 +3039,11 @@ export default function CashDistribution({
                             <td className="cash-negative">{money(report.pending)}</td>
                             <td>
                               <span className={`cash-report-status ${status}`}>
-                                {status === "paid" ? "Paid" : status === "partial" ? "Partial" : "Unpaid"}
+                                {status === "paid"
+                                  ? "Paid"
+                                  : status === "partial"
+                                    ? "Partial"
+                                    : "Unpaid"}
                               </span>
                             </td>
                           </tr>
@@ -3088,10 +3064,11 @@ export default function CashDistribution({
               </div>
 
               <div className="cash-report-period-controls">
-                <select aria-label="Report period"
+                <select
+                  aria-label="Report period"
                   className="cash-input"
                   value={periodMode}
-                  onChange={(e) => setPeriodMode(e.target.value as PeriodMode)}
+                  onChange={e => setPeriodMode(e.target.value as PeriodMode)}
                 >
                   <option value="daily">Day</option>
                   <option value="monthly">Month</option>
@@ -3105,7 +3082,7 @@ export default function CashDistribution({
                     type="date"
                     aria-label="Day"
                     value={selectedDay}
-                    onChange={(e) => setSelectedDay(e.target.value)}
+                    onChange={e => setSelectedDay(e.target.value)}
                   />
                 )}
 
@@ -3115,7 +3092,7 @@ export default function CashDistribution({
                     type="month"
                     aria-label="Month"
                     value={selectedMonth}
-                    onChange={(e) => setSelectedMonth(e.target.value)}
+                    onChange={e => setSelectedMonth(e.target.value)}
                   />
                 )}
 
@@ -3124,10 +3101,12 @@ export default function CashDistribution({
                     className="cash-input"
                     aria-label="Year"
                     value={selectedYear}
-                    onChange={(e) => setSelectedYear(e.target.value)}
+                    onChange={e => setSelectedYear(e.target.value)}
                   >
-                    {getYearOptions().map((year) => (
-                      <option key={year} value={year}>{year}</option>
+                    {getYearOptions().map(year => (
+                      <option key={year} value={year}>
+                        {year}
+                      </option>
                     ))}
                   </select>
                 )}
@@ -3141,7 +3120,7 @@ export default function CashDistribution({
                         type="date"
                         value={customFrom}
                         max={customTo || undefined}
-                        onChange={(e) => setCustomFrom(e.target.value)}
+                        onChange={e => setCustomFrom(e.target.value)}
                       />
                     </label>
                     <label className="cash-period-field">
@@ -3151,7 +3130,7 @@ export default function CashDistribution({
                         type="date"
                         value={customTo}
                         min={customFrom || undefined}
-                        onChange={(e) => setCustomTo(e.target.value)}
+                        onChange={e => setCustomTo(e.target.value)}
                       />
                     </label>
                   </>
@@ -3160,7 +3139,8 @@ export default function CashDistribution({
 
               {periodRange.invalid ? (
                 <p className="cash-period-warning">
-                  Choose a valid {periodMode === "custom" ? "date range" : "period"} to see results.
+                  Choose a valid {periodMode === "custom" ? "date range" : "period"} to
+                  see results.
                 </p>
               ) : (
                 <p className="cash-period-label">
@@ -3172,12 +3152,18 @@ export default function CashDistribution({
                 <div className="cash-report-kpi blue">
                   <div className="cash-report-kpi-label">▤ ALLOCATED</div>
                   <strong>{money(periodSummary.allocated)}</strong>
-                  <small>{periodSummary.eventCount} event{periodSummary.eventCount === 1 ? "" : "s"} in period</small>
+                  <small>
+                    {periodSummary.eventCount} event
+                    {periodSummary.eventCount === 1 ? "" : "s"} in period
+                  </small>
                 </div>
                 <div className="cash-report-kpi green">
                   <div className="cash-report-kpi-label">↗ PAID</div>
                   <strong>{money(periodSummary.paid)}</strong>
-                  <small>{periodPayments.length} payment{periodPayments.length === 1 ? "" : "s"} received</small>
+                  <small>
+                    {periodPayments.length} payment
+                    {periodPayments.length === 1 ? "" : "s"} received
+                  </small>
                 </div>
                 <div className="cash-report-kpi amber">
                   <div className="cash-report-kpi-label">◷ PENDING</div>
@@ -3186,9 +3172,11 @@ export default function CashDistribution({
                 </div>
                 <div className="cash-report-kpi violet">
                   <div className="cash-report-kpi-label">◎ COLLECTION RATE</div>
-                  <strong>{periodSummary.allocated > 0
-                    ? `${Math.min(100, (periodSummary.paid / periodSummary.allocated) * 100).toFixed(1)}%`
-                    : "0.0%"}</strong>
+                  <strong>
+                    {periodSummary.allocated > 0
+                      ? `${Math.min(100, (periodSummary.paid / periodSummary.allocated) * 100).toFixed(1)}%`
+                      : "0.0%"}
+                  </strong>
                   <small>Paid compared with allocated</small>
                 </div>
               </div>
@@ -3202,11 +3190,18 @@ export default function CashDistribution({
                 </strong>
               </div>
               <div className="cash-report-progress" style={{ height: 10, marginTop: 10 }}>
-                <span style={{
-                  width: `${periodSummary.allocated > 0
-                    ? Math.min(100, (periodSummary.paid / periodSummary.allocated) * 100)
-                    : 0}%`
-                }} />
+                <span
+                  style={{
+                    width: `${
+                      periodSummary.allocated > 0
+                        ? Math.min(
+                            100,
+                            (periodSummary.paid / periodSummary.allocated) * 100
+                          )
+                        : 0
+                    }%`
+                  }}
+                />
               </div>
             </>
           )}
@@ -3218,29 +3213,27 @@ export default function CashDistribution({
 
         <div className="cash-field" style={{ marginBottom: 12 }}>
           <label htmlFor="cash-search-team-members">Search Team Members</label>
-          <input id="cash-search-team-members"
+          <input
+            id="cash-search-team-members"
             value={memberSearch}
-            onChange={(e) => setMemberSearch(e.target.value)}
+            onChange={e => setMemberSearch(e.target.value)}
             placeholder="Search members"
           />
         </div>
 
         <div className="cash-team-list">
           {teamMembers
-            .filter((member) =>
-              member.name.toLowerCase().includes(
-                memberSearch.toLowerCase()
-              )
+            .filter(member =>
+              member.name.toLowerCase().includes(memberSearch.toLowerCase())
             )
-            .map((member) => (
+            .map(member => (
               <div className="cash-team-row" key={member.id}>
                 {editingTeamMemberId === member.id ? (
                   <>
-                    <input aria-label="Team member name"
+                    <input
+                      aria-label="Team member name"
                       value={teamMemberEditName}
-                      onChange={(e) =>
-                        setTeamMemberEditName(e.target.value)
-                      }
+                      onChange={e => setTeamMemberEditName(e.target.value)}
                     />
                     <div className="cash-actions">
                       <button
@@ -3299,19 +3292,17 @@ export default function CashDistribution({
         <div className="cash-field" style={{ marginBottom: 12 }}>
           <label htmlFor="cash-new-client">Add Client</label>
           <div className="cash-actions">
-            <input id="cash-new-client"
+            <input
+              id="cash-new-client"
               value={newClientName}
               maxLength={MAX_CLIENT_LENGTH}
-              onChange={(e) => setNewClientName(e.target.value)}
-              onKeyDown={(e) => {
+              onChange={e => setNewClientName(e.target.value)}
+              onKeyDown={e => {
                 if (e.key === "Enter") addClient();
               }}
               placeholder="e.g. Thejas Anna"
             />
-            <button
-              className="cash-button cash-button-primary"
-              onClick={addClient}
-            >
+            <button className="cash-button cash-button-primary" onClick={addClient}>
               Add
             </button>
           </div>
@@ -3319,9 +3310,10 @@ export default function CashDistribution({
 
         <div className="cash-field" style={{ marginBottom: 12 }}>
           <label htmlFor="cash-search-clients">Search Clients</label>
-          <input id="cash-search-clients"
+          <input
+            id="cash-search-clients"
             value={clientSearch}
-            onChange={(e) => setClientSearch(e.target.value)}
+            onChange={e => setClientSearch(e.target.value)}
             placeholder="Search clients"
           />
         </div>
@@ -3329,20 +3321,21 @@ export default function CashDistribution({
         <div className="cash-team-list">
           {[...eventClients]
             .sort((a, b) => a.name.localeCompare(b.name))
-            .filter((item) =>
+            .filter(item =>
               item.name.toLowerCase().includes(clientSearch.trim().toLowerCase())
             )
-            .map((item) => {
+            .map(item => {
               const used = clientCounts.get(item.name.toLowerCase()) || 0;
 
               return (
                 <div className="cash-team-row" key={item.id}>
                   {editingClientId === item.id ? (
                     <>
-                      <input aria-label="Client name"
+                      <input
+                        aria-label="Client name"
                         value={clientEditName}
                         maxLength={MAX_CLIENT_LENGTH}
-                        onChange={(e) => setClientEditName(e.target.value)}
+                        onChange={e => setClientEditName(e.target.value)}
                       />
                       <div className="cash-actions">
                         <button
@@ -3407,19 +3400,17 @@ export default function CashDistribution({
         <div className="cash-field" style={{ marginBottom: 12 }}>
           <label htmlFor="cash-new-category">Add Category</label>
           <div className="cash-actions">
-            <input id="cash-new-category"
+            <input
+              id="cash-new-category"
               value={newCategoryName}
               maxLength={MAX_CATEGORY_LENGTH}
-              onChange={(e) => setNewCategoryName(e.target.value)}
-              onKeyDown={(e) => {
+              onChange={e => setNewCategoryName(e.target.value)}
+              onKeyDown={e => {
                 if (e.key === "Enter") addCategory();
               }}
               placeholder="e.g. Birthday"
             />
-            <button
-              className="cash-button cash-button-primary"
-              onClick={addCategory}
-            >
+            <button className="cash-button cash-button-primary" onClick={addCategory}>
               Add
             </button>
           </div>
@@ -3433,9 +3424,10 @@ export default function CashDistribution({
 
         <div className="cash-field" style={{ marginBottom: 12 }}>
           <label htmlFor="cash-search-categories">Search Categories</label>
-          <input id="cash-search-categories"
+          <input
+            id="cash-search-categories"
             value={categorySearch}
-            onChange={(e) => setCategorySearch(e.target.value)}
+            onChange={e => setCategorySearch(e.target.value)}
             placeholder="Search categories"
           />
         </div>
@@ -3443,22 +3435,21 @@ export default function CashDistribution({
         <div className="cash-team-list">
           {[...eventCategories]
             .sort((a, b) => a.name.localeCompare(b.name))
-            .filter((item) =>
-              item.name.toLowerCase().includes(
-                categorySearch.trim().toLowerCase()
-              )
+            .filter(item =>
+              item.name.toLowerCase().includes(categorySearch.trim().toLowerCase())
             )
-            .map((item) => {
+            .map(item => {
               const used = categoryCounts.get(item.name.toLowerCase()) || 0;
 
               return (
                 <div className="cash-team-row" key={item.id}>
                   {editingCategoryId === item.id ? (
                     <>
-                      <input aria-label="Category name"
+                      <input
+                        aria-label="Category name"
                         value={categoryEditName}
                         maxLength={MAX_CATEGORY_LENGTH}
-                        onChange={(e) => setCategoryEditName(e.target.value)}
+                        onChange={e => setCategoryEditName(e.target.value)}
                       />
                       <EmojiPicker
                         value={categoryEditEmoji}
@@ -3524,135 +3515,136 @@ export default function CashDistribution({
       </section>
 
       {/* Record Payment: a bottom sheet, the same as the add / edit transaction sheet */}
-      {paymentOpen && (() => {
-        const payEvent = distributions.find((item) => item.id === paymentEventId);
-        const payMember = payEvent?.members.find((item) => item.id === paymentMemberId);
+      {paymentOpen &&
+        (() => {
+          const payEvent = distributions.find(item => item.id === paymentEventId);
+          const payMember = payEvent?.members.find(item => item.id === paymentMemberId);
 
-        if (!payEvent || !payMember) return null;
+          if (!payEvent || !payMember) return null;
 
-        return createPortal(
-          <div
-            className="mx-sheet-layer"
-            data-closing={paymentClosing ? "true" : undefined}
-          >
+          return createPortal(
             <div
-              className="mx-scrim"
-              aria-hidden="true"
-              onClick={() => {
-                // A tap on the dim area closes the sheet only if nothing was changed.
-                if (paymentDirty.current) {
-                  paymentSheetRef.current?.focus({ preventScroll: true });
-                } else {
-                  closePayment();
-                }
-              }}
-            />
-
-            <form
-              ref={paymentSheetRef}
-              className="mx-sheet mx-form-sheet cx-pay-sheet"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="cash-payment-title"
-              aria-describedby="cash-payment-sub"
-              tabIndex={-1}
-              noValidate
-              onSubmit={savePayment}
+              className="mx-sheet-layer"
+              data-closing={paymentClosing ? "true" : undefined}
             >
-              <span className="mx-sheet__handle" aria-hidden="true" />
+              <div
+                className="mx-scrim"
+                aria-hidden="true"
+                onClick={() => {
+                  // A tap on the dim area closes the sheet only if nothing was changed.
+                  if (paymentDirty.current) {
+                    paymentSheetRef.current?.focus({ preventScroll: true });
+                  } else {
+                    closePayment();
+                  }
+                }}
+              />
 
-              <div className="form-heading">
-                <div>
-                  <h3 id="cash-payment-title" className="mx-sheet__title">
-                    Record Payment
-                  </h3>
-                  <p id="cash-payment-sub" className="cx-pay-sub">
-                    {payMember.memberName} · {payEvent.eventName} · Pending{" "}
-                    {money(memberPending(payMember))}
+              <form
+                ref={paymentSheetRef}
+                className="mx-sheet mx-form-sheet cx-pay-sheet"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="cash-payment-title"
+                aria-describedby="cash-payment-sub"
+                tabIndex={-1}
+                noValidate
+                onSubmit={savePayment}
+              >
+                <span className="mx-sheet__handle" aria-hidden="true" />
+
+                <div className="form-heading">
+                  <div>
+                    <h3 id="cash-payment-title" className="mx-sheet__title">
+                      Record Payment
+                    </h3>
+                    <p id="cash-payment-sub" className="cx-pay-sub">
+                      {payMember.memberName} · {payEvent.eventName} · Pending{" "}
+                      {money(memberPending(payMember))}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="icon-button"
+                    aria-label="Close"
+                    onClick={closePayment}
+                  >
+                    <X size={18} strokeWidth={1.5} />
+                  </button>
+                </div>
+
+                <div className="mx-field mx-field--amount">
+                  <label htmlFor="cash-payment-amount">Amount (₹)</label>
+                  <div className="mx-amount-field">
+                    <span className="mx-amount-field__symbol" aria-hidden="true">
+                      ₹
+                    </span>
+                    <input
+                      id="cash-payment-amount"
+                      className="home-amount-input"
+                      inputMode="decimal"
+                      value={paymentAmount}
+                      aria-invalid={paymentError ? true : undefined}
+                      aria-describedby="cash-payment-amount-error"
+                      onChange={e => {
+                        paymentDirty.current = true;
+                        setPaymentAmount(e.target.value);
+
+                        // Check while typing only once an error is showing, so it clears when fixed.
+                        if (paymentError)
+                          setPaymentError(paymentAmountMessage(e.target.value));
+                      }}
+                      onBlur={() => setPaymentError(paymentAmountMessage(paymentAmount))}
+                    />
+                  </div>
+                  <p
+                    id="cash-payment-amount-error"
+                    className="mx-field-error"
+                    aria-live="polite"
+                    data-empty={paymentError ? undefined : "true"}
+                  >
+                    {paymentError}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label="Close"
-                  onClick={closePayment}
-                >
-                  <X size={18} strokeWidth={1.5} />
-                </button>
-              </div>
 
-              <div className="mx-field mx-field--amount">
-                <label htmlFor="cash-payment-amount">Amount (₹)</label>
-                <div className="mx-amount-field">
-                  <span className="mx-amount-field__symbol" aria-hidden="true">
-                    ₹
-                  </span>
-                  <input id="cash-payment-amount"
-                    className="home-amount-input"
-                    inputMode="decimal"
-                    value={paymentAmount}
-                    aria-invalid={paymentError ? true : undefined}
-                    aria-describedby="cash-payment-amount-error"
-                    onChange={(e) => {
+                <div className="mx-field">
+                  <label htmlFor="cash-payment-date">Date</label>
+                  <input
+                    id="cash-payment-date"
+                    type="date"
+                    value={paymentDate}
+                    onChange={e => {
                       paymentDirty.current = true;
-                      setPaymentAmount(e.target.value);
-
-                      // Check while typing only once an error is showing, so it clears when fixed.
-                      if (paymentError) setPaymentError(paymentAmountMessage(e.target.value));
+                      setPaymentDate(e.target.value);
                     }}
-                    onBlur={() => setPaymentError(paymentAmountMessage(paymentAmount))}
                   />
                 </div>
-                <p
-                  id="cash-payment-amount-error"
-                  className="mx-field-error"
-                  aria-live="polite"
-                  data-empty={paymentError ? undefined : "true"}
-                >
-                  {paymentError}
-                </p>
-              </div>
 
-              <div className="mx-field">
-                <label htmlFor="cash-payment-date">Date</label>
-                <input id="cash-payment-date"
-                  type="date"
-                  value={paymentDate}
-                  onChange={(e) => {
-                    paymentDirty.current = true;
-                    setPaymentDate(e.target.value);
-                  }}
-                />
-              </div>
+                <div className="mx-field">
+                  <label htmlFor="cash-payment-note">Reference note (optional)</label>
+                  <input
+                    id="cash-payment-note"
+                    value={paymentNote}
+                    onChange={e => {
+                      paymentDirty.current = true;
+                      setPaymentNote(e.target.value);
+                    }}
+                  />
+                </div>
 
-              <div className="mx-field">
-                <label htmlFor="cash-payment-note">Reference note (optional)</label>
-                <input id="cash-payment-note"
-                  value={paymentNote}
-                  onChange={(e) => {
-                    paymentDirty.current = true;
-                    setPaymentNote(e.target.value);
-                  }}
-                />
-              </div>
-
-              <div className="cx-pay-actions">
-                <button
-                  type="button"
-                  className="cx-pay-cancel"
-                  onClick={closePayment}
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="submit-button">
-                  Save Payment
-                </button>
-              </div>
-            </form>
-          </div>,
-          document.body
-        );
-      })()}
+                <div className="cx-pay-actions">
+                  <button type="button" className="cx-pay-cancel" onClick={closePayment}>
+                    Cancel
+                  </button>
+                  <button type="submit" className="submit-button">
+                    Save Payment
+                  </button>
+                </div>
+              </form>
+            </div>,
+            document.body
+          );
+        })()}
     </div>
   );
 }
