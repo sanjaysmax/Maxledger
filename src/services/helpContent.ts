@@ -966,7 +966,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
       "You can use a fingerprint only, with no PIN, or both.",
       "After too many wrong PIN tries you must wait a few seconds.",
       "Turning the lock off asks for your current PIN or fingerprint.",
-      "If you forget your PIN, the lock screen offers a way out that signs you out and turns the lock off. A guest returns to the sign-in screen, and the guest ledger stays on the phone: tap Continue as guest to open it again."
+      "If you forget your PIN, the lock screen offers a way out that signs you out and turns the lock off. If you are signed in, your data stays in your cloud account. If you are a guest, the guest ledger on the phone is erased first, because a guest has no account to protect it, and you return to the sign-in screen."
     ]
   },
 
