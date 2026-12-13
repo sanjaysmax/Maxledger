@@ -14,17 +14,30 @@ import {
   type FocusEvent,
   type KeyboardEvent
 } from "react";
-import { categoryPath, entryCategories, hasChildren } from "./services/categoryTree";
+import { entryCategories, hasChildren } from "./services/categoryTree";
 import { createPortal } from "react-dom";
 
 import {
-  Wallet, Clock, Plus, Eye, EyeOff,
-  LayoutDashboard, ArrowDownLeft, ArrowUpRight, Trash2,
-  Search, X, Tags, BarChart3, Settings, Users,
-  Cloud, CloudOff, RefreshCw, AlertTriangle, SlidersHorizontal, HelpCircle
+  Wallet,
+  Clock,
+  Plus,
+  Eye,
+  EyeOff,
+  LayoutDashboard,
+  Tags,
+  BarChart3,
+  Settings,
+  Users,
+  Cloud,
+  CloudOff,
+  RefreshCw,
+  AlertTriangle,
+  HelpCircle
 } from "lucide-react";
 
-import EmptyState from "./components/EmptyState";
+import TransactionForm from "./components/TransactionForm";
+import TransactionFilters from "./components/TransactionFilters";
+import TransactionList from "./components/TransactionList";
 import Skeleton from "./components/Skeleton";
 
 import {
@@ -36,10 +49,15 @@ import {
 import DataUnreadable from "./components/DataUnreadable";
 import { ensureEventCategories } from "./services/eventCategories";
 import { ensureEventClients } from "./services/eventClients";
-import { labelWithEmoji } from "./services/emoji";
 import type {
-  AppData, Transaction, PendingPayment, PaymentReceipt, TransactionType,
-  DashboardPreferences, CashDistribution as DistributionRecord, RecurringEntry
+  AppData,
+  Transaction,
+  PendingPayment,
+  PaymentReceipt,
+  TransactionType,
+  DashboardPreferences,
+  CashDistribution as DistributionRecord,
+  RecurringEntry
 } from "./types";
 
 import PendingPayments from "./components/PendingPayments";
@@ -60,8 +78,7 @@ import SettingsScreen from "./components/SettingsScreen";
 import HelpCenter from "./components/HelpCenter";
 import { HELP_OPEN_EVENT, tutorialIdFromEvent } from "./services/helpLaunch";
 import BackupReminder from "./components/BackupReminder";
-import FilterChips from "./components/FilterChips";
-import { RANGE_PRESETS, presetForRange, rangeForPreset, type RangePreset } from "./services/dateRanges";
+import { presetForRange, rangeForPreset, type RangePreset } from "./services/dateRanges";
 import CashDistribution from "./components/CashDistribution";
 import { settleDeletedIds, withDeletedPayments } from "./services/dataMerge";
 
@@ -74,7 +91,11 @@ import { exportPendingPaymentsPdf } from "./services/pendingReport";
 import { applyPendingEdit } from "./services/pendingEdit";
 import { onReminderTapped, syncPaymentReminders } from "./services/paymentReminders";
 import { today } from "./services/format";
-import { addMoney, subMoney, round2 as roundMoney } from "./services/money";
+import { addMoney, round2 as roundMoney } from "./services/money";
+import {
+  filterAndSortTransactions,
+  groupTransactionsByDay
+} from "./services/transactionList";
 import {
   deletePendingPaymentEntry,
   deleteTransactionEntry,
@@ -122,13 +143,9 @@ function withDeleted<T extends { id: string }>(
 ): string[] {
   const kept = new Set(after.map(item => item.id));
 
-  const removed = (before || [])
-    .filter(item => !kept.has(item.id))
-    .map(item => item.id);
+  const removed = (before || []).filter(item => !kept.has(item.id)).map(item => item.id);
 
-  return Array.from(
-    new Set([...(current.deletedTransactionIds || []), ...removed])
-  );
+  return Array.from(new Set([...(current.deletedTransactionIds || []), ...removed]));
 }
 // The Planner (forecast) is only needed when it is opened.
 const Planner = lazy(() => import("./components/Planner"));
@@ -173,31 +190,6 @@ const SYNC_LABELS: Record<SyncState, string> = {
   error: "Sync failed · tap to retry"
 };
 
-function dayLabel(date: string): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return date || "No date";
-
-  const now = new Date();
-  const iso = (value: Date) =>
-    [
-      value.getFullYear(),
-      String(value.getMonth() + 1).padStart(2, "0"),
-      String(value.getDate()).padStart(2, "0")
-    ].join("-");
-
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-
-  if (date === iso(now)) return "Today";
-  if (date === iso(yesterday)) return "Yesterday";
-
-  return new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric"
-  });
-}
-
 export default function App() {
   const [data, setData] = useState<AppData>(EMPTY_DATA);
   const [loaded, setLoaded] = useState(false);
@@ -213,7 +205,9 @@ export default function App() {
   const [amountMax, setAmountMax] = useState("");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
   const [activeTab, setActiveTab] = useState<Tab>("home");
-  const [analyticsView, setAnalyticsView] = useState<"analytics" | "insights" | "planner">("analytics");
+  const [analyticsView, setAnalyticsView] = useState<
+    "analytics" | "insights" | "planner"
+  >("analytics");
   // Opening Help always remounts it, so it starts fresh at the right place.
   const [helpStart, setHelpStart] = useState<{ id?: string; n: number }>({ n: 0 });
   const openHelp = useCallback((tutorialId?: string) => {
@@ -382,9 +376,7 @@ export default function App() {
         // otherwise wait for a pause in editing.
         pendingCloudRef.current = pushToCloud;
         const wait =
-          retried || document.visibilityState === "hidden"
-            ? 0
-            : CLOUD_SAVE_QUIET_MS;
+          retried || document.visibilityState === "hidden" ? 0 : CLOUD_SAVE_QUIET_MS;
         timer = window.setTimeout(pushToCloud, wait);
       })
       .catch(fail);
@@ -424,7 +416,14 @@ export default function App() {
     document.addEventListener("visibilitychange", onVisible);
 
     return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [data.pendingPayments, data.recurringEntries, data.cashDistributions, data.budgets, data.transactions, loaded]);
+  }, [
+    data.pendingPayments,
+    data.recurringEntries,
+    data.cashDistributions,
+    data.budgets,
+    data.transactions,
+    loaded
+  ]);
 
   // Tapping a reminder opens the Pending tab.
   useEffect(() => onReminderTapped(() => setActiveTab("pending")), []);
@@ -470,9 +469,8 @@ export default function App() {
   // the entry never silently drops it.
   const formSubOptions = (() => {
     const names = [
-      ...(data.categories.find(
-        c => c.name === selectedCategory && c.type === formType
-      )?.subCategories ?? [])
+      ...(data.categories.find(c => c.name === selectedCategory && c.type === formType)
+        ?.subCategories ?? [])
     ];
     if (selectedSub && !names.includes(selectedSub)) names.push(selectedSub);
     return names;
@@ -481,55 +479,30 @@ export default function App() {
   // A main category that has sub categories is a heading: entries use its sub categories.
   const availableCategories = entryCategories(data.categories, formType);
 
-  const visibleTransactions = useMemo(() => {
-  const query = search.trim().toLowerCase();
-  const min = amountMin === "" ? null : Number(amountMin);
-  const max = amountMax === "" ? null : Number(amountMax);
-
-  return data.transactions
-    .filter(item => {
-      const matchesFilter = filter === "all" || item.type === filter;
-
-      const matchesSearch =
-        item.title.toLowerCase().includes(query) ||
-        item.category.toLowerCase().includes(query) ||
-        (item.subCategory ?? "").toLowerCase().includes(query);
-
-      const matchesCategory =
-        categoryFilter === "all" || item.category === categoryFilter;
-
-      const matchesDateFrom = !dateFrom || item.date >= dateFrom;
-      const matchesDateTo = !dateTo || item.date <= dateTo;
-
-      const matchesMin = min === null || item.amount >= min;
-      const matchesMax = max === null || item.amount <= max;
-
-      return (
-        matchesFilter &&
-        matchesSearch &&
-        matchesCategory &&
-        matchesDateFrom &&
-        matchesDateTo &&
-        matchesMin &&
-        matchesMax
-      );
-    })
-    .sort((a, b) =>
-      sortOrder === "newest"
-        ? b.date.localeCompare(a.date) || b.createdAt - a.createdAt
-        : a.date.localeCompare(b.date) || a.createdAt - b.createdAt
-    );
-}, [
-  data.transactions,
-  search,
-  filter,
-  categoryFilter,
-  dateFrom,
-  dateTo,
-  amountMin,
-  amountMax,
-  sortOrder
-]);
+  const visibleTransactions = useMemo(
+    () =>
+      filterAndSortTransactions(data.transactions, {
+        search,
+        type: filter,
+        category: categoryFilter,
+        dateFrom,
+        dateTo,
+        amountMin,
+        amountMax,
+        sortOrder
+      }),
+    [
+      data.transactions,
+      search,
+      filter,
+      categoryFilter,
+      dateFrom,
+      dateTo,
+      amountMin,
+      amountMax,
+      sortOrder
+    ]
+  );
 
   const activePreset = presetForRange(dateFrom, dateTo);
 
@@ -539,21 +512,10 @@ export default function App() {
     (amountMin !== "" || amountMax !== "" ? 1 : 0) +
     (sortOrder !== "newest" ? 1 : 0);
 
-  const groupedTransactions = useMemo(() => {
-    const groups: { date: string; items: Transaction[] }[] = [];
-
-    for (const item of visibleTransactions) {
-      const last = groups[groups.length - 1];
-
-      if (last && last.date === item.date) {
-        last.items.push(item);
-      } else {
-        groups.push({ date: item.date, items: [item] });
-      }
-    }
-
-    return groups;
-  }, [visibleTransactions]);
+  const groupedTransactions = useMemo(
+    () => groupTransactionsByDay(visibleTransactions),
+    [visibleTransactions]
+  );
 
   // Rows that were not in the list a moment ago (a new entry, or a delete that
   // was undone) slide in once. Nothing animates while the data first loads.
@@ -771,9 +733,7 @@ export default function App() {
       setData(current => ({
         ...current,
         transactions: current.transactions.map(item =>
-          item.id === editingId
-            ? { ...item, title, updatedAt: now }
-            : item
+          item.id === editingId ? { ...item, title, updatedAt: now } : item
         )
       }));
 
@@ -899,9 +859,7 @@ export default function App() {
     // delete final (only the latest delete can be undone).
     showToast(label, {
       duration: 5000,
-      actions: [
-        { label: "Undo", onClick: () => undoDelete(entry, before, after) }
-      ],
+      actions: [{ label: "Undo", onClick: () => undoDelete(entry, before, after) }],
       // Runs after the Undo button's own handler, so an undo is never
       // mistaken for a timeout.
       onClose: () => {
@@ -984,10 +942,11 @@ export default function App() {
       // Every record is checked here; a damaged file stops with a clear message.
       const backup = await readBackup(file);
 
-      const confirmed = await confirmAction(
-        describeBackup(backup, dataRef.current),
-        { title: "Restore this backup?", confirmLabel: "Restore", danger: true }
-      );
+      const confirmed = await confirmAction(describeBackup(backup, dataRef.current), {
+        title: "Restore this backup?",
+        confirmLabel: "Restore",
+        danger: true
+      });
 
       if (confirmed) {
         // A restore replaces everything, so a pending undo no longer applies.
@@ -1009,9 +968,7 @@ export default function App() {
       }
     } catch (error) {
       showToast(
-        error instanceof Error
-          ? error.message
-          : "Unable to restore this backup."
+        error instanceof Error ? error.message : "Unable to restore this backup."
       );
     } finally {
       event.target.value = "";
@@ -1035,11 +992,7 @@ export default function App() {
       categories,
       transactions,
       budgets,
-      deletedTransactionIds: withDeleted(
-        current,
-        current.categories,
-        categories
-      )
+      deletedTransactionIds: withDeleted(current, current.categories, categories)
     }));
   }
 
@@ -1080,11 +1033,7 @@ export default function App() {
     setData(current => ({ ...current, dashboardPreferences: preferences }));
   }
 
-  function handleReceive(
-    paymentId: string,
-    receipt: PaymentReceipt,
-    category?: string
-  ) {
+  function handleReceive(paymentId: string, receipt: PaymentReceipt, category?: string) {
     setData(current =>
       receivePayment(current, paymentId, receipt, category, {
         now: Date.now(),
@@ -1105,9 +1054,8 @@ export default function App() {
 
     document.body.style.overflow = "hidden";
 
-    const amountField = formRef.current?.querySelector<HTMLInputElement>(
-      'input[name="amount"]'
-    );
+    const amountField =
+      formRef.current?.querySelector<HTMLInputElement>('input[name="amount"]');
 
     if (formRef.current?.dataset.mode === "add" && amountField && !amountField.disabled) {
       amountField.focus({ preventScroll: true });
@@ -1201,21 +1149,6 @@ export default function App() {
   }
 
   /** The message under a field. The field points to it with aria-describedby. */
-  function renderFieldError(id: string, message: string | undefined) {
-    // The line is always rendered and always has room (see 50-forms.css), so an
-    // error appearing never pushes the fields or the Save button down.
-    return (
-      <p
-        id={id}
-        className="mx-field-error"
-        aria-live="polite"
-        data-empty={message ? undefined : "true"}
-      >
-        {message}
-      </p>
-    );
-  }
-
   // Escape closes the sheet. Tab stays inside it while it is open.
   function handleSheetKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === "Escape") {
@@ -1280,9 +1213,7 @@ export default function App() {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [loaded, data.recurringEntries]);
 
-  const editingTransaction = data.transactions.find(
-    item => item.id === editingId
-  );
+  const editingTransaction = data.transactions.find(item => item.id === editingId);
 
   const linkedLock = Boolean(editingTransaction?.paymentId);
 
@@ -1326,9 +1257,7 @@ export default function App() {
             >
               {syncState === "synced" && <Cloud />}
               {syncState === "syncing" && <RefreshCw />}
-              {(syncState === "offline" || syncState === "local") && (
-                <CloudOff />
-              )}
+              {(syncState === "offline" || syncState === "local") && <CloudOff />}
               {syncState === "error" && <AlertTriangle />}
               <span>{SYNC_LABELS[syncState]}</span>
             </button>
@@ -1355,9 +1284,7 @@ export default function App() {
         </div>
       </header>
 
-      {storageError && (
-        <p role="alert">{storageError}</p>
-      )}
+      {storageError && <p role="alert">{storageError}</p>}
 
       <input
         ref={backupInputRef}
@@ -1368,808 +1295,424 @@ export default function App() {
       />
 
       <ErrorBoundary scope="screen" resetKey={activeTab}>
-      <div key={activeTab} className="mx-screen">
-      {activeTab === "home" && (
-        <>
-          <BackupReminder
-            data={data}
-            onBackup={() => exportBackup(data)}
-          />
+        <div key={activeTab} className="mx-screen">
+          {activeTab === "home" && (
+            <>
+              <BackupReminder data={data} onBackup={() => exportBackup(data)} />
 
-          <CustomDashboard
-            balance={balance}
-            income={income}
-            expenses={expenses}
-            transactions={data.transactions}
-            pendingPayments={data.pendingPayments}
-            categories={data.categories}
-            money={money}
-            preferences={data.dashboardPreferences}
-            onPreferencesChange={handleDashboardPreferences}
-            onAddIncome={() => openAddFormOfType("income")}
-            onAddExpense={() => openAddFormOfType("expense")}
-          />
-
-          <section className="home-section-head">
-            <div>
-              <h2>Transactions</h2>
-              <p>
-                {data.transactions.length}{" "}
-                {data.transactions.length === 1 ? "entry" : "entries"}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              className="home-add-button"
-              onClick={openAddForm}
-            >
-              <Plus size={18} strokeWidth={1.5} /> Add
-            </button>
-          </section>
-
-          {showForm &&
-            createPortal(
-              <div
-                className="mx-sheet-layer"
-                data-closing={sheetClosing ? "true" : undefined}
-                onKeyDown={handleSheetKeyDown}
-              >
-                <div className="mx-scrim" onClick={handleScrimClick} aria-hidden="true" />
-
-                <form
-                  ref={formRef}
-                  className="transaction-form home-form mx-sheet mx-form-sheet"
-                  role="dialog"
-                  aria-modal="true"
-                  aria-labelledby="tx-sheet-title"
-                  tabIndex={-1}
-                  data-type={formType}
-                  data-mode={editingId ? "edit" : "add"}
-                  noValidate
-                  onSubmit={saveTransaction}
-                  onBlur={handleFormBlur}
-                  onChange={handleFormChange}
-                >
-                  <span className="mx-sheet__handle" aria-hidden="true" />
-
-                  <div className="form-heading">
-                    <h3 id="tx-sheet-title" className="mx-sheet__title">
-                      {editingId ? "Edit transaction" : "New transaction"}
-                    </h3>
-
-                    <button
-                      type="button"
-                      className="icon-button"
-                      onClick={closeForm}
-                      aria-label="Close form"
-                    >
-                      <X size={18} strokeWidth={1.5} />
-                    </button>
-                  </div>
-
-                  {linkedLock && (
-                    <p className="form-note">
-                      This income came from a pending payment, so its amount,
-                      date, type and category are locked to keep the payment
-                      balance correct. You can still rename it. To change the
-                      amount, delete this entry (its receipt is removed too)
-                      and record the payment again.
-                    </p>
-                  )}
-
-                  <input
-                    type="hidden"
-                    name="type"
-                    value={formType}
-                    disabled={linkedLock}
-                  />
-
-                  <div className="mx-field mx-field--amount">
-                    <label htmlFor="tx-amount">Amount (₹)</label>
-                    <div className="mx-amount-field">
-                      <span className="mx-amount-field__symbol" aria-hidden="true">
-                        ₹
-                      </span>
-                      <input id="tx-amount"
-                        className="home-amount-input"
-                        name="amount"
-                        type="number"
-                        inputMode="decimal"
-                        min="0.01"
-                        step="0.01"
-                        placeholder="0.00"
-                        defaultValue={editingTransaction?.amount ?? ""}
-                        disabled={linkedLock}
-                        required
-                        aria-invalid={fieldErrors.amount ? true : undefined}
-                        aria-describedby={fieldErrors.amount ? "tx-amount-error" : undefined}
-                      />
-                    </div>
-                    {renderFieldError("tx-amount-error", fieldErrors.amount)}
-                  </div>
-
-                  <div
-                    className="type-toggle"
-                    role="group"
-                    aria-label="Transaction type"
-                  >
-                    <button
-                      type="button"
-                      className={formType === "income" ? "active income" : ""}
-                      aria-pressed={formType === "income"}
-                      disabled={linkedLock}
-                      onClick={() => changeFormType("income")}
-                    >
-                      <ArrowDownLeft size={18} strokeWidth={1.5} /> Income
-                    </button>
-                    <button
-                      type="button"
-                      className={formType === "expense" ? "active expense" : ""}
-                      aria-pressed={formType === "expense"}
-                      disabled={linkedLock}
-                      onClick={() => changeFormType("expense")}
-                    >
-                      <ArrowUpRight size={18} strokeWidth={1.5} /> Expense
-                    </button>
-                  </div>
-
-                  <div className="mx-field">
-                    <label htmlFor="tx-transaction-name">Transaction name</label>
-                    <input id="tx-transaction-name"
-                      name="title"
-                      placeholder="e.g. Event payment"
-                      defaultValue={editingTransaction?.title || ""}
-                      maxLength={100}
-                      required
-                      aria-invalid={fieldErrors.title ? true : undefined}
-                      aria-describedby={fieldErrors.title ? "tx-title-error" : undefined}
-                    />
-                    {renderFieldError("tx-title-error", fieldErrors.title)}
-                  </div>
-
-                  <div className="form-two-col">
-                    <div className="mx-field">
-                      <label htmlFor="tx-category">Category</label>
-                      <select id="tx-category"
-                        name="category"
-                        value={selectedCategory}
-                        disabled={linkedLock}
-                        onChange={event => {
-                          setSelectedCategory(event.target.value);
-                          setSelectedSub("");
-                        }}
-                        required
-                        aria-invalid={fieldErrors.category ? true : undefined}
-                        aria-describedby={fieldErrors.category ? "tx-category-error" : undefined}
-                      >
-                        {editingTransaction &&
-                          !availableCategories.some(
-                            category => category.name === editingTransaction.category
-                          ) && (
-                            <option value={editingTransaction.category}>
-                              {labelWithEmoji(
-                                editingTransaction.category,
-                                data.categories,
-                                editingTransaction.type
-                              )}
-                            </option>
-                          )}
-
-                        {availableCategories.map(category => (
-                          <option key={category.id} value={category.name}>
-                            {category.parentId
-                              ? categoryPath(data.categories, category)
-                              : labelWithEmoji(category.name, data.categories, category.type)}
-                          </option>
-                        ))}
-                      </select>
-                      {renderFieldError("tx-category-error", fieldErrors.category)}
-                    </div>
-
-                    {formSubOptions.length > 0 && (
-                      <div className="mx-field">
-                        <label htmlFor="tx-subcategory">Sub category</label>
-                        <select id="tx-subcategory"
-                          name="subCategory"
-                          value={selectedSub}
-                          disabled={linkedLock}
-                          onChange={event => setSelectedSub(event.target.value)}
-                        >
-                          <option value="">None</option>
-                          {formSubOptions.map(name => (
-                            <option key={name} value={name}>{name}</option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
-
-                    <div className="mx-field">
-                      <label htmlFor="tx-date">Date</label>
-                      <input id="tx-date"
-                        name="date"
-                        type="date"
-                        disabled={linkedLock}
-                        defaultValue={
-                          editingTransaction?.date ||
-                          new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-                            .toISOString()
-                            .slice(0, 10)
-                        }
-                        required
-                        aria-invalid={fieldErrors.date ? true : undefined}
-                        aria-describedby={fieldErrors.date ? "tx-date-error" : undefined}
-                      />
-                      {renderFieldError("tx-date-error", fieldErrors.date)}
-                    </div>
-                  </div>
-
-                  {formType === "income" && (
-                    <div className="mx-field">
-                      <label htmlFor="tx-event-attended-date-optional">Event attended date (optional)</label>
-                      <input id="tx-event-attended-date-optional"
-                        name="eventAttendedDate"
-                        type="date"
-                        disabled={linkedLock}
-                        defaultValue={editingTransaction?.eventAttendedDate || ""}
-                        aria-invalid={fieldErrors.eventAttendedDate ? true : undefined}
-                        aria-describedby={
-                          fieldErrors.eventAttendedDate ? "tx-event-date-error" : undefined
-                        }
-                      />
-                      {renderFieldError("tx-event-date-error", fieldErrors.eventAttendedDate)}
-                    </div>
-                  )}
-
-                  <button className="submit-button" type="submit">
-                    {editingId ? "Update transaction" : "Save transaction"}
-                  </button>
-                </form>
-              </div>,
-              document.body
-            )}
-
-          <div className="home-search-row">
-            <div className="home-search">
-              <Search size={18} strokeWidth={1.5} />
-              <input aria-label="Search transactions"
-                value={search}
-                onChange={event => setSearch(event.target.value)}
-                placeholder="Search name or category"
-              />
-              {search && (
-                <button
-                  type="button"
-                  className="home-search-clear"
-                  aria-label="Clear search"
-                  onClick={() => setSearch("")}
-                >
-                  <X size={18} strokeWidth={1.5} />
-                </button>
-              )}
-            </div>
-
-            <button
-              type="button"
-              className={`home-filter-toggle${
-                showFilters || activeFilterCount > 0 ? " active" : ""
-              }`}
-              aria-expanded={showFilters}
-              aria-label="Filters"
-              onClick={() => setShowFilters(value => !value)}
-            >
-              <SlidersHorizontal size={18} strokeWidth={1.5} />
-              {activeFilterCount > 0 && (
-                <span className="home-filter-badge">{activeFilterCount}</span>
-              )}
-            </button>
-          </div>
-
-          {showFilters && (
-            <div className="home-filter-panel">
-              <FilterChips
-                label="Quick date range"
-                chips={RANGE_PRESETS}
-                value={activePreset}
-                onChange={applyDatePreset}
-              />
-
-              <div className="transaction-advanced-filters">
-                <select aria-label="Filter by category"
-                  value={categoryFilter}
-                  onChange={e => {
-                    snapshotList();
-                    setCategoryFilter(e.target.value);
-                  }}
-                >
-                  <option value="all">All categories</option>
-                  {[...new Set(data.transactions.map(item => item.category))]
-                    .sort()
-                    .map(category => (
-                      <option key={category} value={category}>
-                        {labelWithEmoji(category, data.categories)}
-                      </option>
-                    ))}
-                </select>
-
-                <select aria-label="Sort transactions"
-                  value={sortOrder}
-                  onChange={e => {
-                    snapshotList();
-                    setSortOrder(e.target.value as "newest" | "oldest");
-                  }}
-                >
-                  <option value="newest">Newest first</option>
-                  <option value="oldest">Oldest first</option>
-                </select>
-
-                <label className="filter-date-field">
-                  <span>From</span>
-                  <input
-                    type="date"
-                    aria-label="From date"
-                    value={dateFrom}
-                    onChange={e => {
-                      snapshotList();
-                      setDateFrom(e.target.value);
-                    }}
-                  />
-                </label>
-
-                <label className="filter-date-field">
-                  <span>To</span>
-                  <input
-                    type="date"
-                    aria-label="To date"
-                    value={dateTo}
-                    onChange={e => {
-                      snapshotList();
-                      setDateTo(e.target.value);
-                    }}
-                  />
-                </label>
-
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  placeholder="Min ₹"
-                  aria-label="Minimum amount"
-                  value={amountMin}
-                  onChange={e => setAmountMin(e.target.value)}
-                />
-
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  placeholder="Max ₹"
-                  aria-label="Maximum amount"
-                  value={amountMax}
-                  onChange={e => setAmountMax(e.target.value)}
-                />
-              </div>
-
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  className="home-clear-filters"
-                  onClick={clearTransactionFilters}
-                >
-                  <X size={18} strokeWidth={1.5} /> Clear all filters
-                </button>
-              )}
-            </div>
-          )}
-
-          <div className="home-segmented" role="group" aria-label="Transaction type">
-            {(["all", "income", "expense"] as Filter[]).map(option => (
-              <button
-                key={option}
-                type="button"
-                className={filter === option ? "active" : ""}
-                aria-pressed={filter === option}
-                onClick={() => {
-                  snapshotList();
-                  setFilter(option);
-                }}
-              >
-                {option === "all"
-                  ? "All"
-                  : option === "income"
-                    ? "Income"
-                    : "Expenses"}
-              </button>
-            ))}
-          </div>
-
-          {hasActiveFilters && (
-            <p className="filter-summary home-summary" aria-live="polite">
-              <span>
-                <strong>{visibleTransactions.length}</strong>{" "}
-                {visibleTransactions.length === 1 ? "transaction" : "transactions"}
-              </span>
-              <span className="in">+{money(visibleIncome)}</span>
-              <span className="out">−{money(visibleExpenses)}</span>
-            </p>
-          )}
-
-          <section
-            ref={listRef}
-            className={`transactions home-transactions${listEntering ? " mx-enter" : ""}`}
-          >
-            {visibleTransactions.length === 0 ? (
-              data.transactions.length === 0 ? (
-                <EmptyState
-                  icon={<Wallet />}
-                  title="No transactions yet"
-                  hint="Add your first income or expense to get started."
-                  actionLabel="Add transaction"
-                  onAction={openAddForm}
-                />
-              ) : (
-                <EmptyState
-                  icon={<Search />}
-                  title="No matching transactions"
-                  hint={
-                    hasActiveFilters
-                      ? "Nothing matches these filters. Try clearing some."
-                      : "Try another search."
-                  }
-                  actionLabel={hasActiveFilters ? "Clear filters" : undefined}
-                  onAction={hasActiveFilters ? clearTransactionFilters : undefined}
-                />
-              )
-            ) : (
-              groupedTransactions.map(group => {
-                const dayNet = group.items.reduce(
-                  (sum, item) =>
-                    item.type === "income"
-                      ? addMoney(sum, item.amount)
-                      : subMoney(sum, item.amount),
-                  0
-                );
-
-                return (
-                <div className="tx-day-group" key={group.date}>
-                  <h3 className="tx-day">
-                    {dayLabel(group.date)}
-                    <span>{group.items.length}</span>
-                    <em className={`tx-day-net ${dayNet >= 0 ? "in" : "out"}`}>
-                      {dayNet >= 0 ? "+" : "−"}
-                      {money(Math.abs(dayNet))}
-                    </em>
-                  </h3>
-
-                  <div className="tx-card">
-                    {group.items.map(item => (
-                      <article
-                        className={`tx-row${newTransactionIds.has(item.id) ? " mx-rise-in tx-new" : ""}`}
-                        data-flip-id={item.id}
-                        key={item.id}
-                      >
-                        <button
-                          type="button"
-                          className="tx-main"
-                          aria-label={`Edit ${item.title}`}
-                          onClick={() => openEditForm(item)}
-                        >
-                          <span className={`tx-icon ${item.type}`}>
-                            {item.type === "income"
-                              ? <ArrowDownLeft size={18} strokeWidth={1.5} />
-                              : <ArrowUpRight size={18} strokeWidth={1.5} />}
-                          </span>
-
-                          <span className="tx-body">
-                            <span className="tx-title">{item.title}</span>
-                            <span className="tx-meta">
-                              <span className="tx-cat">
-                                {labelWithEmoji(item.category, data.categories, item.type)}
-                                {item.subCategory ? ` › ${item.subCategory}` : ""}
-                              </span>
-                              {item.type === "income" && item.eventAttendedDate && (
-                                <span>Event {item.eventAttendedDate}</span>
-                              )}
-                              {item.type === "income" && item.paymentDate && (
-                                <span>Paid {item.paymentDate}</span>
-                              )}
-                              {item.recurringId && <span>Recurring</span>}
-                            </span>
-                          </span>
-
-                          <span className={`tx-amount mx-money mx-money--row ${item.type}`}>
-                            {item.type === "income" ? "+" : "−"}
-                            {money(item.amount)}
-                          </span>
-                        </button>
-
-                        <button
-                          type="button"
-                          className="tx-delete"
-                          aria-label={`Delete ${item.title}`}
-                          onClick={() => deleteTransaction(item.id)}
-                        >
-                          <Trash2 size={18} strokeWidth={1.5} />
-                        </button>
-                      </article>
-                    ))}
-                  </div>
-                </div>
-                );
-              })
-            )}
-          </section>
-        </>
-      )}
-
-      {activeTab === "pending" && (
-        <section className="pending-page">
-          <section className="welcome">
-            <p>Payments</p>
-            <h2>Pending payments</h2>
-          </section>
-
-          <PendingPayments
-            payments={data.pendingPayments}
-            categories={data.categories}
-            eventClients={ensureEventClients(data)}
-            onCreateClient={name =>
-              setData(current => {
-                const now = Date.now();
-                return {
-                  ...current,
-                  eventClients: [
-                    ...ensureEventClients(current),
-                    { id: crypto.randomUUID(), name, createdAt: now, updatedAt: now }
-                  ]
-                };
-              })
-            }
-            onChange={handlePendingChange}
-            onReceive={handleReceive}
-            onEdit={(paymentId, changes) =>
-              setData(current =>
-                applyPendingEdit(current, paymentId, changes, Date.now())
-              )
-            }
-            onDelete={deletePendingPayment}
-            onExportExcel={() =>
-              void exportPendingPaymentsExcel(data.pendingPayments)
-            }
-            onExportPdf={(items, label) =>
-              void exportPendingPaymentsPdf({ payments: items, label })
-            }
-            onExportCsv={items => void exportPendingPaymentsCSV(items)}
-          />
-        </section>
-      )}
-
-      {activeTab === "categories" && (
-        <section className="pending-page">
-          <section className="welcome">
-            <p>Settings</p>
-            <h2>Categories</h2>
-          </section>
-
-          <CategoryManager
-            categories={data.categories}
-            transactions={data.transactions}
-            budgets={data.budgets as Budget[]}
-            onChange={handleCategoriesChange}
-          />
-        </section>
-      )}
-
-      {activeTab === "budgets" && (
-        <section className="pending-page">
-          <section className="welcome">
-            <p>Financial planning</p>
-            <h2>Budgets</h2>
-          </section>
-
-          <BudgetManager
-            budgets={data.budgets as Budget[]}
-            categories={data.categories}
-            transactions={data.transactions}
-            onChange={handleBudgetsChange}
-            onExportExcel={() =>
-              void exportBudgetsExcel(
-                data.budgets as Budget[],
-                data.transactions
-              )
-            }
-          />
-
-          <RecurringEntries
-            entries={data.recurringEntries ?? []}
-            categories={data.categories}
-            accounts={data.accounts}
-            onChange={handleRecurringChange}
-            onConfirm={handleRecurringConfirm}
-            onSkip={handleRecurringSkip}
-          />
-        </section>
-      )}
-
-      {activeTab === "analytics" && (
-        <>
-          <div className="filter-tabs pl-switch" role="group" aria-label="Analytics, insights or planner">
-            <button
-              type="button"
-              className={analyticsView === "analytics" ? "filter-active" : ""}
-              aria-pressed={analyticsView === "analytics"}
-              onClick={() => setAnalyticsView("analytics")}
-            >
-              Analytics
-            </button>
-
-            <button
-              type="button"
-              className={analyticsView === "insights" ? "filter-active" : ""}
-              aria-pressed={analyticsView === "insights"}
-              onClick={() => setAnalyticsView("insights")}
-            >
-              Insights
-            </button>
-
-            <button
-              type="button"
-              className={analyticsView === "planner" ? "filter-active" : ""}
-              aria-pressed={analyticsView === "planner"}
-              onClick={() => setAnalyticsView("planner")}
-            >
-              Planner
-            </button>
-          </div>
-
-          {analyticsView === "analytics" ? (
-            <Analytics
-              categories={data.categories}
-              transactions={data.transactions}
-              pendingPayments={data.pendingPayments}
-              distributions={data.cashDistributions || []}
-              onExportCSV={(rows, clients) =>
-                void exportTransactionsCSV(rows, data.categories, clients)
-              }
-            />
-          ) : analyticsView === "insights" ? (
-            <SmartInsights
-              transactions={data.transactions}
-              pendingPayments={data.pendingPayments}
-              budgets={data.budgets}
-              recurringEntries={data.recurringEntries}
-            />
-          ) : (
-            <Suspense fallback={<Skeleton rows={4} variant="cards" label="Loading planner" />}>
-              <Planner
+              <CustomDashboard
+                balance={balance}
+                income={income}
+                expenses={expenses}
                 transactions={data.transactions}
                 pendingPayments={data.pendingPayments}
-                recurringEntries={data.recurringEntries}
-                cashDistributions={data.cashDistributions}
-                deletedTransactionIds={data.deletedTransactionIds}
-                budgets={data.budgets}
-                onReceive={handleReceive}
-                onOpenTransaction={openTransactionFromPlanner}
-                onOpenSettings={() => setActiveTab("settings")}
+                categories={data.categories}
+                money={money}
+                preferences={data.dashboardPreferences}
+                onPreferencesChange={handleDashboardPreferences}
+                onAddIncome={() => openAddFormOfType("income")}
+                onAddExpense={() => openAddFormOfType("expense")}
               />
-            </Suspense>
+
+              <section className="home-section-head">
+                <div>
+                  <h2>Transactions</h2>
+                  <p>
+                    {data.transactions.length}{" "}
+                    {data.transactions.length === 1 ? "entry" : "entries"}
+                  </p>
+                </div>
+
+                <button type="button" className="home-add-button" onClick={openAddForm}>
+                  <Plus size={18} strokeWidth={1.5} /> Add
+                </button>
+              </section>
+
+              {showForm &&
+                createPortal(
+                  <div
+                    className="mx-sheet-layer"
+                    data-closing={sheetClosing ? "true" : undefined}
+                    onKeyDown={handleSheetKeyDown}
+                  >
+                    <div
+                      className="mx-scrim"
+                      onClick={handleScrimClick}
+                      aria-hidden="true"
+                    />
+
+                    <TransactionForm
+                      formRef={formRef}
+                      formType={formType}
+                      isEditing={Boolean(editingId)}
+                      editingTransaction={editingTransaction}
+                      linkedLock={linkedLock}
+                      fieldErrors={fieldErrors}
+                      categories={data.categories}
+                      availableCategories={availableCategories}
+                      subOptions={formSubOptions}
+                      selectedCategory={selectedCategory}
+                      selectedSub={selectedSub}
+                      onCategoryChange={name => {
+                        setSelectedCategory(name);
+                        setSelectedSub("");
+                      }}
+                      onSubChange={setSelectedSub}
+                      onTypeChange={changeFormType}
+                      onSubmit={saveTransaction}
+                      onBlur={handleFormBlur}
+                      onChange={handleFormChange}
+                      onClose={closeForm}
+                    />
+                  </div>,
+                  document.body
+                )}
+
+              <TransactionFilters
+                search={search}
+                onSearchChange={setSearch}
+                showFilters={showFilters}
+                onToggleFilters={() => setShowFilters(value => !value)}
+                activeFilterCount={activeFilterCount}
+                hasActiveFilters={hasActiveFilters}
+                activePreset={activePreset}
+                onPresetChange={applyDatePreset}
+                transactions={data.transactions}
+                categories={data.categories}
+                categoryFilter={categoryFilter}
+                onCategoryChange={value => {
+                  snapshotList();
+                  setCategoryFilter(value);
+                }}
+                sortOrder={sortOrder}
+                onSortChange={value => {
+                  snapshotList();
+                  setSortOrder(value);
+                }}
+                dateFrom={dateFrom}
+                onDateFromChange={value => {
+                  snapshotList();
+                  setDateFrom(value);
+                }}
+                dateTo={dateTo}
+                onDateToChange={value => {
+                  snapshotList();
+                  setDateTo(value);
+                }}
+                amountMin={amountMin}
+                onAmountMinChange={setAmountMin}
+                amountMax={amountMax}
+                onAmountMaxChange={setAmountMax}
+                typeFilter={filter}
+                onTypeFilterChange={value => {
+                  snapshotList();
+                  setFilter(value);
+                }}
+                onClearFilters={clearTransactionFilters}
+              />
+
+              {hasActiveFilters && (
+                <p className="filter-summary home-summary" aria-live="polite">
+                  <span>
+                    <strong>{visibleTransactions.length}</strong>{" "}
+                    {visibleTransactions.length === 1 ? "transaction" : "transactions"}
+                  </span>
+                  <span className="in">+{money(visibleIncome)}</span>
+                  <span className="out">−{money(visibleExpenses)}</span>
+                </p>
+              )}
+
+              <section
+                ref={listRef}
+                className={`transactions home-transactions${listEntering ? " mx-enter" : ""}`}
+              >
+                <TransactionList
+                  groups={groupedTransactions}
+                  hasAnyTransactions={data.transactions.length > 0}
+                  hasActiveFilters={hasActiveFilters}
+                  categories={data.categories}
+                  newTransactionIds={newTransactionIds}
+                  onAdd={openAddForm}
+                  onClearFilters={clearTransactionFilters}
+                  onEdit={openEditForm}
+                  onDelete={deleteTransaction}
+                />
+              </section>
+            </>
           )}
-        </>
-      )}
 
-      {activeTab === "distribution" && (
-        <section className="pending-page">
-          <section className="welcome">
-            <p>Team payments</p>
-            <h2>Cash distribution</h2>
-          </section>
+          {activeTab === "pending" && (
+            <section className="pending-page">
+              <section className="welcome">
+                <p>Payments</p>
+                <h2>Pending payments</h2>
+              </section>
 
-          <CashDistribution
-            distributions={data.cashDistributions || []}
-            teamMembers={data.teamMembers || []}
-            eventCategories={ensureEventCategories(data)}
-            eventClients={ensureEventClients(data)}
-            onClientsChange={(clients, distributions, payments) =>
-              setData(current => ({
-                ...current,
-                eventClients: clients,
-                cashDistributions: distributions,
-                ...(payments ? { pendingPayments: payments } : {}),
-                deletedTransactionIds: withDeleted(
-                  current,
-                  ensureEventClients(current),
-                  clients
-                )
-              }))
-            }
-            onCategoriesChange={(categories, distributions) =>
-              setData(current => ({
-                ...current,
-                eventCategories: categories,
-                cashDistributions: distributions,
-                deletedTransactionIds: withDeleted(
-                  { ...current, deletedTransactionIds: withDeleted(
+              <PendingPayments
+                payments={data.pendingPayments}
+                categories={data.categories}
+                eventClients={ensureEventClients(data)}
+                onCreateClient={name =>
+                  setData(current => {
+                    const now = Date.now();
+                    return {
+                      ...current,
+                      eventClients: [
+                        ...ensureEventClients(current),
+                        { id: crypto.randomUUID(), name, createdAt: now, updatedAt: now }
+                      ]
+                    };
+                  })
+                }
+                onChange={handlePendingChange}
+                onReceive={handleReceive}
+                onEdit={(paymentId, changes) =>
+                  setData(current =>
+                    applyPendingEdit(current, paymentId, changes, Date.now())
+                  )
+                }
+                onDelete={deletePendingPayment}
+                onExportExcel={() =>
+                  void exportPendingPaymentsExcel(data.pendingPayments)
+                }
+                onExportPdf={(items, label) =>
+                  void exportPendingPaymentsPdf({ payments: items, label })
+                }
+                onExportCsv={items => void exportPendingPaymentsCSV(items)}
+              />
+            </section>
+          )}
+
+          {activeTab === "categories" && (
+            <section className="pending-page">
+              <section className="welcome">
+                <p>Settings</p>
+                <h2>Categories</h2>
+              </section>
+
+              <CategoryManager
+                categories={data.categories}
+                transactions={data.transactions}
+                budgets={data.budgets as Budget[]}
+                onChange={handleCategoriesChange}
+              />
+            </section>
+          )}
+
+          {activeTab === "budgets" && (
+            <section className="pending-page">
+              <section className="welcome">
+                <p>Financial planning</p>
+                <h2>Budgets</h2>
+              </section>
+
+              <BudgetManager
+                budgets={data.budgets as Budget[]}
+                categories={data.categories}
+                transactions={data.transactions}
+                onChange={handleBudgetsChange}
+                onExportExcel={() =>
+                  void exportBudgetsExcel(data.budgets as Budget[], data.transactions)
+                }
+              />
+
+              <RecurringEntries
+                entries={data.recurringEntries ?? []}
+                categories={data.categories}
+                accounts={data.accounts}
+                onChange={handleRecurringChange}
+                onConfirm={handleRecurringConfirm}
+                onSkip={handleRecurringSkip}
+              />
+            </section>
+          )}
+
+          {activeTab === "analytics" && (
+            <>
+              <div
+                className="filter-tabs pl-switch"
+                role="group"
+                aria-label="Analytics, insights or planner"
+              >
+                <button
+                  type="button"
+                  className={analyticsView === "analytics" ? "filter-active" : ""}
+                  aria-pressed={analyticsView === "analytics"}
+                  onClick={() => setAnalyticsView("analytics")}
+                >
+                  Analytics
+                </button>
+
+                <button
+                  type="button"
+                  className={analyticsView === "insights" ? "filter-active" : ""}
+                  aria-pressed={analyticsView === "insights"}
+                  onClick={() => setAnalyticsView("insights")}
+                >
+                  Insights
+                </button>
+
+                <button
+                  type="button"
+                  className={analyticsView === "planner" ? "filter-active" : ""}
+                  aria-pressed={analyticsView === "planner"}
+                  onClick={() => setAnalyticsView("planner")}
+                >
+                  Planner
+                </button>
+              </div>
+
+              {analyticsView === "analytics" ? (
+                <Analytics
+                  categories={data.categories}
+                  transactions={data.transactions}
+                  pendingPayments={data.pendingPayments}
+                  distributions={data.cashDistributions || []}
+                  onExportCSV={(rows, clients) =>
+                    void exportTransactionsCSV(rows, data.categories, clients)
+                  }
+                />
+              ) : analyticsView === "insights" ? (
+                <SmartInsights
+                  transactions={data.transactions}
+                  pendingPayments={data.pendingPayments}
+                  budgets={data.budgets}
+                  recurringEntries={data.recurringEntries}
+                />
+              ) : (
+                <Suspense
+                  fallback={<Skeleton rows={4} variant="cards" label="Loading planner" />}
+                >
+                  <Planner
+                    transactions={data.transactions}
+                    pendingPayments={data.pendingPayments}
+                    recurringEntries={data.recurringEntries}
+                    cashDistributions={data.cashDistributions}
+                    deletedTransactionIds={data.deletedTransactionIds}
+                    budgets={data.budgets}
+                    onReceive={handleReceive}
+                    onOpenTransaction={openTransactionFromPlanner}
+                    onOpenSettings={() => setActiveTab("settings")}
+                  />
+                </Suspense>
+              )}
+            </>
+          )}
+
+          {activeTab === "distribution" && (
+            <section className="pending-page">
+              <section className="welcome">
+                <p>Team payments</p>
+                <h2>Cash distribution</h2>
+              </section>
+
+              <CashDistribution
+                distributions={data.cashDistributions || []}
+                teamMembers={data.teamMembers || []}
+                eventCategories={ensureEventCategories(data)}
+                eventClients={ensureEventClients(data)}
+                onClientsChange={(clients, distributions, payments) =>
+                  setData(current => ({
+                    ...current,
+                    eventClients: clients,
+                    cashDistributions: distributions,
+                    ...(payments ? { pendingPayments: payments } : {}),
+                    deletedTransactionIds: withDeleted(
                       current,
-                      ensureEventCategories(current),
-                      categories
-                    ) },
-                  current.cashDistributions,
-                  distributions
-                )
-              }))
-            }
-                        onDistributionsChange={handleDistributionsChange}
-                        onTeamMembersChange={items =>
-              setData(current => ({
-                ...current,
-                teamMembers: items,
-                deletedTransactionIds: withDeleted(
-                  current,
-                  current.teamMembers,
-                  items
-                )
-              }))
-            }
-            pendingPayments={data.pendingPayments}
-            onPendingPaymentsChange={handlePendingChange}
-            transactions={data.transactions}
-            expenseCategories={entryCategories(data.categories, "expense").map(
-              item => item.name
-            )}
-            onAddEventExpense={expense =>
-              setData(current => ({
-                ...current,
-                categories: ensureExpenseCategory(
-                  current.categories,
-                  expense.category,
-                  Date.now(),
-                  crypto.randomUUID()
-                ),
-                transactions: [expense, ...current.transactions]
-              }))
-            }
-          />
-        </section>
-      )}
+                      ensureEventClients(current),
+                      clients
+                    )
+                  }))
+                }
+                onCategoriesChange={(categories, distributions) =>
+                  setData(current => ({
+                    ...current,
+                    eventCategories: categories,
+                    cashDistributions: distributions,
+                    deletedTransactionIds: withDeleted(
+                      {
+                        ...current,
+                        deletedTransactionIds: withDeleted(
+                          current,
+                          ensureEventCategories(current),
+                          categories
+                        )
+                      },
+                      current.cashDistributions,
+                      distributions
+                    )
+                  }))
+                }
+                onDistributionsChange={handleDistributionsChange}
+                onTeamMembersChange={items =>
+                  setData(current => ({
+                    ...current,
+                    teamMembers: items,
+                    deletedTransactionIds: withDeleted(
+                      current,
+                      current.teamMembers,
+                      items
+                    )
+                  }))
+                }
+                pendingPayments={data.pendingPayments}
+                onPendingPaymentsChange={handlePendingChange}
+                transactions={data.transactions}
+                expenseCategories={entryCategories(data.categories, "expense").map(
+                  item => item.name
+                )}
+                onAddEventExpense={expense =>
+                  setData(current => ({
+                    ...current,
+                    categories: ensureExpenseCategory(
+                      current.categories,
+                      expense.category,
+                      Date.now(),
+                      crypto.randomUUID()
+                    ),
+                    transactions: [expense, ...current.transactions]
+                  }))
+                }
+              />
+            </section>
+          )}
 
-      {activeTab === "settings" && (
-        <section className="pending-page">
-          <section className="welcome">
-            <p>Settings</p>
-            <h2>Settings</h2>
-          </section>
+          {activeTab === "settings" && (
+            <section className="pending-page">
+              <section className="welcome">
+                <p>Settings</p>
+                <h2>Settings</h2>
+              </section>
 
-          <SettingsScreen
-            data={data}
-            onOpenHelp={() => openHelp()}
-            onExportExcel={() => void exportFullDataExcel(data)}
-            onBackupFile={() => exportBackup(data)}
-            onRestoreFile={() => backupInputRef.current?.click()}
-            onRestore={restoredData => {
-              setData({
-                ...restoredData,
-                budgets: restoredData.budgets || [],
-                teamMembers: restoredData.teamMembers || [],
-                eventCategories: restoredData.eventCategories,
-                eventClients: restoredData.eventClients,
-                cashDistributions: restoredData.cashDistributions || [],
-                deletedTransactionIds:
-                  restoredData.deletedTransactionIds || []
-              });
+              <SettingsScreen
+                data={data}
+                onOpenHelp={() => openHelp()}
+                onExportExcel={() => void exportFullDataExcel(data)}
+                onBackupFile={() => exportBackup(data)}
+                onRestoreFile={() => backupInputRef.current?.click()}
+                onRestore={restoredData => {
+                  setData({
+                    ...restoredData,
+                    budgets: restoredData.budgets || [],
+                    teamMembers: restoredData.teamMembers || [],
+                    eventCategories: restoredData.eventCategories,
+                    eventClients: restoredData.eventClients,
+                    cashDistributions: restoredData.cashDistributions || [],
+                    deletedTransactionIds: restoredData.deletedTransactionIds || []
+                  });
 
-              setSearch("");
-              setFilter("all");
-              setActiveTab("home");
-            }}
-          />
-        </section>
-      )}
+                  setSearch("");
+                  setFilter("all");
+                  setActiveTab("home");
+                }}
+              />
+            </section>
+          )}
 
-      {activeTab === "help" && (
-        <HelpCenter key={helpStart.n} startTutorialId={helpStart.id} />
-      )}
-
-      </div>
+          {activeTab === "help" && (
+            <HelpCenter key={helpStart.n} startTutorialId={helpStart.id} />
+          )}
+        </div>
       </ErrorBoundary>
 
       <footer className="app-branding">
