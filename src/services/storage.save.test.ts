@@ -25,7 +25,7 @@ vi.mock("./supabase", () => ({
 
 vi.mock("./toast", () => ({ showToast: vi.fn() }));
 
-import { hasCloudAccount, saveData } from "./storage";
+import { hasCloudAccount, saveData, saveDataMerged } from "./storage";
 import type { AppData } from "../types";
 
 const KEY = "maxledger_data_v2_u1";
@@ -105,5 +105,66 @@ describe("saveData split between device and cloud", () => {
 
     // The merged copy built from the old data must not replace the newer edit.
     expect(noteOf(store.get(KEY))).toBe("newer");
+  });
+});
+
+describe("saveDataMerged hands back what other phones changed", () => {
+  beforeEach(() => {
+    store.clear();
+    saveCloudDataMerged.mockReset();
+    fakeAuth.currentUser = { uid: "u1" };
+  });
+
+  it("returns the merged ledger so the screen can show it", async () => {
+    saveCloudDataMerged.mockResolvedValue({
+      bytes: 10,
+      merged: ledger("from-other-phone")
+    });
+
+    const result = await saveDataMerged(ledger("mine"), { skipLocalWrite: true });
+
+    expect(result.status).toBe("synced");
+    expect((result.merged as unknown as { note: string }).note).toBe("from-other-phone");
+    expect(noteOf(store.get(KEY))).toBe("from-other-phone");
+  });
+
+  it("returns no merged ledger when nothing changed", async () => {
+    saveCloudDataMerged.mockImplementation(async (_uid, data) => ({
+      bytes: 10,
+      merged: data
+    }));
+
+    const result = await saveDataMerged(ledger("same"), { skipLocalWrite: true });
+
+    expect(result.status).toBe("synced");
+    expect(result.merged).toBeUndefined();
+  });
+
+  it("returns no merged ledger when a newer edit was saved meanwhile", async () => {
+    let release: () => void = () => {};
+
+    saveCloudDataMerged.mockImplementation(
+      () =>
+        new Promise(resolve => {
+          release = () => resolve({ bytes: 10, merged: ledger("from-other-phone") });
+        })
+    );
+
+    const upload = saveDataMerged(ledger("old"), { skipLocalWrite: true });
+
+    await vi.waitFor(() => expect(saveCloudDataMerged).toHaveBeenCalled());
+    await saveData(ledger("newer"), { localOnly: true });
+
+    release();
+    const result = await upload;
+
+    expect(result.merged).toBeUndefined();
+    expect(noteOf(store.get(KEY))).toBe("newer");
+  });
+
+  it("a device-only save has no merged ledger", async () => {
+    const result = await saveDataMerged(ledger("a"), { localOnly: true });
+
+    expect(result).toEqual({ status: "local-only" });
   });
 });
