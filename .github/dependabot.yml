@@ -14,3 +14,9 @@ updates:
         update-types:
           - "minor"
           - "patch"
+
+  # Keeps the pinned GitHub Actions commit hashes up to date.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
