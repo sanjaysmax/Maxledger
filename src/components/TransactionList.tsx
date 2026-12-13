@@ -1,0 +1,146 @@
+import { ArrowDownLeft, ArrowUpRight, Search, Trash2, Wallet } from "lucide-react";
+import EmptyState from "./EmptyState";
+import { labelWithEmoji } from "../services/emoji";
+import { money } from "../services/format";
+import { addMoney, subMoney } from "../services/money";
+import { dayLabel, type TransactionDayGroup } from "../services/transactionList";
+import type { Category, Transaction } from "../types";
+
+type Props = {
+  /** The visible transactions, already filtered, sorted and grouped by day. */
+  groups: TransactionDayGroup[];
+  /** False when there are no transactions at all (not just none that match). */
+  hasAnyTransactions: boolean;
+  hasActiveFilters: boolean;
+  categories: Category[];
+  /** Rows that were not in the list a moment ago; they slide in once. */
+  newTransactionIds: ReadonlySet<string>;
+  onAdd: () => void;
+  onClearFilters: () => void;
+  onEdit: (item: Transaction) => void;
+  onDelete: (id: string) => void;
+};
+
+/**
+ * The Home transaction list: day headings with a net amount, one row per
+ * transaction, and the two empty states. Moved out of App.tsx unchanged.
+ * App keeps the wrapping <section>, because its ref drives the list animation.
+ */
+export default function TransactionList({
+  groups,
+  hasAnyTransactions,
+  hasActiveFilters,
+  categories,
+  newTransactionIds,
+  onAdd,
+  onClearFilters,
+  onEdit,
+  onDelete
+}: Props) {
+  return (
+    <>
+      {groups.length === 0 ? (
+        !hasAnyTransactions ? (
+          <EmptyState
+            icon={<Wallet />}
+            title="No transactions yet"
+            hint="Add your first income or expense to get started."
+            actionLabel="Add transaction"
+            onAction={onAdd}
+          />
+        ) : (
+          <EmptyState
+            icon={<Search />}
+            title="No matching transactions"
+            hint={
+              hasActiveFilters
+                ? "Nothing matches these filters. Try clearing some."
+                : "Try another search."
+            }
+            actionLabel={hasActiveFilters ? "Clear filters" : undefined}
+            onAction={hasActiveFilters ? onClearFilters : undefined}
+          />
+        )
+      ) : (
+        groups.map(group => {
+          const dayNet = group.items.reduce(
+            (sum, item) =>
+              item.type === "income"
+                ? addMoney(sum, item.amount)
+                : subMoney(sum, item.amount),
+            0
+          );
+
+          return (
+            <div className="tx-day-group" key={group.date}>
+              <h3 className="tx-day">
+                {dayLabel(group.date)}
+                <span>{group.items.length}</span>
+                <em className={`tx-day-net ${dayNet >= 0 ? "in" : "out"}`}>
+                  {dayNet >= 0 ? "+" : "−"}
+                  {money(Math.abs(dayNet))}
+                </em>
+              </h3>
+
+              <div className="tx-card">
+                {group.items.map(item => (
+                  <article
+                    className={`tx-row${newTransactionIds.has(item.id) ? " mx-rise-in tx-new" : ""}`}
+                    data-flip-id={item.id}
+                    key={item.id}
+                  >
+                    <button
+                      type="button"
+                      className="tx-main"
+                      aria-label={`Edit ${item.title}`}
+                      onClick={() => onEdit(item)}
+                    >
+                      <span className={`tx-icon ${item.type}`}>
+                        {item.type === "income" ? (
+                          <ArrowDownLeft size={18} strokeWidth={1.5} />
+                        ) : (
+                          <ArrowUpRight size={18} strokeWidth={1.5} />
+                        )}
+                      </span>
+
+                      <span className="tx-body">
+                        <span className="tx-title">{item.title}</span>
+                        <span className="tx-meta">
+                          <span className="tx-cat">
+                            {labelWithEmoji(item.category, categories, item.type)}
+                            {item.subCategory ? ` › ${item.subCategory}` : ""}
+                          </span>
+                          {item.type === "income" && item.eventAttendedDate && (
+                            <span>Event {item.eventAttendedDate}</span>
+                          )}
+                          {item.type === "income" && item.paymentDate && (
+                            <span>Paid {item.paymentDate}</span>
+                          )}
+                          {item.recurringId && <span>Recurring</span>}
+                        </span>
+                      </span>
+
+                      <span className={`tx-amount mx-money mx-money--row ${item.type}`}>
+                        {item.type === "income" ? "+" : "−"}
+                        {money(item.amount)}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="tx-delete"
+                      aria-label={`Delete ${item.title}`}
+                      onClick={() => onDelete(item.id)}
+                    >
+                      <Trash2 size={18} strokeWidth={1.5} />
+                    </button>
+                  </article>
+                ))}
+              </div>
+            </div>
+          );
+        })
+      )}
+    </>
+  );
+}
