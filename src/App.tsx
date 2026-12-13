@@ -1,8 +1,6 @@
 import BrandMark from "./components/BrandMark";
 import BottomNav from "./components/BottomNav";
 import {
-  lazy,
-  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -47,7 +45,6 @@ import {
   saveData
 } from "./services/storage";
 import DataUnreadable from "./components/DataUnreadable";
-import { ensureEventCategories } from "./services/eventCategories";
 import { ensureEventClients } from "./services/eventClients";
 import type {
   AppData,
@@ -70,19 +67,18 @@ import {
   generateAutomatic,
   skipOccurrence
 } from "./services/recurringGenerate";
-import Analytics from "./components/Analytics";
-import SmartInsights from "./components/SmartInsights";
-import { ensureExpenseCategory } from "./services/eventReport";
+import AnalyticsTab, { type AnalyticsView } from "./components/AnalyticsTab";
+import DistributionTab from "./components/DistributionTab";
 import CustomDashboard from "./components/CustomDashboard";
 import SettingsScreen from "./components/SettingsScreen";
 import HelpCenter from "./components/HelpCenter";
 import { HELP_OPEN_EVENT, tutorialIdFromEvent } from "./services/helpLaunch";
 import BackupReminder from "./components/BackupReminder";
 import { presetForRange, rangeForPreset, type RangePreset } from "./services/dateRanges";
-import CashDistribution from "./components/CashDistribution";
 import { settleDeletedIds, withDeletedPayments } from "./services/dataMerge";
+import { withDeleted } from "./services/deletedIds";
 
-import { exportPendingPaymentsCSV, exportTransactionsCSV } from "./services/export";
+import { exportPendingPaymentsCSV } from "./services/export";
 import { exportBackup } from "./services/backup";
 import { readBackup, describeBackup } from "./services/restore";
 import { revertDelete, describeRemoval } from "./services/undo";
@@ -135,20 +131,6 @@ const EMPTY_DATA: AppData = {
   teamMembers: [],
   cashDistributions: []
 };
-
-function withDeleted<T extends { id: string }>(
-  current: AppData,
-  before: T[] | undefined,
-  after: T[]
-): string[] {
-  const kept = new Set(after.map(item => item.id));
-
-  const removed = (before || []).filter(item => !kept.has(item.id)).map(item => item.id);
-
-  return Array.from(new Set([...(current.deletedTransactionIds || []), ...removed]));
-}
-// The Planner (forecast) is only needed when it is opened.
-const Planner = lazy(() => import("./components/Planner"));
 
 type Filter = "all" | "income" | "expense";
 
@@ -205,9 +187,7 @@ export default function App() {
   const [amountMax, setAmountMax] = useState("");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
   const [activeTab, setActiveTab] = useState<Tab>("home");
-  const [analyticsView, setAnalyticsView] = useState<
-    "analytics" | "insights" | "planner"
-  >("analytics");
+  const [analyticsView, setAnalyticsView] = useState<AnalyticsView>("analytics");
   // Opening Help always remounts it, so it starts fresh at the right place.
   const [helpStart, setHelpStart] = useState<{ id?: string; n: number }>({ n: 0 });
   const openHelp = useCallback((tutorialId?: string) => {
@@ -1528,153 +1508,23 @@ export default function App() {
           )}
 
           {activeTab === "analytics" && (
-            <>
-              <div
-                className="filter-tabs pl-switch"
-                role="group"
-                aria-label="Analytics, insights or planner"
-              >
-                <button
-                  type="button"
-                  className={analyticsView === "analytics" ? "filter-active" : ""}
-                  aria-pressed={analyticsView === "analytics"}
-                  onClick={() => setAnalyticsView("analytics")}
-                >
-                  Analytics
-                </button>
-
-                <button
-                  type="button"
-                  className={analyticsView === "insights" ? "filter-active" : ""}
-                  aria-pressed={analyticsView === "insights"}
-                  onClick={() => setAnalyticsView("insights")}
-                >
-                  Insights
-                </button>
-
-                <button
-                  type="button"
-                  className={analyticsView === "planner" ? "filter-active" : ""}
-                  aria-pressed={analyticsView === "planner"}
-                  onClick={() => setAnalyticsView("planner")}
-                >
-                  Planner
-                </button>
-              </div>
-
-              {analyticsView === "analytics" ? (
-                <Analytics
-                  categories={data.categories}
-                  transactions={data.transactions}
-                  pendingPayments={data.pendingPayments}
-                  distributions={data.cashDistributions || []}
-                  onExportCSV={(rows, clients) =>
-                    void exportTransactionsCSV(rows, data.categories, clients)
-                  }
-                />
-              ) : analyticsView === "insights" ? (
-                <SmartInsights
-                  transactions={data.transactions}
-                  pendingPayments={data.pendingPayments}
-                  budgets={data.budgets}
-                  recurringEntries={data.recurringEntries}
-                />
-              ) : (
-                <Suspense
-                  fallback={<Skeleton rows={4} variant="cards" label="Loading planner" />}
-                >
-                  <Planner
-                    transactions={data.transactions}
-                    pendingPayments={data.pendingPayments}
-                    recurringEntries={data.recurringEntries}
-                    cashDistributions={data.cashDistributions}
-                    deletedTransactionIds={data.deletedTransactionIds}
-                    budgets={data.budgets}
-                    onReceive={handleReceive}
-                    onOpenTransaction={openTransactionFromPlanner}
-                    onOpenSettings={() => setActiveTab("settings")}
-                  />
-                </Suspense>
-              )}
-            </>
+            <AnalyticsTab
+              data={data}
+              view={analyticsView}
+              onViewChange={setAnalyticsView}
+              onReceive={handleReceive}
+              onOpenTransaction={openTransactionFromPlanner}
+              onOpenSettings={() => setActiveTab("settings")}
+            />
           )}
 
           {activeTab === "distribution" && (
-            <section className="pending-page">
-              <section className="welcome">
-                <p>Team payments</p>
-                <h2>Cash distribution</h2>
-              </section>
-
-              <CashDistribution
-                distributions={data.cashDistributions || []}
-                teamMembers={data.teamMembers || []}
-                eventCategories={ensureEventCategories(data)}
-                eventClients={ensureEventClients(data)}
-                onClientsChange={(clients, distributions, payments) =>
-                  setData(current => ({
-                    ...current,
-                    eventClients: clients,
-                    cashDistributions: distributions,
-                    ...(payments ? { pendingPayments: payments } : {}),
-                    deletedTransactionIds: withDeleted(
-                      current,
-                      ensureEventClients(current),
-                      clients
-                    )
-                  }))
-                }
-                onCategoriesChange={(categories, distributions) =>
-                  setData(current => ({
-                    ...current,
-                    eventCategories: categories,
-                    cashDistributions: distributions,
-                    deletedTransactionIds: withDeleted(
-                      {
-                        ...current,
-                        deletedTransactionIds: withDeleted(
-                          current,
-                          ensureEventCategories(current),
-                          categories
-                        )
-                      },
-                      current.cashDistributions,
-                      distributions
-                    )
-                  }))
-                }
-                onDistributionsChange={handleDistributionsChange}
-                onTeamMembersChange={items =>
-                  setData(current => ({
-                    ...current,
-                    teamMembers: items,
-                    deletedTransactionIds: withDeleted(
-                      current,
-                      current.teamMembers,
-                      items
-                    )
-                  }))
-                }
-                pendingPayments={data.pendingPayments}
-                onPendingPaymentsChange={handlePendingChange}
-                transactions={data.transactions}
-                expenseCategories={entryCategories(data.categories, "expense").map(
-                  item => item.name
-                )}
-                onAddEventExpense={expense =>
-                  setData(current => ({
-                    ...current,
-                    categories: ensureExpenseCategory(
-                      current.categories,
-                      expense.category,
-                      Date.now(),
-                      crypto.randomUUID()
-                    ),
-                    transactions: [expense, ...current.transactions]
-                  }))
-                }
-              />
-            </section>
+            <DistributionTab
+              data={data}
+              setData={setData}
+              onDistributionsChange={handleDistributionsChange}
+              onPendingPaymentsChange={handlePendingChange}
+            />
           )}
 
           {activeTab === "settings" && (
