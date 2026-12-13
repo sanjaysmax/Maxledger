@@ -9,6 +9,7 @@ import {
 } from "./feedbackModel";
 
 const SEND_TIMEOUT_MS = 15_000;
+const LIMIT_PREFIX = "limit:";
 
 let lastSentAt = 0;
 
@@ -47,14 +48,24 @@ export async function sendFeedback(type: FeedbackType, text: string): Promise<vo
       platform: Capacitor.getPlatform()
     });
 
-    if (error) throw new Error(error.message);
+    if (error) {
+      // 54000 is the database's own limit message (for example "too many
+      // reports today"). It is written for people, so it is shown as it is.
+      if (error.code === "54000") throw new Error(`${LIMIT_PREFIX}${error.message}`);
+      throw new Error(error.message);
+    }
   })();
 
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const timeout = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(
-      () => reject(new Error("Could not confirm that the report was sent. Check your connection and try again.")),
+      () =>
+        reject(
+          new Error(
+            "Could not confirm that the report was sent. Check your connection and try again."
+          )
+        ),
       SEND_TIMEOUT_MS
     );
   });
@@ -67,6 +78,10 @@ export async function sendFeedback(type: FeedbackType, text: string): Promise<vo
 
     if (failure instanceof Error && failure.message.startsWith("Could not confirm")) {
       throw failure;
+    }
+
+    if (failure instanceof Error && failure.message.startsWith(LIMIT_PREFIX)) {
+      throw new Error(failure.message.slice(LIMIT_PREFIX.length));
     }
 
     throw new Error("Could not send your report. Please try again in a little while.");
