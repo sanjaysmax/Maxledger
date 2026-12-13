@@ -12,6 +12,7 @@ import { authenticateBiometric } from "../services/biometric";
 import { confirmAction } from "../services/confirm";
 import { auth, logout } from "../services/supabase";
 import { setGuestMode } from "../services/guestMode";
+import { wipeLocalDataForUser } from "../services/accountDeletion";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
@@ -226,13 +227,15 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
   }, [locked, press]);
 
   async function forgot() {
+    const isGuest = !auth.currentUser;
+
     const ok = await confirmAction(
-      auth.currentUser
-        ? "Signing out turns off the app lock on this phone. Your data stays safe in your cloud account and comes back when you sign in again."
-        : "This turns off the app lock and returns to the sign-in screen. Guest data stays on this phone, and you can open it again with Continue as guest.",
+      isGuest
+        ? "This erases the guest ledger stored on this phone, turns off the app lock and returns to the sign-in screen. Guest data cannot be brought back afterwards."
+        : "Signing out turns off the app lock on this phone. Your data stays safe in your cloud account and comes back when you sign in again.",
       {
         title: info?.hasPin ? "Forgot PIN?" : "Can't unlock?",
-        confirmLabel: "Sign out",
+        confirmLabel: isGuest ? "Erase and continue" : "Sign out",
         danger: true
       }
     );
@@ -241,7 +244,14 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
 
     try {
       await logout();
-      if (!auth.currentUser) await setGuestMode(false);
+
+      if (!auth.currentUser) {
+        // A guest has no account to protect the ledger, so the lock may only
+        // be removed after the guest ledger is gone from this phone.
+        await setGuestMode(false);
+        await wipeLocalDataForUser("guest");
+      }
+
       await removeAppLock();
     } catch {
       setMessage("Could not sign out. Check your connection and try again.");
