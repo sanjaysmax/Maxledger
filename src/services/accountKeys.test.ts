@@ -15,4 +15,11 @@ describe("localKeysForUser", () => {
     const mine = new Set(localKeysForUser("a"));
     expect(localKeysForUser("b").some(key => mine.has(key))).toBe(false);
   });
+
+  it("covers the guest ledger keys the storage layer uses", () => {
+    const keys = localKeysForUser("guest");
+
+    expect(keys).toContain("maxledger_data_v2_guest");
+    expect(keys).toContain("maxledger_data_v1_guest");
+  });
 });
