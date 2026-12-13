@@ -3,9 +3,17 @@ import { PdfWriter, toPdfText, wrapText, type PdfColors } from "./pdfWriter";
 import type { PdfSurface } from "./pdfSurface";
 
 const colors: PdfColors = {
-  ink: "#111111", muted: "#666666", line: "#dddddd", rowLine: "#eeeeee",
-  thBg: "#f0f0f0", thInk: "#222222", accent: "#007744", statBg: "#ffffff",
-  footer: "#777777", income: "#0f7a46", expense: "#b53b3b"
+  ink: "#111111",
+  muted: "#666666",
+  line: "#dddddd",
+  rowLine: "#eeeeee",
+  thBg: "#f0f0f0",
+  thInk: "#222222",
+  accent: "#007744",
+  statBg: "#ffffff",
+  footer: "#777777",
+  income: "#0f7a46",
+  expense: "#b53b3b"
 };
 
 /** A surface that records what was drawn. Every character is 2mm wide. */
@@ -24,7 +32,7 @@ function fakeSurface() {
     setDrawColor: () => undefined,
     setLineWidth: () => undefined,
     text: (value, _x, y) => void texts.push({ page, value, y }),
-    textWidth: (value) => value.length * 2,
+    textWidth: value => value.length * 2,
     rect: () => undefined,
     line: () => undefined,
     addPage: () => {
@@ -32,7 +40,7 @@ function fakeSurface() {
       page = pages;
     },
     pageCount: () => pages,
-    goToPage: (n) => {
+    goToPage: n => {
       page = n;
     }
   };
@@ -80,15 +88,18 @@ describe("PdfWriter", () => {
     const writer = new PdfWriter(surface, colors);
 
     writer.table(
-      [{ header: "Name", weight: 1 }, { header: "Amount", weight: 1, align: "right" }],
+      [
+        { header: "Name", weight: 1 },
+        { header: "Amount", weight: 1, align: "right" }
+      ],
       Array.from({ length: 120 }, (_, i) => [`Row ${i}`, `${i}`])
     );
     writer.finish();
 
     expect(pagesDrawn()).toBeGreaterThan(1);
-    const headers = texts.filter((t) => t.value === "Name");
+    const headers = texts.filter(t => t.value === "Name");
     expect(headers.length).toBe(pagesDrawn());
-    expect(new Set(headers.map((h) => h.page)).size).toBe(pagesDrawn());
+    expect(new Set(headers.map(h => h.page)).size).toBe(pagesDrawn());
   });
 
   it("never draws below the bottom margin", () => {
@@ -100,8 +111,8 @@ describe("PdfWriter", () => {
       Array.from({ length: 200 }, (_, i) => [`row ${i}`])
     );
 
-    const body = texts.filter((t) => t.value.startsWith("row"));
-    expect(Math.max(...body.map((t) => t.y))).toBeLessThan(297 - 14);
+    const body = texts.filter(t => t.value.startsWith("row"));
+    expect(Math.max(...body.map(t => t.y))).toBeLessThan(297 - 14);
   });
 
   it("adds Page x of y to every page", () => {
@@ -115,8 +126,8 @@ describe("PdfWriter", () => {
     writer.finish();
 
     const total = pagesDrawn();
-    expect(texts.some((t) => t.value === `Page 1 of ${total}`)).toBe(true);
-    expect(texts.some((t) => t.value === `Page ${total} of ${total}`)).toBe(true);
+    expect(texts.some(t => t.value === `Page 1 of ${total}`)).toBe(true);
+    expect(texts.some(t => t.value === `Page ${total} of ${total}`)).toBe(true);
   });
 
   it("marks the document unsupported when a name is not Latin", () => {
@@ -137,4 +148,3 @@ describe("PdfWriter", () => {
     expect(writer.unsupported).toBe(false);
   });
 });
-                                                    

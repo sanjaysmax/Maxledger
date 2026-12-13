@@ -24,7 +24,12 @@ import { useBackClose } from "../hooks/useBackClose";
 import { useHelpProgress } from "../hooks/useHelpProgress";
 import { confirmAction } from "../services/confirm";
 import { HELP_CATEGORIES, HELP_TUTORIALS } from "../services/helpContent";
-import { findCategory, findTutorial, tutorialPosition, tutorialsInCategory } from "../services/helpNav";
+import {
+  findCategory,
+  findTutorial,
+  tutorialPosition,
+  tutorialsInCategory
+} from "../services/helpNav";
 import { INTRO_TUTORIAL_ID } from "../services/helpLaunch";
 import { completionPercent, countDone } from "../services/helpProgressMath";
 import { searchCategories, searchTutorials } from "../services/helpSearch";
@@ -189,7 +194,9 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
             <button
               type="button"
               disabled={!position.prev}
-              onClick={() => position.prev && openTutorial(position.prev.id, { fromSearch })}
+              onClick={() =>
+                position.prev && openTutorial(position.prev.id, { fromSearch })
+              }
             >
               <ChevronLeft size={18} strokeWidth={1.5} />
               <span>Previous</span>
@@ -233,9 +240,18 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
           <ul className="help-list">
             {items.map(item => (
               <li key={item.id}>
-                <button type="button" onClick={() => openTutorial(item.id, { fromSearch: false })}>
+                <button
+                  type="button"
+                  onClick={() => openTutorial(item.id, { fromSearch: false })}
+                >
                   {progress.completed.includes(item.id) ? (
-                    <CheckCircle2 size={18} strokeWidth={1.5} className="help-check" role="img" aria-label="Completed" />
+                    <CheckCircle2
+                      size={18}
+                      strokeWidth={1.5}
+                      className="help-check"
+                      role="img"
+                      aria-label="Completed"
+                    />
                   ) : (
                     <BookOpen size={18} strokeWidth={1.5} />
                   )}
@@ -273,7 +289,8 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
       </section>
 
       <p className="help-intro">
-        Short, step-by-step guides for every part of MaxLedger. Open one whenever you need it.
+        Short, step-by-step guides for every part of MaxLedger. Open one whenever you need
+        it.
       </p>
 
       <div className="help-search" role="search">
@@ -288,7 +305,12 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
           autoComplete="off"
         />
         {query !== "" && (
-          <button type="button" className="help-clear" onClick={() => setQuery("")} aria-label="Clear search">
+          <button
+            type="button"
+            className="help-clear"
+            onClick={() => setQuery("")}
+            aria-label="Clear search"
+          >
             <X size={18} strokeWidth={1.5} />
           </button>
         )}
@@ -304,7 +326,11 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
 
       {searching ? (
         <div className="help-results">
-          {noHits && <p className="help-empty">No tutorials match &ldquo;{query.trim()}&rdquo;. Try a shorter word.</p>}
+          {noHits && (
+            <p className="help-empty">
+              No tutorials match &ldquo;{query.trim()}&rdquo;. Try a shorter word.
+            </p>
+          )}
 
           {tutorialHits.length > 0 && (
             <>
@@ -312,7 +338,10 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
               <ul className="help-list">
                 {tutorialHits.map(item => (
                   <li key={item.id}>
-                    <button type="button" onClick={() => openTutorial(item.id, { fromSearch: true })}>
+                    <button
+                      type="button"
+                      onClick={() => openTutorial(item.id, { fromSearch: true })}
+                    >
                       <BookOpen size={18} strokeWidth={1.5} />
                       <span>
                         <strong>{item.title}</strong>
@@ -336,7 +365,10 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
 
                   return (
                     <li key={item.id}>
-                      <button type="button" onClick={() => setView({ kind: "category", categoryId: item.id })}>
+                      <button
+                        type="button"
+                        onClick={() => setView({ kind: "category", categoryId: item.id })}
+                      >
                         <Icon size={18} strokeWidth={1.5} />
                         <span>
                           <strong>{item.title}</strong>
@@ -373,7 +405,11 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
               {progress.completed.length} of {HELP_TUTORIALS.length} tutorials completed
             </p>
             {(progress.completed.length > 0 || progress.current) && (
-              <button type="button" className="help-restart" onClick={() => void restartProgress()}>
+              <button
+                type="button"
+                className="help-restart"
+                onClick={() => void restartProgress()}
+              >
                 <RotateCcw size={18} strokeWidth={1.5} />
                 Restart tutorial
               </button>
@@ -411,8 +447,8 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
             {HELP_CATEGORIES.map(item => {
               const Icon = ICONS[item.icon];
               const ids = tutorialsInCategory(item.id).map(tutorial => tutorial.id);
-            const count = ids.length;
-            const done = countDone(progress, ids);
+              const count = ids.length;
+              const done = countDone(progress, ids);
 
               return (
                 <button
@@ -444,7 +480,10 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
               <ul className="help-list">
                 {recentTutorials.map(item => (
                   <li key={item.id}>
-                    <button type="button" onClick={() => openTutorial(item.id, { fromSearch: false })}>
+                    <button
+                      type="button"
+                      onClick={() => openTutorial(item.id, { fromSearch: false })}
+                    >
                       <BookOpen size={18} strokeWidth={1.5} />
                       <span>
                         <strong>{item.title}</strong>

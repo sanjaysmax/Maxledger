@@ -8,9 +8,7 @@ import { saveRescueCopy } from "../services/rescue";
  * ledger stays exactly as it is until the data has been rescued.
  */
 export default function DataUnreadable() {
-  const [rescue, setRescue] = useState<"idle" | "saving" | "saved" | "failed">(
-    "idle"
-  );
+  const [rescue, setRescue] = useState<"idle" | "saving" | "saved" | "failed">("idle");
 
   async function saveCopy() {
     setRescue("saving");
@@ -26,8 +24,8 @@ export default function DataUnreadable() {
       <h2>Your ledger could not be opened</h2>
 
       <p>
-        Your saved data is still on this phone and has not been changed. Save a
-        copy first, then restart the app.
+        Your saved data is still on this phone and has not been changed. Save a copy
+        first, then restart the app.
       </p>
 
       <div className="error-screen-actions">
@@ -56,9 +54,7 @@ export default function DataUnreadable() {
       )}
 
       {rescue === "failed" && (
-        <p className="error-screen-note">
-          Could not save a copy. Please try again.
-        </p>
+        <p className="error-screen-note">Could not save a copy. Please try again.</p>
       )}
     </main>
   );

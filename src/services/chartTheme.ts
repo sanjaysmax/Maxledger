@@ -3,7 +3,14 @@
  * chart. Slices are also told apart by the labelled list beside them and by
  * the tooltip, never by colour alone. The last colour is for "Other".
  */
-const SPENDING_PALETTE = ["#ff8982", "#e5575f", "#ffb199", "#c23b57", "#ff6f91", "#f2a0a8"];
+const SPENDING_PALETTE = [
+  "#ff8982",
+  "#e5575f",
+  "#ffb199",
+  "#c23b57",
+  "#ff6f91",
+  "#f2a0a8"
+];
 const SPENDING_OTHER = "#8a9a90";
 
 /** Neutral colour for grouped "Other" slices. */

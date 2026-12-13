@@ -48,7 +48,10 @@ describe("file names", () => {
 
 describe("client details in exports", () => {
   it("adds a Client column to the CSV, guarded against formulas", () => {
-    const lines = buildTransactionsCsv(items, [], labels).replace("﻿", "").trim().split("\r\n");
+    const lines = buildTransactionsCsv(items, [], labels)
+      .replace("﻿", "")
+      .trim()
+      .split("\r\n");
     expect(lines[0].endsWith(",Client")).toBe(true);
     expect(lines.some(line => line.endsWith('"Ram, Krishna"'))).toBe(true);
     expect(lines.some(line => line.endsWith(",'=SUM(1)"))).toBe(true);
@@ -59,10 +62,13 @@ describe("client details in exports", () => {
     const csv = buildTransactionsCsv(
       rows,
       [],
-      new Map([["t", "\tcmd"], ["r", "\rcmd"]])
+      new Map([
+        ["t", "\tcmd"],
+        ["r", "\rcmd"]
+      ])
     );
     expect(csv).toContain("'\tcmd");
-    expect(csv).toContain("\"'\rcmd\"");
+    expect(csv).toContain('"\'\rcmd"');
   });
 
   it("keeps the old CSV when no clients are given", () => {
@@ -71,15 +77,21 @@ describe("client details in exports", () => {
   });
 
   it("adds a Client column to the Excel transactions sheet", () => {
-    const sheet = financialReportSheets(items, "Mar", [], labels).find(s => s.name === "Transactions")!;
+    const sheet = financialReportSheets(items, "Mar", [], labels).find(
+      s => s.name === "Transactions"
+    )!;
     expect(sheet.headers.at(-1)).toBe("Client");
     expect(sheet.rows.map(row => row.at(-1))).toContain("Ram, Krishna");
   });
 
   it("adds a Client column to the PDF details table, escaped", () => {
     const html = buildReportHtml({
-      title: "T", subtitles: [], transactions: items, netLabel: "Net",
-      includeMonthly: false, clients: new Map([["a", "<b>Ram</b>"]])
+      title: "T",
+      subtitles: [],
+      transactions: items,
+      netLabel: "Net",
+      includeMonthly: false,
+      clients: new Map([["a", "<b>Ram</b>"]])
     });
     expect(html).toContain("Client");
     expect(html).toContain("&lt;b&gt;Ram&lt;/b&gt;");

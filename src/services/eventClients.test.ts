@@ -55,7 +55,12 @@ describe("renameClientOnEvents", () => {
 
 describe("events with many clients", () => {
   it("renames one client and keeps the others", () => {
-    const out = renameClientOnEvents([event("1", "Ram 2, Krishna 1")], "Krishna 1", "Krishna", 9);
+    const out = renameClientOnEvents(
+      [event("1", "Ram 2, Krishna 1")],
+      "Krishna 1",
+      "Krishna",
+      9
+    );
     expect(out[0].clientName).toBe("Ram 2, Krishna");
   });
 
@@ -87,7 +92,11 @@ describe("pending payments", () => {
 
 describe("countEventsByClient", () => {
   it("counts events per client", () => {
-    const counts = countEventsByClient([event("1", "Rao"), event("2", "rao"), event("3")]);
+    const counts = countEventsByClient([
+      event("1", "Rao"),
+      event("2", "rao"),
+      event("3")
+    ]);
     expect(counts.get("rao")).toBe(2);
   });
 });

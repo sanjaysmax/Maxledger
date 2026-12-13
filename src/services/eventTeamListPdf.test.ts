@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { CashDistribution } from "../types";
-import { drawEventTeamList, drawEventReceipt, drawTeamListReport, createWriter } from "./pdfDocuments";
+import {
+  drawEventTeamList,
+  drawEventReceipt,
+  drawTeamListReport,
+  createWriter
+} from "./pdfDocuments";
 import type { PdfSurface } from "./pdfSurface";
 
 function fakeSurface() {
@@ -16,13 +21,13 @@ function fakeSurface() {
     setFillColor: () => undefined,
     setDrawColor: () => undefined,
     setLineWidth: () => undefined,
-    text: (value) => void texts.push(value),
-    textWidth: (value) => value.length * 1.6,
+    text: value => void texts.push(value),
+    textWidth: value => value.length * 1.6,
     rect: () => undefined,
     line: () => undefined,
     addPage: () => void (pages += 1),
     pageCount: () => pages,
-    goToPage: () => undefined,
+    goToPage: () => undefined
   };
 
   return { surface, texts };
@@ -36,11 +41,23 @@ const event: CashDistribution = {
   outTime: "18:30",
   location: "Chennai",
   members: [
-    { id: "m1", teamMemberId: "t1", memberName: "Asha", allocatedAmount: 1500, payments: [] },
-    { id: "m2", teamMemberId: "t2", memberName: "Ravi", allocatedAmount: 2500, payments: [] },
+    {
+      id: "m1",
+      teamMemberId: "t1",
+      memberName: "Asha",
+      allocatedAmount: 1500,
+      payments: []
+    },
+    {
+      id: "m2",
+      teamMemberId: "t2",
+      memberName: "Ravi",
+      allocatedAmount: 2500,
+      payments: []
+    }
   ],
   createdAt: 1,
-  updatedAt: 1,
+  updatedAt: 1
 };
 
 describe("event team list and receipt pdf", () => {
@@ -68,9 +85,14 @@ describe("event team list and receipt pdf", () => {
       id: "e2",
       eventName: "Reception",
       clientName: "Mr. Rao",
-      members: [event.members[0]],
+      members: [event.members[0]]
     };
-    drawTeamListReport(createWriter(surface, "ledger"), [second, event], "December 2026", false);
+    drawTeamListReport(
+      createWriter(surface, "ledger"),
+      [second, event],
+      "December 2026",
+      false
+    );
     const all = texts.join(" ");
     expect(all).toContain("Wedding");
     expect(all).toContain("Reception");
@@ -99,11 +121,11 @@ describe("event team list and receipt pdf", () => {
         teamMemberId: `t${i}`,
         memberName: name,
         allocatedAmount: 0,
-        payments: [],
-      })),
+        payments: []
+      }))
     };
     drawTeamListReport(createWriter(surface, "ledger"), [big], "All", false);
-    for (const name of names) expect(texts.filter((t) => t === name)).toHaveLength(1);
+    for (const name of names) expect(texts.filter(t => t === name)).toHaveLength(1);
     expect(texts.join(" ")).toContain("Wedding  (5)");
   });
 });

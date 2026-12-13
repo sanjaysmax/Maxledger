@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  computePeriodRange,
-  eventsInRange,
-  type PeriodValues
-} from "./periodRange";
+import { computePeriodRange, eventsInRange, type PeriodValues } from "./periodRange";
 
 const values: PeriodValues = {
   day: "2026-03-15",

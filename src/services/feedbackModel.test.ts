@@ -14,7 +14,9 @@ describe("cleanFeedbackText", () => {
 
 describe("validateFeedback", () => {
   it("accepts a normal report", () => {
-    expect(validateFeedback("bug", "The pending tab freezes when I add a payment")).toBeNull();
+    expect(
+      validateFeedback("bug", "The pending tab freezes when I add a payment")
+    ).toBeNull();
   });
 
   it("rejects an unknown type", () => {

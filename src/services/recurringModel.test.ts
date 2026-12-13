@@ -52,10 +52,14 @@ describe("normalizeRecurringEntry", () => {
   it("requires a valid interval for custom frequency", () => {
     expect(normalizeRecurringEntry(entry({ frequency: "custom" }))).toBeNull();
     expect(
-      normalizeRecurringEntry(entry({ frequency: "custom", interval: 45, intervalUnit: "days" }))
+      normalizeRecurringEntry(
+        entry({ frequency: "custom", interval: 45, intervalUnit: "days" })
+      )
     ).not.toBeNull();
     expect(
-      normalizeRecurringEntry(entry({ frequency: "custom", interval: 0, intervalUnit: "days" }))
+      normalizeRecurringEntry(
+        entry({ frequency: "custom", interval: 0, intervalUnit: "days" })
+      )
     ).toBeNull();
   });
 
@@ -99,7 +103,9 @@ describe("duplicate prevention", () => {
 describe("storage compatibility", () => {
   it("stores the amount as paise and reads it back exactly", () => {
     const data = base({ recurringEntries: [entry() as never] });
-    const stored = encodeLedger(data) as unknown as { recurringEntries: { amount: number }[] };
+    const stored = encodeLedger(data) as unknown as {
+      recurringEntries: { amount: number }[];
+    };
 
     expect(stored.recurringEntries[0].amount).toBe(1200050);
     expect((decodeLedger(stored) as AppData).recurringEntries?.[0].amount).toBe(12000.5);
@@ -116,7 +122,9 @@ describe("storage compatibility", () => {
     expect(mergeData(base(), base()).recurringEntries).toBeUndefined();
 
     const local = base({ recurringEntries: [entry({ updatedAt: 5 }) as never] });
-    const cloud = base({ recurringEntries: [entry({ updatedAt: 2, amount: 1 }) as never] });
+    const cloud = base({
+      recurringEntries: [entry({ updatedAt: 2, amount: 1 }) as never]
+    });
 
     expect(mergeData(local, cloud).recurringEntries?.[0].amount).toBe(12000.5);
   });

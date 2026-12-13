@@ -49,8 +49,7 @@ export function scopeEvents(
       const name = names[0];
       return {
         events: picked,
-        label:
-          name === NO_CATEGORY ? "No category" : `Category - ${name || "None"}`
+        label: name === NO_CATEGORY ? "No category" : `Category - ${name || "None"}`
       };
     }
 
@@ -90,15 +89,10 @@ export function scopeEvents(
       )
       .map(event => ({
         ...event,
-        members: event.members.filter(
-          member => member.teamMemberId === scope.memberId
-        )
+        members: event.members.filter(member => member.teamMemberId === scope.memberId)
       }));
 
-    const name =
-      scope.memberName ||
-      picked[0]?.members[0]?.memberName ||
-      "Team member";
+    const name = scope.memberName || picked[0]?.members[0]?.memberName || "Team member";
 
     return { events: picked, label: `Member - ${name}` };
   }
@@ -124,7 +118,6 @@ export function scopeEventsInPeriod(
 
   return {
     events: scoped.events,
-    label:
-      scope.mode === "all" ? period.label : `${period.label} · ${scoped.label}`
+    label: scope.mode === "all" ? period.label : `${period.label} · ${scoped.label}`
   };
 }

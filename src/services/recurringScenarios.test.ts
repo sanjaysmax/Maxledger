@@ -90,17 +90,29 @@ describe("recurring scenarios: frequencies and month-end", () => {
   });
 
   it("custom every 10 days", () => {
-    const e = entry({ frequency: "custom", interval: 10, intervalUnit: "days", startDate: "2026-01-01" });
+    const e = entry({
+      frequency: "custom",
+      interval: 10,
+      intervalUnit: "days",
+      startDate: "2026-01-01"
+    });
     expect(dates(e, 2)[1]).toBe("2026-01-11");
   });
 
   it("custom every 2 months keeps the 31st anchor", () => {
-    const e = entry({ frequency: "custom", interval: 2, intervalUnit: "months", startDate: "2026-01-31" });
+    const e = entry({
+      frequency: "custom",
+      interval: 2,
+      intervalUnit: "months",
+      startDate: "2026-01-31"
+    });
     expect(dates(e, 2)[1]).toBe("2026-03-31");
   });
 
   it("nothing is due after the end date", () => {
-    expect(nextOccurrenceAfter(entry({ endDate: "2026-02-28" }), "2026-02-28")).toBeNull();
+    expect(
+      nextOccurrenceAfter(entry({ endDate: "2026-02-28" }), "2026-02-28")
+    ).toBeNull();
   });
 });
 
@@ -141,13 +153,17 @@ describe("recurring scenarios: generation and duplicate prevention", () => {
   });
 
   it("paused entries generate nothing", () => {
-    expect(generateAutomatic(appData([entry({ status: "paused" })]), "2026-04-15", 5).created).toBe(0);
+    expect(
+      generateAutomatic(appData([entry({ status: "paused" })]), "2026-04-15", 5).created
+    ).toBe(0);
   });
 
   it("manual entries are not auto-created but are listed for confirmation", () => {
     const manual = appData([entry({ mode: "manual" })]);
     expect(generateAutomatic(manual, "2026-04-15", 5).created).toBe(0);
-    expect(dueForConfirmation(manual.recurringEntries ?? [], "2026-04-15").length).toBeGreaterThan(0);
+    expect(
+      dueForConfirmation(manual.recurringEntries ?? [], "2026-04-15").length
+    ).toBeGreaterThan(0);
   });
 
   it("resume skips the dates missed while paused", () => {
@@ -177,7 +193,15 @@ describe("recurring scenarios: merge and old backups", () => {
       categories: [],
       pendingPayments: [],
       transactions: [
-        { id: "a", type: "income", amount: 5, category: "x", date: "2026-01-01", createdAt: 1, updatedAt: 1 }
+        {
+          id: "a",
+          type: "income",
+          amount: 5,
+          category: "x",
+          date: "2026-01-01",
+          createdAt: 1,
+          updatedAt: 1
+        }
       ]
     } as unknown as AppData;
     const migrated = migrateData(old);

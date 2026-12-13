@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { CashDistribution } from "../types";
-import { drawCashDistributionReport, drawLedgerReport, createWriter } from "./pdfDocuments";
+import {
+  drawCashDistributionReport,
+  drawLedgerReport,
+  createWriter
+} from "./pdfDocuments";
 import type { PdfSurface } from "./pdfSurface";
 
 function fakeSurface() {
@@ -16,13 +20,13 @@ function fakeSurface() {
     setFillColor: () => undefined,
     setDrawColor: () => undefined,
     setLineWidth: () => undefined,
-    text: (value) => void texts.push(value),
-    textWidth: (value) => value.length * 1.6,
+    text: value => void texts.push(value),
+    textWidth: value => value.length * 1.6,
     rect: () => undefined,
     line: () => undefined,
     addPage: () => void (pages += 1),
     pageCount: () => pages,
-    goToPage: () => undefined,
+    goToPage: () => undefined
   };
 
   return { surface, texts };
@@ -43,13 +47,25 @@ const event: CashDistribution = {
       memberName: "Asha",
       allocatedAmount: 5000,
       payments: [
-        { id: "p1", amount: 2000, paidDate: "2026-11-03", referenceNote: "UPI", createdAt: 1 },
-      ],
+        {
+          id: "p1",
+          amount: 2000,
+          paidDate: "2026-11-03",
+          referenceNote: "UPI",
+          createdAt: 1
+        }
+      ]
     },
-    { id: "m2", teamMemberId: "t2", memberName: "Ravi", allocatedAmount: 3000, payments: [] },
+    {
+      id: "m2",
+      teamMemberId: "t2",
+      memberName: "Ravi",
+      allocatedAmount: 3000,
+      payments: []
+    }
   ],
   createdAt: 1,
-  updatedAt: 1,
+  updatedAt: 1
 };
 
 function render(events: CashDistribution[]) {
@@ -83,22 +99,42 @@ describe("cash distribution PDF", () => {
 
 describe("ledger report with pending payments", () => {
   const tx = [
-    { id: "t1", title: "Job", amount: 5000, category: "Work", type: "income" as const, date: "2026-11-02", createdAt: 1, updatedAt: 1 },
+    {
+      id: "t1",
+      title: "Job",
+      amount: 5000,
+      category: "Work",
+      type: "income" as const,
+      date: "2026-11-02",
+      createdAt: 1,
+      updatedAt: 1
+    }
   ];
 
   const pendingPayments = [
     {
-      id: "p1", customerName: "Meera", category: "Events", expectedAmount: 2000, expectedDate: "2000-01-01",
-      eventAttendedDate: "1999-12-30", status: "pending" as const, receipts: [], createdAt: 1, updatedAt: 1,
-    },
+      id: "p1",
+      customerName: "Meera",
+      category: "Events",
+      expectedAmount: 2000,
+      expectedDate: "2000-01-01",
+      eventAttendedDate: "1999-12-30",
+      status: "pending" as const,
+      receipts: [],
+      createdAt: 1,
+      updatedAt: 1
+    }
   ];
 
   function draw(withPending: boolean) {
     const { surface, texts } = fakeSurface();
     const writer = createWriter(surface, "ledger");
     drawLedgerReport(writer, {
-      subtitles: ["Report"], transactions: tx, netLabel: "Net", includeMonthly: false,
-      pendingPayments: withPending ? pendingPayments : undefined,
+      subtitles: ["Report"],
+      transactions: tx,
+      netLabel: "Net",
+      includeMonthly: false,
+      pendingPayments: withPending ? pendingPayments : undefined
     });
     writer.finish();
     return texts.join("\n");

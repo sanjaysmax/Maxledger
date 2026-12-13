@@ -29,7 +29,9 @@ describe("clientOptions", () => {
   });
 
   it("skips events with no client", () => {
-    expect(clientOptions([event("1", "2026-11-01"), event("2", "2026-11-02", "  ")])).toEqual([]);
+    expect(
+      clientOptions([event("1", "2026-11-01"), event("2", "2026-11-02", "  ")])
+    ).toEqual([]);
   });
 
   it("is empty for no events", () => {

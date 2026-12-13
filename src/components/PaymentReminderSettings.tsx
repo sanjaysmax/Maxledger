@@ -78,10 +78,13 @@ export default function PaymentReminderSettings({ payments, recurring = [] }: Pr
               <strong>Due and overdue payments</strong>
               <span>
                 A notification at 9 AM on the due date, and again the morning after if the
-                payment is still unpaid. Open the app now and then so reminders stay up to date.
+                payment is still unpaid. Open the app now and then so reminders stay up to
+                date.
               </span>
             </span>
-            <span className={`settings-badge${on ? " good" : ""}`}>{on ? "On" : "Off"}</span>
+            <span className={`settings-badge${on ? " good" : ""}`}>
+              {on ? "On" : "Off"}
+            </span>
           </div>
 
           <div className="app-lock-form">

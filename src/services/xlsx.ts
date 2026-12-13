@@ -144,14 +144,16 @@ function buildZip(entries: ZipEntry[]): Uint8Array {
 /* ---------- XML helpers ---------- */
 
 function escapeXml(value: string): string {
-  return value
-    // Remove characters that are illegal in XML 1.0.
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+  return (
+    value
+      // Remove characters that are illegal in XML 1.0.
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+  );
 }
 
 function columnLetters(index: number): string {
@@ -169,8 +171,10 @@ function columnLetters(index: number): string {
 
 function sheetName(raw: string, used: Set<string>): string {
   const cleaned =
-    raw.replace(/[\\/?*[\]:]/g, " ").replace(/^'+|'+$/g, "").trim() ||
-    "Sheet";
+    raw
+      .replace(/[\\/?*[\]:]/g, " ")
+      .replace(/^'+|'+$/g, "")
+      .trim() || "Sheet";
 
   let base = cleaned.slice(0, 31);
   let candidate = base;
@@ -325,9 +329,7 @@ function worksheetXml(sheet: SheetDefinition): string {
     .join("");
 
   const headerCells = sheet.headers
-    .map((header, c) =>
-      cellXml(`${columnLetters(c)}1`, header, STYLE_HEADER, false)
-    )
+    .map((header, c) => cellXml(`${columnLetters(c)}1`, header, STYLE_HEADER, false))
     .join("");
 
   const lastDataIndex = sheet.rows.length - 1;
@@ -349,9 +351,7 @@ function worksheetXml(sheet: SheetDefinition): string {
         else if (isMoney) style = alt ? STYLE_MONEY_ALT : STYLE_MONEY;
         else if (isDate) style = alt ? STYLE_DATE_ALT : STYLE_DATE;
 
-        cells.push(
-          cellXml(`${columnLetters(c)}${r + 2}`, row[c], style, isDate)
-        );
+        cells.push(cellXml(`${columnLetters(c)}${r + 2}`, row[c], style, isDate));
       }
 
       return `<row r="${r + 2}">${cells.join("")}</row>`;
@@ -420,7 +420,9 @@ export function buildXlsx(sheets: SheetDefinition[]): Uint8Array {
         (_, index) =>
           `<Relationship Id="rId${index + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${index + 1}.xml"/>`
       )
-      .join("")}<Relationship Id="rId${definitions.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`
+      .join(
+        ""
+      )}<Relationship Id="rId${definitions.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`
   );
 
   add("xl/styles.xml", STYLES_XML);

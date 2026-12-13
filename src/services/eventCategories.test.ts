@@ -57,9 +57,7 @@ describe("resolveCategory", () => {
 
   it("caps the length", () => {
     const long = "x".repeat(MAX_CATEGORY_LENGTH + 20);
-    expect(resolveCategory(CUSTOM_OPTION, long, known)).toHaveLength(
-      MAX_CATEGORY_LENGTH
-    );
+    expect(resolveCategory(CUSTOM_OPTION, long, known)).toHaveLength(MAX_CATEGORY_LENGTH);
   });
 });
 
@@ -71,7 +69,7 @@ import {
   matchesCategoryFilter,
   NO_CATEGORY,
   renameCategoryOnEvents,
-  stableCategoryId,
+  stableCategoryId
 } from "./eventCategories";
 
 const ev = (id: string, category?: string) =>
@@ -81,7 +79,12 @@ describe("saved category list", () => {
   it("seeds the starter categories and the ones events use", () => {
     const list = ensureEventCategories({ cashDistributions: [ev("a", "Birthday")] });
     expect(list.map(c => c.name)).toEqual([
-      "Wedding", "Corporate", "Party", "Concert", "Festival", "Birthday",
+      "Wedding",
+      "Corporate",
+      "Party",
+      "Concert",
+      "Festival",
+      "Birthday"
     ]);
   });
 
@@ -89,7 +92,7 @@ describe("saved category list", () => {
     const list = ensureEventCategories({
       eventCategories: [],
       deletedTransactionIds: [stableCategoryId("Wedding")],
-      cashDistributions: [],
+      cashDistributions: []
     });
     expect(list).toEqual([]);
   });
@@ -112,7 +115,7 @@ describe("saved category list", () => {
     const names = categoryNames([
       { id: "1", name: "Wedding", createdAt: 0, updatedAt: 0 },
       { id: "2", name: "Auction", createdAt: 0, updatedAt: 0 },
-      { id: "3", name: "Party", createdAt: 0, updatedAt: 0 },
+      { id: "3", name: "Party", createdAt: 0, updatedAt: 0 }
     ]);
     expect(names).toEqual(["Auction", "Party", "Wedding"]);
   });

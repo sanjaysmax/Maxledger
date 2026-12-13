@@ -7,7 +7,12 @@ import type { Transaction } from "../types";
 import { createWriter, drawLedgerReport } from "./pdfDocuments";
 import type { PdfSurface } from "./pdfSurface";
 
-interface Drawn { page: number; text: string; x: number; y: number }
+interface Drawn {
+  page: number;
+  text: string;
+  x: number;
+  y: number;
+}
 
 function capture() {
   const drawn: Drawn[] = [];
@@ -18,27 +23,42 @@ function capture() {
     pageWidth: 210,
     pageHeight: 297,
     setFont: () => undefined,
-    setFontSize: (p) => { size = p; },
+    setFontSize: p => {
+      size = p;
+    },
     setTextColor: () => undefined,
     setFillColor: () => undefined,
     setDrawColor: () => undefined,
     setLineWidth: () => undefined,
-    text: (text, x, y) => { drawn.push({ page: current, text, x, y }); },
-    textWidth: (v) => v.length * size * 0.19,
+    text: (text, x, y) => {
+      drawn.push({ page: current, text, x, y });
+    },
+    textWidth: v => v.length * size * 0.19,
     rect: () => undefined,
     line: () => undefined,
     polygon: () => undefined,
-    addPage: () => { pages += 1; current = pages; },
+    addPage: () => {
+      pages += 1;
+      current = pages;
+    },
     pageCount: () => pages,
-    goToPage: (n) => { current = n; }
+    goToPage: n => {
+      current = n;
+    }
   };
   return { surface, drawn, pageCount: () => pages };
 }
 
 let seed = 12345;
-const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+const rnd = () => {
+  seed = (seed * 1664525 + 1013904223) % 4294967296;
+  return seed / 4294967296;
+};
 
-function make(count: number, opts: { types?: ("income" | "expense")[]; months?: number } = {}) {
+function make(
+  count: number,
+  opts: { types?: ("income" | "expense")[]; months?: number } = {}
+) {
   const types = opts.types ?? ["income", "expense"];
   const cats = ["Wedding", "Food", "Fuel", "Rent", "Travel"];
   const list: Transaction[] = [];
@@ -55,7 +75,8 @@ function make(count: number, opts: { types?: ("income" | "expense")[]; months?: 
       type: types[i % types.length],
       date: `2026-${String((i % (opts.months ?? 6)) + 1).padStart(2, "0")}-${String((i % 27) + 1).padStart(2, "0")}`,
       notes: i % 5 === 0 ? "note " + i : undefined,
-      createdAt: 0, updatedAt: 0
+      createdAt: 0,
+      updatedAt: 0
     });
   }
   return { list, cents };
@@ -67,16 +88,23 @@ const fmt = (cents: number) =>
 function render(list: Transaction[]) {
   const cap = capture();
   const w = createWriter(cap.surface, "ledger");
-  drawLedgerReport(w, { subtitles: ["Financial Report", "Generated"], transactions: list, netLabel: "x", includeMonthly: true });
+  drawLedgerReport(w, {
+    subtitles: ["Financial Report", "Generated"],
+    transactions: list,
+    netLabel: "x",
+    includeMonthly: true
+  });
   w.finish();
   return { ...cap, all: cap.drawn.map(d => d.text) };
 }
 
 function independent(list: Transaction[], cents: Map<string, number>) {
-  let inc = 0, exp = 0;
+  let inc = 0,
+    exp = 0;
   for (const t of list) {
     const c = cents.get(t.id) ?? 0;
-    if (t.type === "income") inc += c; else exp += c;
+    if (t.type === "income") inc += c;
+    else exp += c;
   }
   return { inc, exp, net: inc - exp };
 }
@@ -125,18 +153,24 @@ describe("ledger report verification", () => {
     }
 
     for (let p = 1; p <= pages; p += 1) {
-      expect(r.drawn.some(d => d.page === p && d.text === `Page ${p} of ${pages}`)).toBe(true);
+      expect(r.drawn.some(d => d.page === p && d.text === `Page ${p} of ${pages}`)).toBe(
+        true
+      );
     }
 
     // Body text never runs into the footer band.
-    const body = r.drawn.filter(d => !d.text.startsWith("Page ") && !d.text.startsWith("MaxLedger - Confidential"));
+    const body = r.drawn.filter(
+      d => !d.text.startsWith("Page ") && !d.text.startsWith("MaxLedger - Confidential")
+    );
     expect(Math.max(...body.map(d => d.y))).toBeLessThanOrEqual(297 - 12);
   });
 
   it("table header repeats on every page that has rows", () => {
     const { list } = make(300);
     const r = render(list);
-    const pagesWithRows = new Set(r.drawn.filter(d => d.text.startsWith("Txn")).map(d => d.page));
+    const pagesWithRows = new Set(
+      r.drawn.filter(d => d.text.startsWith("Txn")).map(d => d.page)
+    );
     for (const p of pagesWithRows) {
       expect(r.drawn.some(d => d.page === p && d.text === "Description")).toBe(true);
     }
@@ -176,11 +210,22 @@ describe("ledger report verification", () => {
     const cap = capture();
     const w = createWriter(cap.surface, "ledger");
     drawLedgerReport(w, {
-      subtitles: ["x"], transactions: list, netLabel: "x", includeMonthly: false,
-      pendingPayments: [{
-        id: "p", customerName: "A", expectedAmount: 999999, expectedDate: "2020-01-01",
-        status: "pending", receipts: [], createdAt: 0, updatedAt: 0
-      }]
+      subtitles: ["x"],
+      transactions: list,
+      netLabel: "x",
+      includeMonthly: false,
+      pendingPayments: [
+        {
+          id: "p",
+          customerName: "A",
+          expectedAmount: 999999,
+          expectedDate: "2020-01-01",
+          status: "pending",
+          receipts: [],
+          createdAt: 0,
+          updatedAt: 0
+        }
+      ]
     });
     w.finish();
     const texts = cap.drawn.map(d => d.text);

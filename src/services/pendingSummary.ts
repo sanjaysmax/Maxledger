@@ -78,10 +78,7 @@ export function summarizePending(
 }
 
 /** Words for the pending section, shared with the text PDF. */
-export function pendingIntro(
-  pending: PendingSummary,
-  periodOnly: boolean
-): string {
+export function pendingIntro(pending: PendingSummary, periodOnly: boolean): string {
   const overdue =
     pending.overdueCount > 0
       ? `, ${pending.overdueCount} overdue (${moneyFixed(pending.overdueAmount)})`
@@ -94,17 +91,11 @@ export function pendingIntro(
   );
 }
 
-export const pendingEmptyText = (
-  pending: PendingSummary,
-  periodOnly: boolean
-): string =>
+export const pendingEmptyText = (pending: PendingSummary, periodOnly: boolean): string =>
   periodOnly && pending.outsideCount > 0
     ? "Nothing from this period is waiting to be collected."
     : "Nothing is waiting to be collected.";
 
-export const pendingOutsideNote = (
-  pending: PendingSummary
-): string =>
+export const pendingOutsideNote = (pending: PendingSummary): string =>
   `${pending.outsideCount} older or later ${pending.outsideCount === 1 ? "payment" : "payments"} ` +
   `(${moneyFixed(pending.outsideAmount)}) from other periods ${pending.outsideCount === 1 ? "is" : "are"} not included.`;
-

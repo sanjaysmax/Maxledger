@@ -152,10 +152,7 @@ export function useFlip(root: RefObject<HTMLElement | null>) {
       // Skip rows that are off screen both before and after.
       const from = top + before;
       const to = top + now;
-      if (
-        (from < -OFFSCREEN_PX && to < -OFFSCREEN_PX) ||
-        (from > reach && to > reach)
-      ) {
+      if ((from < -OFFSCREEN_PX && to < -OFFSCREEN_PX) || (from > reach && to > reach)) {
         continue;
       }
 

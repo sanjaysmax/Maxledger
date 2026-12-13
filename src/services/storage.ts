@@ -42,22 +42,16 @@ const EMPTY_DATA: AppData = {
  */
 function getStorageKey(): string {
   const user = auth.currentUser;
-  return user
-    ? `maxledger_data_v2_${user.uid}`
-    : "maxledger_data_v2_guest";
+  return user ? `maxledger_data_v2_${user.uid}` : "maxledger_data_v2_guest";
 }
 
 function getLegacyStorageKey(): string {
   const user = auth.currentUser;
-  return user
-    ? `maxledger_data_v1_${user.uid}`
-    : "maxledger_data_v1_guest";
+  return user ? `maxledger_data_v1_${user.uid}` : "maxledger_data_v1_guest";
 }
 
 type ReadResult =
-  | { status: "ok"; data: AppData }
-  | { status: "missing" }
-  | { status: "unreadable" };
+  { status: "ok"; data: AppData } | { status: "missing" } | { status: "unreadable" };
 
 /**
  * Thrown when the current ledger is stored on this device but cannot be read.
@@ -214,11 +208,7 @@ export async function loadData(): Promise<AppData> {
     if (!cloudRecord) {
       // No cloud copy yet. The merged save creates it, and merges instead of
       // overwriting if another phone creates it at the same moment.
-      const first = await saveCloudDataMerged(
-        user.uid,
-        localData,
-        mergeWithCloud
-      );
+      const first = await saveCloudDataMerged(user.uid, localData, mergeWithCloud);
 
       await writeLocalData(first.merged);
 
@@ -234,11 +224,7 @@ export async function loadData(): Promise<AppData> {
 
     const merged = mergeData(localData, cloudPayload);
 
-    const result = await saveCloudDataMerged(
-      user.uid,
-      merged,
-      mergeWithCloud
-    );
+    const result = await saveCloudDataMerged(user.uid, merged, mergeWithCloud);
 
     await writeLocalData(result.merged);
 
@@ -290,9 +276,7 @@ export async function saveData(
   try {
     const run = saveQueue
       .catch(() => undefined)
-      .then(() =>
-        saveCloudDataMerged(user.uid, safeData, mergeWithCloud)
-      );
+      .then(() => saveCloudDataMerged(user.uid, safeData, mergeWithCloud));
 
     saveQueue = run;
 
@@ -328,11 +312,8 @@ export async function saveData(
   } catch (error) {
     console.error("Cloud save failed:", error);
 
-    const message =
-      error instanceof Error ? error.message : String(error);
+    const message = error instanceof Error ? error.message : String(error);
 
-    throw new Error(
-      "Local data is safe, but cloud sync failed: " + message
-    );
+    throw new Error("Local data is safe, but cloud sync failed: " + message);
   }
 }

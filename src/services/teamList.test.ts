@@ -20,7 +20,14 @@ const member = (
   memberName,
   allocatedAmount,
   payments: paid
-    ? [{ id: `p-${teamMemberId}-${paid}`, amount: paid, paidDate: "2026-11-05", createdAt: 1 }]
+    ? [
+        {
+          id: `p-${teamMemberId}-${paid}`,
+          amount: paid,
+          paidDate: "2026-11-05",
+          createdAt: 1
+        }
+      ]
     : []
 });
 
@@ -68,7 +75,7 @@ describe("buildTeamListCsv", () => {
     const csv = buildTeamListCsv(rows, false);
 
     expect(teamListHeaders(false)).toEqual(["#", "Team Member", "Events"]);
-    expect(csv.startsWith("\uFEFF\"#\",\"Team Member\",\"Events\"")).toBe(true);
+    expect(csv.startsWith('\uFEFF"#","Team Member","Events"')).toBe(true);
     expect(csv).toContain('"1","Asha ""A"", K","1"');
     expect(csv).not.toContain("Allocated");
   });
@@ -106,11 +113,30 @@ describe("event-wise team list", () => {
     const rows = eventTeamRows(events, false);
 
     expect(eventTeamHeaders(false)).toEqual([
-      "Event", "Date", "Location", "Client (sender)", "In Time", "Out Time", "#", "Team Member"
+      "Event",
+      "Date",
+      "Location",
+      "Client (sender)",
+      "In Time",
+      "Out Time",
+      "#",
+      "Team Member"
     ]);
-    expect(rows.map(row => row[0])).toEqual(["Event empty", "Wedding", "Wedding", "Reception"]);
+    expect(rows.map(row => row[0])).toEqual([
+      "Event empty",
+      "Wedding",
+      "Wedding",
+      "Reception"
+    ]);
     const reception = rows.find(row => row[0] === "Reception")!;
-    expect(reception.slice(2, 8)).toEqual(["Chennai", "Mr. Rao", "5:00 PM", "10:30 PM", 1, "Asha"]);
+    expect(reception.slice(2, 8)).toEqual([
+      "Chennai",
+      "Mr. Rao",
+      "5:00 PM",
+      "10:30 PM",
+      1,
+      "Asha"
+    ]);
   });
 
   it("keeps the in and out time for an event and leaves a missing client empty", () => {
@@ -136,7 +162,7 @@ describe("event-wise team list", () => {
   it("builds a CSV with the event columns and no amounts by default", () => {
     const csv = buildEventTeamListCsv(events, false);
 
-    expect(csv.startsWith("\uFEFF\"Event\",\"Date\"")).toBe(true);
+    expect(csv.startsWith('\uFEFF"Event","Date"')).toBe(true);
     expect(csv).toContain('"Client (sender)","In Time","Out Time"');
     expect(csv).toContain('"Reception"');
     expect(csv).not.toContain("Allocated");

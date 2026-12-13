@@ -156,7 +156,11 @@ export function weekDates(date: string, weekStart = 0): string[] {
 
 /* --------------------------------------------------------------- sources */
 
-function transactionEntries(input: CalendarInput, from: string, to: string): CalendarEntry[] {
+function transactionEntries(
+  input: CalendarInput,
+  from: string,
+  to: string
+): CalendarEntry[] {
   const out: CalendarEntry[] = [];
 
   for (const item of input.transactions ?? []) {
@@ -250,7 +254,14 @@ function recurringEntries(
 
     for (const dueDate of dueOccurrences(entry, to, 2000)) {
       if (dueDate < from) continue;
-      if (isOccurrenceHandled(entry.id, dueDate, input.transactions, input.deletedTransactionIds)) {
+      if (
+        isOccurrenceHandled(
+          entry.id,
+          dueDate,
+          input.transactions,
+          input.deletedTransactionIds
+        )
+      ) {
         continue;
       }
 
@@ -319,7 +330,11 @@ function eventEntries(input: CalendarInput, from: string, to: string): CalendarE
   const out: CalendarEntry[] = [];
 
   for (const event of input.cashDistributions ?? []) {
-    if (isRealDate(event.eventAttendedDate) && event.eventAttendedDate >= from && event.eventAttendedDate <= to) {
+    if (
+      isRealDate(event.eventAttendedDate) &&
+      event.eventAttendedDate >= from &&
+      event.eventAttendedDate <= to
+    ) {
       const unpaid = toPaise(eventPending(event));
 
       out.push({
@@ -342,7 +357,12 @@ function eventEntries(input: CalendarInput, from: string, to: string): CalendarE
 
     for (const member of event.members) {
       for (const payment of member.payments) {
-        if (!isRealDate(payment.paidDate) || payment.paidDate < from || payment.paidDate > to) continue;
+        if (
+          !isRealDate(payment.paidDate) ||
+          payment.paidDate < from ||
+          payment.paidDate > to
+        )
+          continue;
 
         out.push({
           id: `team_${event.id}_${payment.id}`,
@@ -405,8 +425,16 @@ export function overdueEntries(input: CalendarInput, today: string): CalendarEnt
 }
 
 /** From today on: everything still to happen, plus events and recorded items dated ahead. */
-export function upcomingEntries(input: CalendarInput, today: string, days = 30): CalendarEntry[] {
-  return buildCalendarEntries(input, { from: today, to: addDays(today, days - 1), today });
+export function upcomingEntries(
+  input: CalendarInput,
+  today: string,
+  days = 30
+): CalendarEntry[] {
+  return buildCalendarEntries(input, {
+    from: today,
+    to: addDays(today, days - 1),
+    today
+  });
 }
 
 export interface CalendarFilters {
@@ -425,13 +453,20 @@ export const NO_FILTERS: CalendarFilters = {
 };
 
 export const filtersActive = (filters: CalendarFilters): boolean =>
-  filters.flow !== "all" || filters.category !== "" || filters.eventsOnly || filters.overdueOnly;
+  filters.flow !== "all" ||
+  filters.category !== "" ||
+  filters.eventsOnly ||
+  filters.overdueOnly;
 
-export function filterEntries(entries: CalendarEntry[], filters: CalendarFilters): CalendarEntry[] {
+export function filterEntries(
+  entries: CalendarEntry[],
+  filters: CalendarFilters
+): CalendarEntry[] {
   return entries.filter(entry => {
     if (filters.flow !== "all" && entry.flow !== filters.flow) return false;
     if (filters.category !== "" && entry.category !== filters.category) return false;
-    if (filters.eventsOnly && entry.kind !== "event" && entry.kind !== "team_payment") return false;
+    if (filters.eventsOnly && entry.kind !== "event" && entry.kind !== "team_payment")
+      return false;
     if (filters.overdueOnly && !entry.overdue) return false;
 
     return true;
@@ -463,7 +498,7 @@ export function dayColours(entries: readonly CalendarEntry[]): CalendarColour[] 
 }
 
 export function categoriesOf(entries: readonly CalendarEntry[]): string[] {
-  return [...new Set(entries.map(entry => entry.category).filter(name => name !== ""))].sort((a, b) =>
-    a.localeCompare(b)
-  );
+  return [
+    ...new Set(entries.map(entry => entry.category).filter(name => name !== ""))
+  ].sort((a, b) => a.localeCompare(b));
 }

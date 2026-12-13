@@ -1,5 +1,9 @@
 import { Capacitor } from "@capacitor/core";
-import { BiometricAuth, BiometryError, BiometryErrorType } from "@aparajita/capacitor-biometric-auth";
+import {
+  BiometricAuth,
+  BiometryError,
+  BiometryErrorType
+} from "@aparajita/capacitor-biometric-auth";
 
 /** Fingerprint (or face) unlock through the phone's own biometric prompt. */
 

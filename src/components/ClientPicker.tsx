@@ -31,10 +31,12 @@ export default function ClientPicker({
   const [search, setSearch] = useState("");
   const [newName, setNewName] = useState("");
 
-  const isOn = (name: string) => selected.some((item) => same(item, name));
+  const isOn = (name: string) => selected.some(item => same(item, name));
 
   function toggle(name: string) {
-    onChange(isOn(name) ? selected.filter((item) => !same(item, name)) : [...selected, name]);
+    onChange(
+      isOn(name) ? selected.filter(item => !same(item, name)) : [...selected, name]
+    );
   }
 
   // A saved client is just ticked. A new one is saved first, then ticked.
@@ -42,7 +44,7 @@ export default function ClientPicker({
     const name = cleanClientName(newName);
     if (!name) return;
 
-    const saved = clients.find((item) => same(item.name, name));
+    const saved = clients.find(item => same(item.name, name));
     if (!saved) onCreate(name);
 
     const pick = saved?.name || name;
@@ -52,20 +54,24 @@ export default function ClientPicker({
 
   const shown = [...clients]
     .sort((x, y) => x.name.localeCompare(y.name))
-    .filter((item) => item.name.toLowerCase().includes(search.trim().toLowerCase()));
+    .filter(item => item.name.toLowerCase().includes(search.trim().toLowerCase()));
 
   return (
     <div className="client-picker" role="group" aria-label="Clients">
       <div className="cp-head">
         <span className="cp-title">Clients (optional)</span>
-        {selected.length > 0 && <span className="cp-count">{selected.length} selected</span>}
+        {selected.length > 0 && (
+          <span className="cp-count">{selected.length} selected</span>
+        )}
       </div>
 
-      {fieldName && <input type="hidden" name={fieldName} value={joinClients(selected)} />}
+      {fieldName && (
+        <input type="hidden" name={fieldName} value={joinClients(selected)} />
+      )}
 
       {selected.length > 0 && (
         <div className="cp-chips">
-          {selected.map((name) => (
+          {selected.map(name => (
             <button
               key={name}
               type="button"
@@ -81,13 +87,14 @@ export default function ClientPicker({
       )}
 
       <div className="cp-add">
-        <input id={`${idPrefix}-new`}
+        <input
+          id={`${idPrefix}-new`}
           aria-label="New client name"
           value={newName}
           maxLength={MAX_CLIENT_LENGTH}
           autoComplete="off"
-          onChange={(e) => setNewName(e.target.value)}
-          onKeyDown={(e) => {
+          onChange={e => setNewName(e.target.value)}
+          onKeyDown={e => {
             if (e.key === "Enter") {
               e.preventDefault();
               add();
@@ -101,17 +108,18 @@ export default function ClientPicker({
       </div>
 
       {clients.length > 5 && (
-        <input id={`${idPrefix}-search`}
+        <input
+          id={`${idPrefix}-search`}
           className="cp-search"
           aria-label="Search clients"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={e => setSearch(e.target.value)}
           placeholder="Search clients"
         />
       )}
 
       <div className="cp-list">
-        {shown.map((item) => (
+        {shown.map(item => (
           <label className={`cp-row${isOn(item.name) ? " cp-row-on" : ""}`} key={item.id}>
             <input
               type="checkbox"
@@ -122,8 +130,12 @@ export default function ClientPicker({
           </label>
         ))}
 
-        {clients.length === 0 && <p className="cp-empty">No clients yet. Add one above.</p>}
-        {clients.length > 0 && shown.length === 0 && <p className="cp-empty">No match.</p>}
+        {clients.length === 0 && (
+          <p className="cp-empty">No clients yet. Add one above.</p>
+        )}
+        {clients.length > 0 && shown.length === 0 && (
+          <p className="cp-empty">No match.</p>
+        )}
       </div>
     </div>
   );

@@ -20,7 +20,12 @@ export default function EventCompare({ events, payments, transactions }: Props) 
     <details className="ep-panel ep-compare mx-card">
       <summary>Compare events ({rows.length})</summary>
 
-      <div className="ep-scroll" tabIndex={0} role="region" aria-label="Event comparison table">
+      <div
+        className="ep-scroll"
+        tabIndex={0}
+        role="region"
+        aria-label="Event comparison table"
+      >
         <table className="ep-table">
           <thead>
             <tr>
@@ -53,7 +58,8 @@ export default function EventCompare({ events, payments, transactions }: Props) 
       </div>
 
       <p className="ep-note">
-        Actual figures only: revenue is money received, team cost is what has been paid. Outstanding is still to collect and is not in profit.
+        Actual figures only: revenue is money received, team cost is what has been paid.
+        Outstanding is still to collect and is not in profit.
       </p>
     </details>
   );

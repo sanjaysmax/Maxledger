@@ -55,5 +55,5 @@ export function clientOptions(events: HasClient[]): string[] {
         b.updatedAt - a.updatedAt ||
         a.name.localeCompare(b.name)
     )
-    .map((item) => item.name);
+    .map(item => item.name);
 }

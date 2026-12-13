@@ -1,4 +1,3 @@
-
 /// <reference types="@capacitor-firebase/authentication" />
 
 import type { CapacitorConfig } from "@capacitor/cli";

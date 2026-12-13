@@ -10,7 +10,12 @@ import {
   verifyAppLockPin,
   type AppLockInfo
 } from "../services/appLock";
-import { LOCK_DELAYS, PIN_MAX_LENGTH, PIN_MIN_LENGTH, isValidPin } from "../services/appLockMath";
+import {
+  LOCK_DELAYS,
+  PIN_MAX_LENGTH,
+  PIN_MIN_LENGTH,
+  isValidPin
+} from "../services/appLockMath";
 import { authenticateBiometric, isBiometricAvailable } from "../services/biometric";
 import { showToast } from "../services/toast";
 
@@ -46,11 +51,15 @@ export default function AppLockSettings() {
       // so there is nothing to scan and the person must not get stuck.
       if (outcome === "ok" || outcome === "unavailable") {
         await setAppLockBiometric(false);
-        showToast(info.hasPin ? "Fingerprint unlock turned off." : "App lock turned off.");
+        showToast(
+          info.hasPin ? "Fingerprint unlock turned off." : "App lock turned off."
+        );
       } else if (outcome === "failed") {
         showToast("Fingerprint not recognised. Fingerprint unlock is still on.");
       } else {
-        showToast("Scan your fingerprint to turn it off. Fingerprint unlock is still on.");
+        showToast(
+          "Scan your fingerprint to turn it off. Fingerprint unlock is still on."
+        );
       }
       return;
     }
@@ -64,7 +73,9 @@ export default function AppLockSettings() {
       await setAppLockBiometric(true);
       showToast("Fingerprint unlock turned on.");
     } else if (outcome === "failed" || outcome === "unavailable") {
-      showToast("Fingerprint could not be confirmed. Check one is set up in your phone settings.");
+      showToast(
+        "Fingerprint could not be confirmed. Check one is set up in your phone settings."
+      );
     }
   }
 
@@ -103,14 +114,20 @@ export default function AppLockSettings() {
       const check = await verifyAppLockPin(current);
 
       if (!check.ok) {
-        setError(check.wait ? `Too many tries. Wait ${check.wait}s.` : "Current PIN is wrong.");
+        setError(
+          check.wait ? `Too many tries. Wait ${check.wait}s.` : "Current PIN is wrong."
+        );
         return;
       }
     }
 
     if (mode === "remove") {
       await removeAppLockPin();
-      showToast(info?.biometric ? "PIN removed. Fingerprint lock is still on." : "App lock turned off.");
+      showToast(
+        info?.biometric
+          ? "PIN removed. Fingerprint lock is still on."
+          : "App lock turned off."
+      );
       close();
       return;
     }
@@ -157,7 +174,9 @@ export default function AppLockSettings() {
             when the app opens or you come back to it.
           </span>
         </span>
-        <span className={`settings-badge${enabled ? " good" : ""}`}>{enabled ? "On" : "Off"}</span>
+        <span className={`settings-badge${enabled ? " good" : ""}`}>
+          {enabled ? "On" : "Off"}
+        </span>
       </div>
 
       {mode === "idle" && info && (
@@ -232,7 +251,8 @@ export default function AppLockSettings() {
           {mode !== "remove" && (
             <>
               <label>
-                {mode === "change" ? "New PIN" : "PIN"} ({PIN_MIN_LENGTH} to {PIN_MAX_LENGTH} digits)
+                {mode === "change" ? "New PIN" : "PIN"} ({PIN_MIN_LENGTH} to{" "}
+                {PIN_MAX_LENGTH} digits)
                 <input
                   type="password"
                   inputMode="numeric"
@@ -261,7 +281,11 @@ export default function AppLockSettings() {
           )}
 
           <div className="app-lock-buttons">
-            <button type="submit" className={mode === "remove" ? "danger" : "primary"} disabled={busy}>
+            <button
+              type="submit"
+              className={mode === "remove" ? "danger" : "primary"}
+              disabled={busy}
+            >
               {mode === "remove" ? "Turn off lock" : "Save PIN"}
             </button>
             <button type="button" onClick={close}>

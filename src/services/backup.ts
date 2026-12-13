@@ -16,9 +16,7 @@ export async function exportBackup(data: AppData): Promise<boolean> {
       ledger: encodeLedger(data)
     };
 
-    const filename = `MaxLedger-Backup-${new Date()
-      .toISOString()
-      .slice(0, 10)}.json`;
+    const filename = `MaxLedger-Backup-${new Date().toISOString().slice(0, 10)}.json`;
 
     // Saves straight to Downloads with Open / Share buttons (same as CSV/Excel).
     await saveFileToDevice(

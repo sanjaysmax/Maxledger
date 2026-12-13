@@ -47,7 +47,11 @@ export default function RecurringReminderSettings({ recurring, payments }: Props
         return;
       }
 
-      const result = await enableRecurringReminders(recurring, payments, prefs.daysBefore);
+      const result = await enableRecurringReminders(
+        recurring,
+        payments,
+        prefs.daysBefore
+      );
 
       if (result === "enabled") {
         setPrefs({ ...prefs, enabled: true });
@@ -75,7 +79,10 @@ export default function RecurringReminderSettings({ recurring, payments }: Props
   if (!paymentRemindersAvailable() || prefs === null) return null;
 
   return (
-    <section className="settings-card" aria-labelledby="settings-recurring-reminders-title">
+    <section
+      className="settings-card"
+      aria-labelledby="settings-recurring-reminders-title"
+    >
       <span className="backup-kicker">Reminders</span>
       <h3 id="settings-recurring-reminders-title">Recurring entry reminders</h3>
 
@@ -88,9 +95,9 @@ export default function RecurringReminderSettings({ recurring, payments }: Props
             <span className="settings-row-body">
               <strong>Due and waiting entries</strong>
               <span>
-                A notification at 9 AM on the due date, and the next morning if it is still waiting.
-                Automatic entries are added when you open the app. Open it now and then so reminders
-                stay up to date.
+                A notification at 9 AM on the due date, and the next morning if it is
+                still waiting. Automatic entries are added when you open the app. Open it
+                now and then so reminders stay up to date.
               </span>
             </span>
             <span className={`settings-badge${prefs.enabled ? " good" : ""}`}>

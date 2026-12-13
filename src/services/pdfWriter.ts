@@ -58,10 +58,16 @@ export interface StatCard {
 /** Mixes a #rrggbb colour with white. `amount` 0 is the colour, 1 is white. */
 export function tint(hex: string, amount: number): string {
   const value = hex.replace("#", "");
-  const full = value.length === 3 ? value.split("").map((c) => c + c).join("") : value;
+  const full =
+    value.length === 3
+      ? value
+          .split("")
+          .map(c => c + c)
+          .join("")
+      : value;
 
   return `#${[0, 2, 4]
-    .map((start) => {
+    .map(start => {
       const channel = parseInt(full.slice(start, start + 2), 16) || 0;
       return Math.round(channel + (255 - channel) * amount)
         .toString(16)
@@ -299,7 +305,10 @@ export class PdfWriter {
 
     this.s.setFillColor(fill);
     this.s.rect(this.margin, this.y, this.width, height, "F", 3);
-    this.drawText("MaxLedger", this.margin + 7, this.y + 5.5, 18, { bold: true, color: titleColor });
+    this.drawText("MaxLedger", this.margin + 7, this.y + 5.5, 18, {
+      bold: true,
+      color: titleColor
+    });
     this.drawText(subtitle, this.margin + 7, this.y + 14.5, 9, { color: subtitleColor });
     this.y += height + 6;
   }
@@ -309,14 +318,20 @@ export class PdfWriter {
     const top = this.y;
     const right = this.margin + this.width;
 
-    this.drawText("MaxLedger", this.margin, top, 22, { bold: true, color: this.colors.accent });
+    this.drawText("MaxLedger", this.margin, top, 22, {
+      bold: true,
+      color: this.colors.accent
+    });
     this.drawText(tagline, this.margin, top + 10.5, 8.5, { color: this.colors.muted });
     this.drawText(label.toUpperCase(), right, top + 1.5, 8.5, {
       bold: true,
       color: this.colors.accent,
-      align: "right",
+      align: "right"
     });
-    this.drawText(reference, right, top + 7, 8, { color: this.colors.muted, align: "right" });
+    this.drawText(reference, right, top + 7, 8, {
+      color: this.colors.muted,
+      align: "right"
+    });
 
     this.y = top + 17;
     this.s.setDrawColor(rule);
@@ -394,7 +409,11 @@ export class PdfWriter {
     const right = this.margin + this.width;
 
     this.drawText(title, this.margin, this.y, 11.5, { bold: true });
-    this.drawText(total, right, this.y, 11.5, { bold: true, color: this.colors.accent, align: "right" });
+    this.drawText(total, right, this.y, 11.5, {
+      bold: true,
+      color: this.colors.accent,
+      align: "right"
+    });
     this.y += this.lineHeight(11.5);
 
     this.drawText(subtitle, this.margin, this.y, 8.5, { color: this.colors.muted });
@@ -433,7 +452,7 @@ export class PdfWriter {
     this.drawText(event.total, right, this.y + 2.8, 11.5, {
       bold: true,
       color: this.colors.accent,
-      align: "right",
+      align: "right"
     });
 
     const meta = this.fit(this.safe(event.meta), this.width - 9, 8.5, false);
@@ -442,11 +461,11 @@ export class PdfWriter {
 
     this.drawText(`Paid ${event.paid}`, left, this.y + 19, 8.5, {
       bold: true,
-      color: this.colors.income,
+      color: this.colors.income
     });
     this.drawText(`Pending ${event.pending}`, left + 52, this.y + 19, 8.5, {
       bold: true,
-      color: this.colors.expense,
+      color: this.colors.expense
     });
 
     this.y += height + 2;
@@ -470,8 +489,15 @@ export class PdfWriter {
 
     this.s.setFillColor(fill);
     this.s.rect(this.margin, this.y, this.width, height, "F", 3);
-    this.drawText(label, center, this.y + 5, 9, { color: this.colors.muted, align: "center" });
-    this.drawText(value, center, this.y + 12, 22, { bold: true, color: this.colors.accent, align: "center" });
+    this.drawText(label, center, this.y + 5, 9, {
+      color: this.colors.muted,
+      align: "center"
+    });
+    this.drawText(value, center, this.y + 12, 22, {
+      bold: true,
+      color: this.colors.accent,
+      align: "center"
+    });
     this.y += height + 6;
   }
 
@@ -479,7 +505,8 @@ export class PdfWriter {
   hero(lines: string[], fill: string) {
     const first = 13;
     const rest = 9.5;
-    const height = 8 + this.lineHeight(first) + (lines.length - 1) * this.lineHeight(rest);
+    const height =
+      8 + this.lineHeight(first) + (lines.length - 1) * this.lineHeight(rest);
     this.ensure(height + 6);
 
     this.s.setFillColor(fill);
@@ -488,7 +515,10 @@ export class PdfWriter {
     let top = this.y + 4.5;
     lines.forEach((line, index) => {
       if (index === 0) {
-        this.drawText(line, this.margin + 6, top, first, { bold: true, color: this.colors.accent });
+        this.drawText(line, this.margin + 6, top, first, {
+          bold: true,
+          color: this.colors.accent
+        });
         top += this.lineHeight(first) + 0.5;
       } else {
         this.drawText(line, this.margin + 6, top, rest);
@@ -515,7 +545,7 @@ export class PdfWriter {
       this.drawText(value, this.margin + this.width - 5, top, 9.5, {
         bold: true,
         color: this.colors.accent,
-        align: "right",
+        align: "right"
       });
     });
 
@@ -535,9 +565,15 @@ export class PdfWriter {
     this.s.rect(this.margin, this.y, 0.9, height, "F");
 
     lines.forEach((line, index) => {
-      this.drawText(line, this.margin + 6, this.y + 3.5 + index * this.lineHeight(size), size, {
-        color: this.colors.muted,
-      });
+      this.drawText(
+        line,
+        this.margin + 6,
+        this.y + 3.5 + index * this.lineHeight(size),
+        size,
+        {
+          color: this.colors.muted
+        }
+      );
     });
 
     this.y += height + 6;
@@ -556,7 +592,10 @@ export class PdfWriter {
 
     const center = this.margin + this.width / 2;
     for (const line of lines) {
-      this.drawText(line, center, this.y, size, { color: this.colors.footer, align: "center" });
+      this.drawText(line, center, this.y, size, {
+        color: this.colors.footer,
+        align: "center"
+      });
       this.y += this.lineHeight(size);
     }
   }
@@ -576,9 +615,9 @@ export class PdfWriter {
     const padY = 1.8;
     const lineH = this.lineHeight(size);
     const totalWeight = columns.reduce((sum, column) => sum + column.weight, 0);
-    const widths = columns.map((column) => (column.weight / totalWeight) * this.width);
-    const xs = widths.map((_, index) =>
-      this.margin + widths.slice(0, index).reduce((sum, w) => sum + w, 0)
+    const widths = columns.map(column => (column.weight / totalWeight) * this.width);
+    const xs = widths.map(
+      (_, index) => this.margin + widths.slice(0, index).reduce((sum, w) => sum + w, 0)
     );
 
     const alignX = (index: number, align: Align) =>
@@ -594,11 +633,17 @@ export class PdfWriter {
       this.s.rect(this.margin, this.y, this.width, height, "F");
 
       columns.forEach((column, index) => {
-        this.drawText(column.header, alignX(index, column.align ?? "left"), this.y + padY, size, {
-          bold: true,
-          color: this.colors.thInk,
-          align: column.align ?? "left",
-        });
+        this.drawText(
+          column.header,
+          alignX(index, column.align ?? "left"),
+          this.y + padY,
+          size,
+          {
+            bold: true,
+            color: this.colors.thInk,
+            align: column.align ?? "left"
+          }
+        );
       });
 
       this.y += height;
@@ -627,7 +672,7 @@ export class PdfWriter {
         return { style, lines };
       });
 
-      const rowLines = Math.max(1, ...cells.map((cell) => cell.lines.length));
+      const rowLines = Math.max(1, ...cells.map(cell => cell.lines.length));
       const rowHeight = rowLines * lineH + padY * 2;
 
       // Keep a row together when it fits on one page.
@@ -644,17 +689,29 @@ export class PdfWriter {
         // Shade every second row so long tables are easy to follow.
         if (rowIndex % 2 === 1) {
           this.s.setFillColor(zebra);
-          this.s.rect(this.margin, this.y + 0.15, this.width, count * lineH + padY * 2 - 0.15, "F");
+          this.s.rect(
+            this.margin,
+            this.y + 0.15,
+            this.width,
+            count * lineH + padY * 2 - 0.15,
+            "F"
+          );
         }
 
         cells.forEach((cell, index) => {
           const align = columns[index].align ?? "left";
           cell.lines.slice(drawn, drawn + count).forEach((line, lineIndex) => {
-            this.drawText(line, alignX(index, align), this.y + padY + lineIndex * lineH, size, {
-              bold: cell.style.bold,
-              color: cell.style.color,
-              align,
-            });
+            this.drawText(
+              line,
+              alignX(index, align),
+              this.y + padY + lineIndex * lineH,
+              size,
+              {
+                bold: cell.style.bold,
+                color: cell.style.color,
+                align
+              }
+            );
           });
         });
 
@@ -694,7 +751,12 @@ export class PdfWriter {
       this.s.setLineWidth(0.25);
       this.s.line(this.margin, bottom - 12, right, bottom - 12);
       this.font(7.5, false, this.colors.footer);
-      this.s.text("MaxLedger - Confidential financial report", this.margin, bottom - 8, "left");
+      this.s.text(
+        "MaxLedger - Confidential financial report",
+        this.margin,
+        bottom - 8,
+        "left"
+      );
       this.font(8, true, this.colors.ink);
       this.s.text(`Page ${page} of ${total}`, right, bottom - 8, "right");
     }

@@ -29,7 +29,11 @@ import { calculateTotals } from "./totals";
 
 export type ForecastInput = Pick<
   AppData,
-  "transactions" | "pendingPayments" | "recurringEntries" | "cashDistributions" | "deletedTransactionIds"
+  | "transactions"
+  | "pendingPayments"
+  | "recurringEntries"
+  | "cashDistributions"
+  | "deletedTransactionIds"
 >;
 
 export type ForecastPeriod = "7d" | "30d" | "90d" | "6m" | "custom";
@@ -186,7 +190,14 @@ function collectItems(input: ForecastInput, today: string, last: string): Collec
     if (amount <= 0) continue;
 
     for (const dueDate of dueOccurrences(entry, last, MAX_FORECAST_DAYS + 1)) {
-      if (isOccurrenceHandled(entry.id, dueDate, input.transactions, input.deletedTransactionIds)) {
+      if (
+        isOccurrenceHandled(
+          entry.id,
+          dueDate,
+          input.transactions,
+          input.deletedTransactionIds
+        )
+      ) {
         continue;
       }
 
@@ -235,7 +246,10 @@ export function estimateUsualSpending(
 
   const spending = dated.filter(
     item =>
-      item.type === "expense" && !item.recurringId && item.date >= start && item.date <= today
+      item.type === "expense" &&
+      !item.recurringId &&
+      item.date >= start &&
+      item.date <= today
   );
 
   const base = { dailyPaise: 0, basisDays: 0, basisCount: spending.length };
@@ -276,7 +290,8 @@ function monthlyExpenseBaseline(
   const first = `${today.slice(0, 7)}-01`;
   const totals = new Map<string, number>();
 
-  for (let back = 1; back <= 3; back += 1) totals.set(addMonths(first, -back).slice(0, 7), 0);
+  for (let back = 1; back <= 3; back += 1)
+    totals.set(addMonths(first, -back).slice(0, 7), 0);
 
   for (const item of transactions) {
     if (item.type !== "expense" || !isRealDate(item.date)) continue;
@@ -290,7 +305,10 @@ function monthlyExpenseBaseline(
   const filled = [...totals.values()].filter(value => value > 0);
   const sum = filled.reduce((a, b) => a + b, 0);
 
-  return { averagePaise: filled.length > 0 ? Math.round(sum / filled.length) : 0, months: filled.length };
+  return {
+    averagePaise: filled.length > 0 ? Math.round(sum / filled.length) : 0,
+    months: filled.length
+  };
 }
 
 /* ---------------------------------------------------------------- result */
@@ -383,7 +401,10 @@ function lowPoint(rows: readonly DayRow[], pick: (row: DayRow) => number): LowPo
   return { date: best.date, balancePaise: pick(best) };
 }
 
-function makeBuckets(rows: readonly DayRow[], days: number): { buckets: Bucket[]; monthEnd: Bucket[] } {
+function makeBuckets(
+  rows: readonly DayRow[],
+  days: number
+): { buckets: Bucket[]; monthEnd: Bucket[] } {
   const group = (
     keyOf: (row: DayRow, index: number) => string,
     granularity: Bucket["granularity"]
@@ -410,7 +431,10 @@ function makeBuckets(rows: readonly DayRow[], days: number): { buckets: Bucket[]
   };
 
   const monthEnd = group(row => row.date.slice(0, 7), "month");
-  const weekly = group((_row, index) => addDays(rows[0].date, Math.floor(index / 7) * 7), "week");
+  const weekly = group(
+    (_row, index) => addDays(rows[0].date, Math.floor(index / 7) * 7),
+    "week"
+  );
 
   return { buckets: days <= 35 ? weekly : monthEnd, monthEnd };
 }
@@ -434,7 +458,10 @@ function buildWarnings(args: {
       message: `The lowest projected balance is ${fmt(lowest.balancePaise)} on ${lowest.date}.`,
       basis: `${result.startOverridden ? "Your custom starting amount" : "Balance today"} ${fmt(result.currentBalancePaise)} + expected receipts ${fmt(upTo.inPaise)} - scheduled payments ${fmt(upTo.outPaise)}, counted up to ${lowest.date}. Only dated receipts and recurring entries are included.`
     });
-  } else if (result.expensesPaise > 0 && lowest.balancePaise * 10 < result.expensesPaise) {
+  } else if (
+    result.expensesPaise > 0 &&
+    lowest.balancePaise * 10 < result.expensesPaise
+  ) {
     warnings.push({
       id: "thin-cushion",
       severity: "warning",
@@ -459,7 +486,9 @@ function buildWarnings(args: {
   }
 
   const big = result.upcomingBills
-    .filter(item => openingPaise > 0 && item.amountPaise * HIGH_PAYMENT_SHARE >= openingPaise)
+    .filter(
+      item => openingPaise > 0 && item.amountPaise * HIGH_PAYMENT_SHARE >= openingPaise
+    )
     .sort((a, b) => b.amountPaise - a.amountPaise)
     .slice(0, 3);
 
@@ -481,7 +510,8 @@ function buildWarnings(args: {
       severity: "warning",
       title: "Expected income is late",
       message: `${group.count} customer ${group.count === 1 ? "payment is" : "payments are"} past the expected date: ${fmt(group.totalPaise)} still to collect.`,
-      basis: "Their expected date is before today. They are NOT counted in the forecast, because the real arrival date is unknown."
+      basis:
+        "Their expected date is before today. They are NOT counted in the forecast, because the real arrival date is unknown."
     });
   }
 
@@ -491,13 +521,18 @@ function buildWarnings(args: {
       severity: "info",
       title: "Recurring entries already due",
       message: `${result.lateRecurringCount} recurring ${result.lateRecurringCount === 1 ? "entry is" : "entries are"} due but not yet recorded. They are counted today.`,
-      basis: "Recurring entries whose due date has passed and that have no transaction yet. Confirm them in Budgets to record them."
+      basis:
+        "Recurring entries whose due date has passed and that have no transaction yet. Confirm them in Budgets to record them."
     });
   }
 
   const typical = Math.round((expenseBaseline.averagePaise * window.days) / 30.4);
 
-  if (expenseBaseline.months >= 2 && typical > 0 && result.expensesPaise > typical * 1.5) {
+  if (
+    expenseBaseline.months >= 2 &&
+    typical > 0 &&
+    result.expensesPaise > typical * 1.5
+  ) {
     warnings.push({
       id: "high-expenses",
       severity: "warning",
@@ -523,7 +558,8 @@ function buildWarnings(args: {
       severity: "info",
       title: "Unpaid team amounts are not forecast",
       message: `${fmt(result.teamObligations.unpaidPaise)} is still to pay across ${result.teamObligations.eventCount} ${result.teamObligations.eventCount === 1 ? "event" : "events"}. Team payments have no due date.`,
-      basis: "Remaining allocation minus payments recorded, summed over all cash distribution events."
+      basis:
+        "Remaining allocation minus payments recorded, summed over all cash distribution events."
     });
   }
 
@@ -543,14 +579,20 @@ export interface ForecastOptions {
 }
 
 /** Builds the full forecast for one window. */
-export function buildForecast(input: ForecastInput, options: ForecastOptions): ForecastResult {
+export function buildForecast(
+  input: ForecastInput,
+  options: ForecastOptions
+): ForecastResult {
   const { window, today } = options;
   const transactions = input.transactions ?? [];
 
   const actualBalancePaise = toPaise(calculateTotals(transactions).savings);
   const startOverridden =
-    typeof options.startingBalancePaise === "number" && Number.isFinite(options.startingBalancePaise);
-  const currentBalancePaise = startOverridden ? (options.startingBalancePaise as number) : actualBalancePaise;
+    typeof options.startingBalancePaise === "number" &&
+    Number.isFinite(options.startingBalancePaise);
+  const currentBalancePaise = startOverridden
+    ? (options.startingBalancePaise as number)
+    : actualBalancePaise;
   const collected = collectItems(input, today, window.to);
   const estimate = estimateUsualSpending(transactions, today);
   const dailyEstimate = estimate.available ? estimate.dailyPaise : 0;
@@ -591,9 +633,12 @@ export function buildForecast(input: ForecastInput, options: ForecastOptions): F
 
   const startIndex = daysBetween(today, window.from);
   const rows = all.slice(startIndex);
-  const openingPaise = startIndex === 0 ? currentBalancePaise : all[startIndex - 1].balancePaise;
+  const openingPaise =
+    startIndex === 0 ? currentBalancePaise : all[startIndex - 1].balancePaise;
 
-  const items = collected.items.filter(item => item.date >= window.from && item.date <= window.to);
+  const items = collected.items.filter(
+    item => item.date >= window.from && item.date <= window.to
+  );
   const sum = (pick: (item: ForecastItem) => boolean) =>
     items.filter(pick).reduce((acc, item) => acc + item.amountPaise, 0);
 
@@ -647,7 +692,10 @@ export function buildForecast(input: ForecastInput, options: ForecastOptions): F
     monthEnd,
     overdueReceivables: collected.overdueReceivables,
     undatedReceivables: collected.undatedReceivables,
-    teamObligations: { eventCount: events.length, unpaidPaise: events.reduce((a, b) => a + b, 0) },
+    teamObligations: {
+      eventCount: events.length,
+      unpaidPaise: events.reduce((a, b) => a + b, 0)
+    },
     lateRecurringCount: collected.items.filter(item => item.dueDate !== undefined).length,
     estimate,
     estimatedSpendPaise,

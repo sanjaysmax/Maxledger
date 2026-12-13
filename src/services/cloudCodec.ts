@@ -122,10 +122,7 @@ export async function unpackLedger(stored: unknown): Promise<unknown> {
     );
   }
 
-  if (
-    typeof stored.payload !== "string" ||
-    typeof stored.rawBytes !== "number"
-  ) {
+  if (typeof stored.payload !== "string" || typeof stored.rawBytes !== "number") {
     throw new CloudCodecError(
       "Cloud data is damaged (missing fields). Your data on this device is untouched."
     );

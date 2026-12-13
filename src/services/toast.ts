@@ -43,17 +43,14 @@ export function dismissToast(): void {
   if (activeToast) dismiss(activeToast);
 }
 
-export function showToast(
-  message: string,
-  options: number | ToastOptions = {}
-): void {
+export function showToast(message: string, options: number | ToastOptions = {}): void {
   if (typeof document === "undefined") return;
 
   const config: ToastOptions =
     typeof options === "number" ? { duration: options } : options;
 
   const actions = config.actions || [];
-    const duration =
+  const duration =
     config.duration ??
     (actions.length ? 10000 : Math.min(9000, 3000 + message.length * 45));
   // Replacing a toast closes the old one first, so its onClose still runs.

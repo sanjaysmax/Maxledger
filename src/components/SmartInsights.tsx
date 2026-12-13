@@ -36,13 +36,21 @@ const TONE_ICON = {
  * Everything is worked out on the device from existing data, nothing is
  * stored, and each card says how its figure was calculated.
  */
-export default function SmartInsights({ transactions, pendingPayments, budgets, recurringEntries }: Props) {
+export default function SmartInsights({
+  transactions,
+  pendingPayments,
+  budgets,
+  recurringEntries
+}: Props) {
   const today = localToday();
 
   const [filter, setFilter] = useState<ToneFilter>("all");
 
   const items = useMemo(() => {
-    const built = buildInsights({ transactions, pendingPayments, budgets, recurringEntries }, today);
+    const built = buildInsights(
+      { transactions, pendingPayments, budgets, recurringEntries },
+      today
+    );
 
     // Display only: the savings trend already states the same month's net figure,
     // so the single-month savings card is hidden when both exist.
@@ -66,14 +74,21 @@ export default function SmartInsights({ transactions, pendingPayments, budgets, 
   );
   const chips: FilterChip<ToneFilter>[] = [
     { id: "all", label: "All", count: items.length },
-    ...(counts.watch > 0 ? [{ id: "watch" as const, label: "Needs attention", count: counts.watch }] : []),
-    ...(counts.info > 0 ? [{ id: "info" as const, label: "Worth knowing", count: counts.info }] : []),
-    ...(counts.good > 0 ? [{ id: "good" as const, label: "Going well", count: counts.good }] : [])
+    ...(counts.watch > 0
+      ? [{ id: "watch" as const, label: "Needs attention", count: counts.watch }]
+      : []),
+    ...(counts.info > 0
+      ? [{ id: "info" as const, label: "Worth knowing", count: counts.info }]
+      : []),
+    ...(counts.good > 0
+      ? [{ id: "good" as const, label: "Going well", count: counts.good }]
+      : [])
   ];
 
   // If the chosen group disappears (data changed), fall back to All.
   const active: ToneFilter = chips.some(chip => chip.id === filter) ? filter : "all";
-  const visible = active === "all" ? ordered : ordered.filter(item => item.tone === active);
+  const visible =
+    active === "all" ? ordered : ordered.filter(item => item.tone === active);
 
   // Display only: split the visible insights into one section per tone, in rank order.
   const groups = (Object.keys(TONE_RANK) as RecommendationTone[])
@@ -96,7 +111,8 @@ export default function SmartInsights({ transactions, pendingPayments, budgets, 
   return (
     <section className="si-page" aria-label="Smart insights">
       <p className="si-note">
-        Based only on your own records up to {formatDate(today)}. These are observations, not financial advice or predictions.
+        Based only on your own records up to {formatDate(today)}. These are observations,
+        not financial advice or predictions.
       </p>
 
       {items.length > 0 && (
@@ -107,13 +123,23 @@ export default function SmartInsights({ transactions, pendingPayments, budgets, 
               : `${counts.watch} ${counts.watch === 1 ? "item needs" : "items need"} attention`}
           </h3>
           <p className="si-hero-sub">
-            {[`${counts.info} worth knowing`, counts.good > 0 ? `${counts.good} going well` : ""].filter(Boolean).join(" · ")}
+            {[
+              `${counts.info} worth knowing`,
+              counts.good > 0 ? `${counts.good} going well` : ""
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </section>
       )}
 
       {items.length > 1 && chips.length > 2 && (
-        <FilterChips chips={chips} value={active} onChange={setFilter} label="Filter insights" />
+        <FilterChips
+          chips={chips}
+          value={active}
+          onChange={setFilter}
+          label="Filter insights"
+        />
       )}
 
       {items.length === 0 ? (
@@ -129,7 +155,11 @@ export default function SmartInsights({ transactions, pendingPayments, budgets, 
             const Icon = TONE_ICON[group.tone];
 
             return (
-              <section key={group.tone} className={`si-group si-${group.tone}`} aria-label={TONE_LABEL[group.tone]}>
+              <section
+                key={group.tone}
+                className={`si-group si-${group.tone}`}
+                aria-label={TONE_LABEL[group.tone]}
+              >
                 {active === "all" && (
                   <h2 className="si-group-title">
                     <span className="si-group-icon" aria-hidden="true">
@@ -146,8 +176,12 @@ export default function SmartInsights({ transactions, pendingPayments, budgets, 
                       <h3 className="si-card-title">{item.title}</h3>
 
                       {item.amount !== null && (
-                        <strong className={`si-amount${item.amount < 0 ? " si-amount-neg" : ""}`}>
-                          {item.amount < 0 ? `-${money(-item.amount)}` : money(item.amount)}
+                        <strong
+                          className={`si-amount${item.amount < 0 ? " si-amount-neg" : ""}`}
+                        >
+                          {item.amount < 0
+                            ? `-${money(-item.amount)}`
+                            : money(item.amount)}
                         </strong>
                       )}
 

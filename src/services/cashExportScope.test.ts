@@ -106,8 +106,14 @@ describe("scopeEvents", () => {
 
 describe("scopeEventsInPeriod", () => {
   const dated = [
-    { ...event("1", "Wedding", [member("a", "Asha", 100), member("b", "Ravi", 200)]), eventAttendedDate: "2026-03-05" },
-    { ...event("2", "Wedding", [member("a", "Asha", 50)]), eventAttendedDate: "2026-04-10" },
+    {
+      ...event("1", "Wedding", [member("a", "Asha", 100), member("b", "Ravi", 200)]),
+      eventAttendedDate: "2026-03-05"
+    },
+    {
+      ...event("2", "Wedding", [member("a", "Asha", 50)]),
+      eventAttendedDate: "2026-04-10"
+    },
     { ...event("3", "Party", [member("b", "Ravi", 70)]), eventAttendedDate: "2026-03-20" }
   ];
 
@@ -120,13 +126,21 @@ describe("scopeEventsInPeriod", () => {
   });
 
   it("keeps everything for all time", () => {
-    const result = scopeEventsInPeriod(dated, { mode: "all", category: "", memberId: "" }, null);
+    const result = scopeEventsInPeriod(
+      dated,
+      { mode: "all", category: "", memberId: "" },
+      null
+    );
     expect(result.events).toHaveLength(3);
     expect(result.label).toBe("All events");
   });
 
   it("limits to the period when the scope is all", () => {
-    const result = scopeEventsInPeriod(dated, { mode: "all", category: "", memberId: "" }, march);
+    const result = scopeEventsInPeriod(
+      dated,
+      { mode: "all", category: "", memberId: "" },
+      march
+    );
     expect(result.events.map(item => item.id)).toEqual(["1", "3"]);
     expect(result.label).toBe(march.label);
   });
@@ -153,8 +167,16 @@ describe("scopeEventsInPeriod", () => {
   });
 
   it("returns nothing for an invalid period", () => {
-    const bad = computePeriodRange("custom", { day: "", month: "", year: "", from: "2026-05-01", to: "2026-04-01" });
-    expect(scopeEventsInPeriod(dated, { mode: "all", category: "", memberId: "" }, bad).events).toHaveLength(0);
+    const bad = computePeriodRange("custom", {
+      day: "",
+      month: "",
+      year: "",
+      from: "2026-05-01",
+      to: "2026-04-01"
+    });
+    expect(
+      scopeEventsInPeriod(dated, { mode: "all", category: "", memberId: "" }, bad).events
+    ).toHaveLength(0);
   });
 });
 

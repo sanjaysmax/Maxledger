@@ -67,9 +67,7 @@ export function pruneDeletedIds(
 
     // A date that is not a number, or is ahead of this phone's clock, counts as now.
     const stamp =
-      typeof saved === "number" && Number.isFinite(saved) && saved <= now
-        ? saved
-        : now;
+      typeof saved === "number" && Number.isFinite(saved) && saved <= now ? saved : now;
 
     if (now - stamp > DELETED_ID_KEEP_MS) continue;
 

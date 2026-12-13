@@ -37,7 +37,10 @@ type WidgetSize = "compact" | "expanded";
 function pendingAmount(payment: PendingPayment): number {
   return Math.max(
     0,
-    subMoney(payment.expectedAmount, sumMoney(payment.receipts.map(receipt => receipt.amount)))
+    subMoney(
+      payment.expectedAmount,
+      sumMoney(payment.receipts.map(receipt => receipt.amount))
+    )
   );
 }
 
@@ -86,15 +89,10 @@ const STORAGE_KEY = "maxledger_dashboard_preferences_v1";
 const WIDGET_IDS: WidgetId[] = ["balance", "recent", "pending"];
 
 function normalizePreferences(raw: unknown): Preferences {
-  const parsed = (raw && typeof raw === "object" ? raw : {}) as Record<
-    string,
-    unknown
-  >;
+  const parsed = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
 
   const savedOrder = Array.isArray(parsed.order)
-    ? parsed.order.filter((id): id is WidgetId =>
-        WIDGET_IDS.includes(id as WidgetId)
-      )
+    ? parsed.order.filter((id): id is WidgetId => WIDGET_IDS.includes(id as WidgetId))
     : [];
 
   const visibleRaw = (parsed.visible || {}) as Record<string, unknown>;
@@ -212,10 +210,7 @@ export default function CustomDashboard({
       ...preferences,
       sizes: {
         ...preferences.sizes,
-        [id]:
-          preferences.sizes[id] === "compact"
-            ? "expanded"
-            : "compact"
+        [id]: preferences.sizes[id] === "compact" ? "expanded" : "compact"
       }
     });
   }
@@ -244,7 +239,7 @@ export default function CustomDashboard({
     });
   }
 
-    const activePayments = pendingPayments.filter(payment => {
+  const activePayments = pendingPayments.filter(payment => {
     if (payment.status === "cancelled") return false;
 
     return pendingAmount(payment) > 0;
@@ -263,9 +258,7 @@ export default function CustomDashboard({
     income: monthIncome,
     expenses: monthExpenses,
     savings: monthNet
-  } = calculateTotals(
-    transactions.filter(item => item.date.startsWith(monthKey))
-  );
+  } = calculateTotals(transactions.filter(item => item.date.startsWith(monthKey)));
   const spentShare =
     monthIncome > 0
       ? Math.min(100, Math.round((monthExpenses / monthIncome) * 100))
@@ -273,9 +266,7 @@ export default function CustomDashboard({
         ? 100
         : 0;
 
-  const recent = [...transactions]
-    .sort((a, b) => b.createdAt - a.createdAt)
-    .slice(0, 5);
+  const recent = [...transactions].sort((a, b) => b.createdAt - a.createdAt).slice(0, 5);
 
   function renderWidget(id: WidgetId) {
     if (!preferences.visible[id]) return null;
@@ -296,10 +287,7 @@ export default function CustomDashboard({
           <div className="premium-widget-edit-bar">
             <GripVertical size={18} strokeWidth={1.5} />
             <span>Drag to reorder</span>
-            <button
-              type="button"
-              onClick={() => toggleSize(id)}
-            >
+            <button type="button" onClick={() => toggleSize(id)}>
               {size === "compact" ? "Expand" : "Compact"}
             </button>
           </div>
@@ -338,12 +326,12 @@ export default function CustomDashboard({
               aria-hidden="true"
             />
 
-            <span
-              className={`premium-month-chip ${balance >= 0 ? "up" : "down"}`}
-            >
-              {balance >= 0
-                ? <TrendingUp size={14} strokeWidth={1.5} />
-                : <TrendingDown size={14} strokeWidth={1.5} />}
+            <span className={`premium-month-chip ${balance >= 0 ? "up" : "down"}`}>
+              {balance >= 0 ? (
+                <TrendingUp size={14} strokeWidth={1.5} />
+              ) : (
+                <TrendingDown size={14} strokeWidth={1.5} />
+              )}
               Overall balance {balance < 0 ? "−" : ""}
               {money(Math.abs(balance))}
             </span>
@@ -352,14 +340,18 @@ export default function CustomDashboard({
               <div className="premium-stat">
                 <div>
                   <span className="premium-stat-label">{monthName} income</span>
-                  <strong><MoneyText text={money(monthIncome)} className="mx-money--fit" /></strong>
+                  <strong>
+                    <MoneyText text={money(monthIncome)} className="mx-money--fit" />
+                  </strong>
                 </div>
               </div>
 
               <div className="premium-stat">
                 <div>
                   <span className="premium-stat-label">{monthName} expenses</span>
-                  <strong><MoneyText text={money(monthExpenses)} className="mx-money--fit" /></strong>
+                  <strong>
+                    <MoneyText text={money(monthExpenses)} className="mx-money--fit" />
+                  </strong>
                 </div>
               </div>
             </div>
@@ -380,14 +372,26 @@ export default function CustomDashboard({
                     className={[
                       spentShare >= 90 ? "hot" : spentShare >= 75 ? "warn" : "",
                       entering ? "mx-grow-x" : ""
-                    ].join(" ").trim()}
+                    ]
+                      .join(" ")
+                      .trim()}
                     style={{ width: `${spentShare}%` }}
                   />
                 </div>
 
                 <div className="premium-month-foot">
-                  <span>In <strong><MoneyText text={money(monthIncome)} /></strong></span>
-                  <span>Out <strong><MoneyText text={money(monthExpenses)} /></strong></span>
+                  <span>
+                    In{" "}
+                    <strong>
+                      <MoneyText text={money(monthIncome)} />
+                    </strong>
+                  </span>
+                  <span>
+                    Out{" "}
+                    <strong>
+                      <MoneyText text={money(monthExpenses)} />
+                    </strong>
+                  </span>
                 </div>
               </div>
             )}
@@ -446,14 +450,19 @@ export default function CustomDashboard({
                 {recent.slice(0, size === "compact" ? 3 : 5).map(item => (
                   <div className="premium-transaction-row" key={item.id}>
                     <div className={`premium-transaction-symbol ${item.type}`}>
-                      {item.type === "income"
-                        ? <ArrowDownLeft size={18} strokeWidth={1.5} />
-                        : <ArrowUpRight size={18} strokeWidth={1.5} />}
+                      {item.type === "income" ? (
+                        <ArrowDownLeft size={18} strokeWidth={1.5} />
+                      ) : (
+                        <ArrowUpRight size={18} strokeWidth={1.5} />
+                      )}
                     </div>
 
                     <div className="premium-transaction-details">
                       <strong>{item.title}</strong>
-                      <span>{labelWithEmoji(item.category, categories, item.type)} · {item.date}</span>
+                      <span>
+                        {labelWithEmoji(item.category, categories, item.type)} ·{" "}
+                        {item.date}
+                      </span>
                     </div>
 
                     <div className={`premium-transaction-amount ${item.type}`}>
@@ -502,17 +511,13 @@ export default function CustomDashboard({
                     );
 
                     return (
-                      <div
-                        className="premium-pending-row"
-                        key={payment.id}
-                      >
+                      <div className="premium-pending-row" key={payment.id}>
                         <span>{payment.customerName}</span>
                         <strong>
                           <MoneyText
-                            text={money(Math.max(
-                              0,
-                              subMoney(payment.expectedAmount, received)
-                            ))}
+                            text={money(
+                              Math.max(0, subMoney(payment.expectedAmount, received))
+                            )}
                             className="mx-money--row"
                           />
                         </strong>
@@ -565,9 +570,7 @@ export default function CustomDashboard({
               <GripVertical size={18} strokeWidth={1.5} />
               <span>
                 {LABELS[id]}
-                {HINTS[id] && (
-                  <small className="premium-editor-hint">{HINTS[id]}</small>
-                )}
+                {HINTS[id] && <small className="premium-editor-hint">{HINTS[id]}</small>}
               </span>
 
               <button
@@ -575,9 +578,11 @@ export default function CustomDashboard({
                 onClick={() => toggleVisibility(id)}
                 aria-label={`Toggle ${LABELS[id]}`}
               >
-                {preferences.visible[id]
-                  ? <Eye size={18} strokeWidth={1.5} />
-                  : <EyeOff size={18} strokeWidth={1.5} />}
+                {preferences.visible[id] ? (
+                  <Eye size={18} strokeWidth={1.5} />
+                ) : (
+                  <EyeOff size={18} strokeWidth={1.5} />
+                )}
               </button>
 
               <button
@@ -592,9 +597,7 @@ export default function CustomDashboard({
         </div>
       )}
 
-      <div
-        className={`premium-dashboard-grid${entering ? " mx-stagger" : ""}`}
-      >
+      <div className={`premium-dashboard-grid${entering ? " mx-stagger" : ""}`}>
         {preferences.order.map(renderWidget)}
       </div>
     </div>

@@ -73,8 +73,7 @@ export default function BudgetManager({
     transactions
       .filter(
         transaction =>
-          transaction.type === "expense" &&
-          transaction.date.slice(0, 7) === selectedMonth
+          transaction.type === "expense" && transaction.date.slice(0, 7) === selectedMonth
       )
       .forEach(transaction => {
         result[transaction.category] = addMoney(
@@ -100,8 +99,7 @@ export default function BudgetManager({
 
     const existing = budgets.find(
       item =>
-        item.category === category &&
-        (item.month || getCurrentMonth()) === selectedMonth
+        item.category === category && (item.month || getCurrentMonth()) === selectedMonth
     );
 
     // A main category's budget already includes its sub categories, so a
@@ -266,11 +264,7 @@ export default function BudgetManager({
       </div>
 
       <div className="bm-month-nav">
-        <button
-          type="button"
-          aria-label="Previous month"
-          onClick={() => shiftMonth(-1)}
-        >
+        <button type="button" aria-label="Previous month" onClick={() => shiftMonth(-1)}>
           <ChevronLeft size={18} strokeWidth={1.5} />
         </button>
 
@@ -358,20 +352,21 @@ export default function BudgetManager({
         aria-controls="budget-form"
         onClick={() => setShowForm(open => !open)}
       >
-        {showForm ? <X size={18} strokeWidth={1.5} /> : <Plus size={18} strokeWidth={1.5} />}
+        {showForm ? (
+          <X size={18} strokeWidth={1.5} />
+        ) : (
+          <Plus size={18} strokeWidth={1.5} />
+        )}
         {showForm ? "Close" : "Set a budget"}
       </button>
 
       {showForm && (
-        <form
-          id="budget-form"
-          className="transaction-form bm-form"
-          onSubmit={saveBudget}
-        >
+        <form id="budget-form" className="transaction-form bm-form" onSubmit={saveBudget}>
           <h3>Set a budget</h3>
 
           <label htmlFor="budget-budget-category">Budget category</label>
-          <select id="budget-budget-category"
+          <select
+            id="budget-budget-category"
             value={category}
             onChange={event => setCategory(event.target.value)}
           >
@@ -386,7 +381,8 @@ export default function BudgetManager({
           </select>
 
           <label htmlFor="budget-budget-amount">Budget amount (₹)</label>
-          <input id="budget-budget-amount"
+          <input
+            id="budget-budget-amount"
             type="number"
             min="1"
             step="1"
@@ -410,7 +406,8 @@ export default function BudgetManager({
 
       <div className="transaction-search">
         <Search size={18} strokeWidth={1.5} />
-        <input aria-label="Search budgets by category"
+        <input
+          aria-label="Search budgets by category"
           value={search}
           onChange={event => setSearch(event.target.value)}
           placeholder="Search budgets by category"
@@ -557,7 +554,8 @@ export default function BudgetManager({
                         r="24"
                         pathLength="1"
                         style={{
-                          strokeDashoffset: 1 - Math.min(100, Math.max(0, percentage)) / 100
+                          strokeDashoffset:
+                            1 - Math.min(100, Math.max(0, percentage)) / 100
                         }}
                       />
                     </svg>
@@ -568,14 +566,21 @@ export default function BudgetManager({
                 {(() => {
                   const parts = childrenOf(
                     categories,
-                    categories.find(c => c.name === item.category && c.type === "expense")?.id ?? ""
+                    categories.find(c => c.name === item.category && c.type === "expense")
+                      ?.id ?? ""
                   )
-                    .map(child => ({ name: child.name, value: spending[child.name] || 0 }))
+                    .map(child => ({
+                      name: child.name,
+                      value: spending[child.name] || 0
+                    }))
                     .filter(part => part.value > 0);
 
                   return parts.length > 0 ? (
                     <p className="cm-hint">
-                      Includes {parts.map(part => `${part.name} ${currency(part.value)}`).join(" · ")}
+                      Includes{" "}
+                      {parts
+                        .map(part => `${part.name} ${currency(part.value)}`)
+                        .join(" · ")}
                     </p>
                   ) : null;
                 })()}

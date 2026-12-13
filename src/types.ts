@@ -28,13 +28,7 @@ export interface Transaction {
 }
 
 export type RecurrenceFrequency =
-  | "daily"
-  | "weekly"
-  | "monthly"
-  | "quarterly"
-  | "half_yearly"
-  | "yearly"
-  | "custom";
+  "daily" | "weekly" | "monthly" | "quarterly" | "half_yearly" | "yearly" | "custom";
 
 export type RecurrenceUnit = "days" | "weeks" | "months" | "years";
 
@@ -75,11 +69,7 @@ export interface RecurringEntry {
   updatedAt: number;
 }
 
-export type PaymentStatus =
-  | "pending"
-  | "partially_paid"
-  | "paid"
-  | "cancelled";
+export type PaymentStatus = "pending" | "partially_paid" | "paid" | "cancelled";
 
 export interface PaymentReceipt {
   id: string;

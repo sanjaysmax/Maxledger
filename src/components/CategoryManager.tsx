@@ -1,5 +1,16 @@
 import { useState, type FormEvent } from "react";
-import { Plus, Pencil, Trash2, X, Check, Tags, TrendingUp, TrendingDown, FolderOpen, Search } from "lucide-react";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  X,
+  Check,
+  Tags,
+  TrendingUp,
+  TrendingDown,
+  FolderOpen,
+  Search
+} from "lucide-react";
 import type { Budget, Category, Transaction } from "../types";
 import { confirmAction } from "../services/confirm";
 import { showToast } from "../services/toast";
@@ -85,7 +96,8 @@ export default function CategoryManager({
   const colorOwners = new Map<string, string>();
 
   categories.forEach(item => {
-    if (item.id !== editingId && item.color) colorOwners.set(item.color.toLowerCase(), item.name);
+    if (item.id !== editingId && item.color)
+      colorOwners.set(item.color.toLowerCase(), item.name);
   });
 
   function resetForm() {
@@ -168,10 +180,11 @@ export default function CategoryManager({
       return;
     }
 
-    const duplicate = categories.some(c =>
-      c.type === type &&
-      c.name.toLowerCase() === cleanName.toLowerCase() &&
-      c.id !== editingId
+    const duplicate = categories.some(
+      c =>
+        c.type === type &&
+        c.name.toLowerCase() === cleanName.toLowerCase() &&
+        c.id !== editingId
     );
 
     if (duplicate) {
@@ -182,7 +195,9 @@ export default function CategoryManager({
     const finalSubs = addSub();
 
     if (adoptIds.length > 0 && parentId) {
-      showToast("A sub category cannot have sub categories. Clear its main category first.");
+      showToast(
+        "A sub category cannot have sub categories. Clear its main category first."
+      );
       return;
     }
 
@@ -206,20 +221,28 @@ export default function CategoryManager({
 
     // One colour, one category: the charts tell categories apart by colour.
     const clashOwner = colorOwners.get(color.toLowerCase());
-    const originalColor = editingId ? categories.find(c => c.id === editingId)?.color : undefined;
+    const originalColor = editingId
+      ? categories.find(c => c.id === editingId)?.color
+      : undefined;
 
     if (clashOwner && originalColor?.toLowerCase() !== color.toLowerCase()) {
-      showToast(`That colour is already used by "${clashOwner}". Pick a different colour.`);
+      showToast(
+        `That colour is already used by "${clashOwner}". Pick a different colour.`
+      );
       return;
     }
 
     // Entries already filed directly under the chosen main category stay
     // there and still count in its total, but new entries need a sub category.
     const chosenParent = parentId ? categories.find(c => c.id === parentId) : undefined;
-    const directEntries = chosenParent && chosenParent.id !== categories.find(c => c.id === editingId)?.parentId
-      && !hasChildren(categories, chosenParent.id)
-      ? transactions.filter(t => t.category === chosenParent.name && t.type === chosenParent.type).length
-      : 0;
+    const directEntries =
+      chosenParent &&
+      chosenParent.id !== categories.find(c => c.id === editingId)?.parentId &&
+      !hasChildren(categories, chosenParent.id)
+        ? transactions.filter(
+            t => t.category === chosenParent.name && t.type === chosenParent.type
+          ).length
+        : 0;
 
     if (chosenParent && directEntries > 0) {
       const ok = await confirmAction(
@@ -242,7 +265,10 @@ export default function CategoryManager({
 
       const typeChanged = oldCategory.type !== type;
 
-      if (typeChanged && (oldCategory.parentId || hasChildren(categories, oldCategory.id))) {
+      if (
+        typeChanged &&
+        (oldCategory.parentId || hasChildren(categories, oldCategory.id))
+      ) {
         showToast(
           `"${oldCategory.name}" is part of a main category with sub categories. Move or remove them before changing its type.`
         );
@@ -273,7 +299,16 @@ export default function CategoryManager({
 
       const updatedCategories = categories.map(c =>
         c.id === editingId
-          ? { ...c, name: cleanName, type, color, emoji, subCategories: finalSubs.length ? finalSubs : undefined, parentId: parentId || undefined, updatedAt: now }
+          ? {
+              ...c,
+              name: cleanName,
+              type,
+              color,
+              emoji,
+              subCategories: finalSubs.length ? finalSubs : undefined,
+              parentId: parentId || undefined,
+              updatedAt: now
+            }
           : c
       );
 
@@ -376,7 +411,9 @@ export default function CategoryManager({
     onChange(
       categories
         .filter(c => c.id !== category.id)
-        .map(c => (c.parentId === category.id ? { ...c, parentId: undefined, updatedAt: now } : c)),
+        .map(c =>
+          c.parentId === category.id ? { ...c, parentId: undefined, updatedAt: now } : c
+        ),
       transactions,
       budgets
     );
@@ -399,7 +436,9 @@ export default function CategoryManager({
       item.name.toLowerCase().includes(query) ||
       (item.subCategories ?? []).some(s => s.toLowerCase().includes(query));
 
-    const parent = category.parentId ? categories.find(c => c.id === category.parentId) : undefined;
+    const parent = category.parentId
+      ? categories.find(c => c.id === category.parentId)
+      : undefined;
 
     return (
       own(category) ||
@@ -409,7 +448,9 @@ export default function CategoryManager({
   };
 
   const incomeMatches = categories.filter(c => c.type === "income" && matches(c)).length;
-  const expenseMatches = categories.filter(c => c.type === "expense" && matches(c)).length;
+  const expenseMatches = categories.filter(
+    c => c.type === "expense" && matches(c)
+  ).length;
 
   const visible = categories.filter(c => c.type === view && matches(c));
   const visibleIds = new Set(visible.map(c => c.id));
@@ -426,7 +467,11 @@ export default function CategoryManager({
   const adoptOptions = parentId
     ? []
     : categories.filter(
-        c => c.type === type && !c.parentId && c.id !== editingId && !hasChildren(categories, c.id)
+        c =>
+          c.type === type &&
+          !c.parentId &&
+          c.id !== editingId &&
+          !hasChildren(categories, c.id)
       );
   const editingHasChildren = editingId ? hasChildren(categories, editingId) : false;
   const inPalette = colors.some(item => item.toLowerCase() === color.toLowerCase());
@@ -436,7 +481,9 @@ export default function CategoryManager({
   return (
     <section className="category-manager category-redesign cm cm7">
       <div className="cm-hero mx-card">
-        <div className="cm-hero-icon"><Tags size={18} strokeWidth={1.5} /></div>
+        <div className="cm-hero-icon">
+          <Tags size={18} strokeWidth={1.5} />
+        </div>
         <div className="cm-hero-copy">
           <span>Your organisation</span>
           <h2>Categories</h2>
@@ -454,7 +501,8 @@ export default function CategoryManager({
           aria-pressed={view === "expense"}
           onClick={() => setView("expense")}
         >
-          <TrendingDown size={18} strokeWidth={1.5} /> Expense <span>{expenseMatches}</span>
+          <TrendingDown size={18} strokeWidth={1.5} /> Expense{" "}
+          <span>{expenseMatches}</span>
         </button>
         <button
           type="button"
@@ -468,7 +516,8 @@ export default function CategoryManager({
 
       <div className="transaction-search">
         <Search size={18} strokeWidth={1.5} />
-        <input aria-label="Search categories"
+        <input
+          aria-label="Search categories"
           value={search}
           onChange={event => setSearch(event.target.value)}
           placeholder="Search categories"
@@ -489,7 +538,12 @@ export default function CategoryManager({
               </span>
               <h3>{editingId ? "Edit category" : "Add a category"}</h3>
             </div>
-            <button type="button" className="cm-close" onClick={resetForm} aria-label="Cancel">
+            <button
+              type="button"
+              className="cm-close"
+              onClick={resetForm}
+              aria-label="Cancel"
+            >
               <X size={18} strokeWidth={1.5} />
             </button>
           </div>
@@ -504,13 +558,19 @@ export default function CategoryManager({
             required
           />
 
-          <span className="cm-label" id="category-type-label">Category type</span>
+          <span className="cm-label" id="category-type-label">
+            Category type
+          </span>
           <div className="cm-type" role="group" aria-labelledby="category-type-label">
             <button
               type="button"
               className={type === "expense" ? "active" : ""}
               aria-pressed={type === "expense"}
-              onClick={() => { setType("expense"); setParentId(""); setAdoptIds([]); }}
+              onClick={() => {
+                setType("expense");
+                setParentId("");
+                setAdoptIds([]);
+              }}
             >
               <TrendingDown size={18} strokeWidth={1.5} /> Expense
             </button>
@@ -518,7 +578,11 @@ export default function CategoryManager({
               type="button"
               className={type === "income" ? "active" : ""}
               aria-pressed={type === "income"}
-              onClick={() => { setType("income"); setParentId(""); setAdoptIds([]); }}
+              onClick={() => {
+                setType("income");
+                setParentId("");
+                setAdoptIds([]);
+              }}
             >
               <TrendingUp size={18} strokeWidth={1.5} /> Income
             </button>
@@ -534,7 +598,9 @@ export default function CategoryManager({
           >
             <option value="">None (this is a main category)</option>
             {parentOptions.map(item => (
-              <option key={item.id} value={item.id}>{item.name}</option>
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
             ))}
           </select>
           <p className="cm-hint" id="category-parent-hint">
@@ -558,7 +624,12 @@ export default function CategoryManager({
               placeholder="e.g. Groceries, Snacks"
               maxLength={30}
             />
-            <button type="button" className="mx-btn" onClick={addSub} aria-label="Add sub category">
+            <button
+              type="button"
+              className="mx-btn"
+              onClick={addSub}
+              aria-label="Add sub category"
+            >
               <Plus size={18} strokeWidth={1.5} />
             </button>
           </div>
@@ -567,7 +638,11 @@ export default function CategoryManager({
               {subs.map(s => (
                 <li key={s}>
                   <span>{s}</span>
-                  <button type="button" onClick={() => removeSub(s)} aria-label={`Remove ${s}`}>
+                  <button
+                    type="button"
+                    onClick={() => removeSub(s)}
+                    aria-label={`Remove ${s}`}
+                  >
                     <X size={14} strokeWidth={1.5} />
                   </button>
                 </li>
@@ -580,7 +655,11 @@ export default function CategoryManager({
               <span className="cm-label" id="category-adopt-label">
                 Move existing categories under this one (optional)
               </span>
-              <div className="cm-type" role="group" aria-labelledby="category-adopt-label">
+              <div
+                className="cm-type"
+                role="group"
+                aria-labelledby="category-adopt-label"
+              >
                 {adoptOptions.map(item => {
                   const on = adoptIds.includes(item.id);
                   return (
@@ -590,7 +669,9 @@ export default function CategoryManager({
                       className={on ? "active" : ""}
                       aria-pressed={on}
                       onClick={() =>
-                        setAdoptIds(prev => (on ? prev.filter(id => id !== item.id) : [...prev, item.id]))
+                        setAdoptIds(prev =>
+                          on ? prev.filter(id => id !== item.id) : [...prev, item.id]
+                        )
                       }
                     >
                       {on ? <Check size={16} strokeWidth={1.5} /> : null} {item.name}
@@ -603,10 +684,18 @@ export default function CategoryManager({
 
           <EmojiPicker value={emoji} onChange={setEmoji} label="Emoji (optional)" />
 
-          <span className="cm-label" id="category-color-label">Colour</span>
-          <div className="cm-swatches" role="group" aria-labelledby="category-color-label">
+          <span className="cm-label" id="category-color-label">
+            Colour
+          </span>
+          <div
+            className="cm-swatches"
+            role="group"
+            aria-labelledby="category-color-label"
+          >
             {swatches.map(swatch => {
-              const option = COLOR_OPTIONS.find(item => item.hex.toLowerCase() === swatch.toLowerCase());
+              const option = COLOR_OPTIONS.find(
+                item => item.hex.toLowerCase() === swatch.toLowerCase()
+              );
               const active = swatch.toLowerCase() === color.toLowerCase();
               const owner = colorOwners.get(swatch.toLowerCase());
               const taken = Boolean(owner) && !active;
@@ -637,7 +726,9 @@ export default function CategoryManager({
                   const owner = colorOwners.get(picked.toLowerCase());
 
                   if (owner) {
-                    showToast(`That colour is already used by "${owner}". Pick a different colour.`);
+                    showToast(
+                      `That colour is already used by "${owner}". Pick a different colour.`
+                    );
                     return;
                   }
 
@@ -651,7 +742,11 @@ export default function CategoryManager({
             className="category-submit cm-submit mx-btn mx-btn--primary mx-btn--block"
             type="submit"
           >
-            {editingId ? <Check size={18} strokeWidth={1.5} /> : <Plus size={18} strokeWidth={1.5} />}
+            {editingId ? (
+              <Check size={18} strokeWidth={1.5} />
+            ) : (
+              <Plus size={18} strokeWidth={1.5} />
+            )}
             {editingId ? "Save changes" : "Add category"}
           </button>
         </form>
@@ -669,9 +764,14 @@ export default function CategoryManager({
         <div className="cm-list mx-card">
           {items.map(category => {
             const kids = childrenOf(categories, category.id);
-            const parent = category.parentId ? categories.find(c => c.id === category.parentId) : undefined;
+            const parent = category.parentId
+              ? categories.find(c => c.id === category.parentId)
+              : undefined;
             const own = usage[`${category.type}:${category.name}`] || 0;
-            const used = kids.reduce((sum, kid) => sum + (usage[`${kid.type}:${kid.name}`] || 0), own);
+            const used = kids.reduce(
+              (sum, kid) => sum + (usage[`${kid.type}:${kid.name}`] || 0),
+              own
+            );
             const categoryEmoji = emojiFor(category.name, categories, category.type);
 
             return (
@@ -691,7 +791,9 @@ export default function CategoryManager({
                 </span>
                 <div className="cm-info">
                   <strong>{category.name}</strong>
-                  {parent ? <span className="cm-sr">Sub category of {parent.name}. </span> : null}
+                  {parent ? (
+                    <span className="cm-sr">Sub category of {parent.name}. </span>
+                  ) : null}
                   <span className={used === 0 ? "cm-unused" : undefined}>
                     {used === 0
                       ? "Not used yet"
@@ -706,14 +808,25 @@ export default function CategoryManager({
                     </span>
                   ) : null}
                   {category.subCategories?.length ? (
-                    <span className="cm-sub-line">{category.subCategories.join(" · ")}</span>
+                    <span className="cm-sub-line">
+                      {category.subCategories.join(" · ")}
+                    </span>
                   ) : null}
                 </div>
                 <div className="cm-actions">
-                  <button type="button" onClick={() => editCategory(category)} aria-label={`Edit ${category.name}`}>
+                  <button
+                    type="button"
+                    onClick={() => editCategory(category)}
+                    aria-label={`Edit ${category.name}`}
+                  >
                     <Pencil size={18} strokeWidth={1.5} />
                   </button>
-                  <button type="button" className="cm-danger" onClick={() => deleteCategory(category)} aria-label={`Delete ${category.name}`}>
+                  <button
+                    type="button"
+                    className="cm-danger"
+                    onClick={() => deleteCategory(category)}
+                    aria-label={`Delete ${category.name}`}
+                  >
                     <Trash2 size={18} strokeWidth={1.5} />
                   </button>
                 </div>

@@ -99,7 +99,9 @@ export default function AccountSettings({ currentData }: Props) {
         <h3 id="settings-account-title">Guest mode</h3>
 
         <div className="st-account">
-          <span className="st-avatar" aria-hidden="true">G</span>
+          <span className="st-avatar" aria-hidden="true">
+            G
+          </span>
           <div className="backup-account-info">
             <strong>Guest</strong>
             <span>Saved on this device only</span>
@@ -156,16 +158,19 @@ export default function AccountSettings({ currentData }: Props) {
 
       <div className="st9-danger">
         <h4 className="st9-danger-title">Danger zone</h4>
-        <p>Deleting your account removes your data from the cloud and from this phone. It cannot be undone.</p>
-      <button
-        type="button"
-        className="backup-delete-account-button"
-        onClick={() => void handleDeleteAccount()}
-        disabled={deleting || signingOut}
-      >
-        <Trash2 size={18} strokeWidth={1.5} />
-        {deleting ? "Deleting account…" : "Delete account"}
-      </button>
+        <p>
+          Deleting your account removes your data from the cloud and from this phone. It
+          cannot be undone.
+        </p>
+        <button
+          type="button"
+          className="backup-delete-account-button"
+          onClick={() => void handleDeleteAccount()}
+          disabled={deleting || signingOut}
+        >
+          <Trash2 size={18} strokeWidth={1.5} />
+          {deleting ? "Deleting account…" : "Delete account"}
+        </button>
       </div>
     </section>
   );

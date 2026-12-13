@@ -32,7 +32,12 @@ import SuccessCheck from "./SuccessCheck";
 import FilterChips from "./FilterChips";
 import EmptyState from "./EmptyState";
 import MoneyText from "./MoneyText";
-import { RANGE_PRESETS, rangeForPreset, toIsoDate, type RangePreset } from "../services/dateRanges";
+import {
+  RANGE_PRESETS,
+  rangeForPreset,
+  toIsoDate,
+  type RangePreset
+} from "../services/dateRanges";
 import {
   localToday,
   outstandingAmount,
@@ -101,7 +106,10 @@ function dueInfo(
 
   if (Number.isNaN(days)) return { text: `Expected ${formatDate(date)}`, tone: "calm" };
   if (days < 0) {
-    return { text: `Overdue by ${plural(-days, "day")} · ${formatDate(date)}`, tone: "late" };
+    return {
+      text: `Overdue by ${plural(-days, "day")} · ${formatDate(date)}`,
+      tone: "late"
+    };
   }
   if (days === 0) return { text: "Due today", tone: "soon" };
   if (days === 1) return { text: `Due tomorrow · ${formatDate(date)}`, tone: "soon" };
@@ -362,16 +370,21 @@ export default function PendingPayments({
 
     const confirmed = await confirmAction(
       `Cancel the pending payment for ${payment.customerName}? Money already received stays recorded.`,
-      { title: "Cancel payment", confirmLabel: "Cancel payment", cancelLabel: "Keep", danger: true }
+      {
+        title: "Cancel payment",
+        confirmLabel: "Cancel payment",
+        cancelLabel: "Keep",
+        danger: true
+      }
     );
 
     if (!confirmed) return;
 
-    onChange(payments.map(item =>
-      item.id === id
-        ? { ...item, status: "cancelled", updatedAt: Date.now() }
-        : item
-    ));
+    onChange(
+      payments.map(item =>
+        item.id === id ? { ...item, status: "cancelled", updatedAt: Date.now() } : item
+      )
+    );
   }
 
   async function deletePayment(id: string) {
@@ -380,11 +393,12 @@ export default function PendingPayments({
 
     const count = payment.receipts.length;
 
-    const message = count > 0
-      ? `Permanently delete the payment for ${payment.customerName}? ` +
-        `This also removes its ${count} received payment${count === 1 ? "" : "s"} ` +
-        `and the matching income ${count === 1 ? "entry" : "entries"} from your transactions.`
-      : `Permanently delete the payment for ${payment.customerName}?`;
+    const message =
+      count > 0
+        ? `Permanently delete the payment for ${payment.customerName}? ` +
+          `This also removes its ${count} received payment${count === 1 ? "" : "s"} ` +
+          `and the matching income ${count === 1 ? "entry" : "entries"} from your transactions.`
+        : `Permanently delete the payment for ${payment.customerName}?`;
 
     const confirmed = await confirmAction(message, {
       title: "Delete payment",
@@ -479,12 +493,16 @@ export default function PendingPayments({
 
   // Describes what is on screen so the PDF header says what it contains.
   const exportLabel = [
-    filter === "all" ? "All payments" : statusLabels[filter as (typeof statusOrder)[number]],
+    filter === "all"
+      ? "All payments"
+      : statusLabels[filter as (typeof statusOrder)[number]],
     datePreset === "all"
       ? ""
       : RANGE_PRESETS.find(preset => preset.id === datePreset)?.label || "",
     query ? `Search "${search.trim()}"` : ""
-  ].filter(Boolean).join(" · ");
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   // Summary numbers ignore cancelled payments. "Overdue" includes partly paid
   // payments whose date has passed, so the number matches what is still owed late.
@@ -525,24 +543,36 @@ export default function PendingPayments({
             />
           </div>
 
-          <button type="button" className="pp-add mx-btn mx-btn--primary" onClick={openAddForm}>
+          <button
+            type="button"
+            className="pp-add mx-btn mx-btn--primary"
+            onClick={openAddForm}
+          >
             <Plus size={18} strokeWidth={1.5} /> Add
           </button>
         </div>
 
         <div className="pp-hero-stats">
-          <div className={`pp-stat mx-card-inner${lateCount > 0 ? " pp-stat-alert" : ""}`}>
+          <div
+            className={`pp-stat mx-card-inner${lateCount > 0 ? " pp-stat-alert" : ""}`}
+          >
             <span>
-              {lateCount > 0 && <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />}
+              {lateCount > 0 && (
+                <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />
+              )}
               Overdue
             </span>
-            <strong><MoneyText text={money(lateTotal)} className="mx-money--fit" /></strong>
+            <strong>
+              <MoneyText text={money(lateTotal)} className="mx-money--fit" />
+            </strong>
             <em>{lateCount === 0 ? "Nothing overdue" : plural(lateCount, "payment")}</em>
           </div>
 
           <div className="pp-stat mx-card-inner">
             <span>Collected</span>
-            <strong><MoneyText text={money(collectedTotal)} className="mx-money--fit" /></strong>
+            <strong>
+              <MoneyText text={money(collectedTotal)} className="mx-money--fit" />
+            </strong>
             <em>of {money(billedTotal)}</em>
           </div>
         </div>
@@ -552,21 +582,43 @@ export default function PendingPayments({
         <form className="transaction-form pp-form" onSubmit={addPayment}>
           <h3>New pending payment</h3>
 
-          {formError && <p className="form-error" role="alert">{formError}</p>}
+          {formError && (
+            <p className="form-error" role="alert">
+              {formError}
+            </p>
+          )}
 
           <label htmlFor="pending-customer-or-event-name">Customer or event name</label>
-          <input id="pending-customer-or-event-name" name="customerName" required maxLength={100}
-            placeholder="Customer / Event" />
+          <input
+            id="pending-customer-or-event-name"
+            name="customerName"
+            required
+            maxLength={100}
+            placeholder="Customer / Event"
+          />
 
           <label htmlFor="pending-expected-amount">Expected amount (₹)</label>
-          <input id="pending-expected-amount" name="expectedAmount" type="number"
-            min="0.01" step="0.01" inputMode="decimal" required />
+          <input
+            id="pending-expected-amount"
+            name="expectedAmount"
+            type="number"
+            min="0.01"
+            step="0.01"
+            inputMode="decimal"
+            required
+          />
 
           <label htmlFor="pending-event-attended-date">Event attended date</label>
           <input id="pending-event-attended-date" name="eventAttendedDate" type="date" />
 
-          <label htmlFor="pending-expected-receiving-date-optional">Expected receiving date (optional)</label>
-          <input id="pending-expected-receiving-date-optional" name="expectedDate" type="date" />
+          <label htmlFor="pending-expected-receiving-date-optional">
+            Expected receiving date (optional)
+          </label>
+          <input
+            id="pending-expected-receiving-date-optional"
+            name="expectedDate"
+            type="date"
+          />
 
           <ClientPicker
             idPrefix="pending-client"
@@ -578,8 +630,12 @@ export default function PendingPayments({
           />
 
           <label htmlFor="pending-location">Location (optional)</label>
-          <input id="pending-location" name="location" maxLength={120}
-            placeholder="Event location" />
+          <input
+            id="pending-location"
+            name="location"
+            maxLength={120}
+            placeholder="Event location"
+          />
 
           <div className="form-two-col">
             <div>
@@ -594,21 +650,36 @@ export default function PendingPayments({
           </div>
 
           <label htmlFor="pending-income-category-new">Income category</label>
-          <select id="pending-income-category-new" name="category"
-            defaultValue={DEFAULT_INCOME_CATEGORY}>
+          <select
+            id="pending-income-category-new"
+            name="category"
+            defaultValue={DEFAULT_INCOME_CATEGORY}
+          >
             {incomeCategoryNames.map(name => (
-              <option key={name} value={name}>{categoryLabel(name)}</option>
+              <option key={name} value={name}>
+                {categoryLabel(name)}
+              </option>
             ))}
           </select>
 
           <label htmlFor="pending-notes">Notes</label>
-          <input id="pending-notes" name="notes" maxLength={300}
-            placeholder="Optional notes" />
+          <input
+            id="pending-notes"
+            name="notes"
+            maxLength={300}
+            placeholder="Optional notes"
+          />
 
           <button className="submit-button">Save pending payment</button>
 
-          <button type="button" className="cancel-button"
-            onClick={() => { setFormError(""); setShowForm(false); }}>
+          <button
+            type="button"
+            className="cancel-button"
+            onClick={() => {
+              setFormError("");
+              setShowForm(false);
+            }}
+          >
             Cancel
           </button>
         </form>
@@ -616,7 +687,8 @@ export default function PendingPayments({
 
       <div className="transaction-search">
         <Search size={18} strokeWidth={1.5} />
-        <input aria-label="Search pending payments"
+        <input
+          aria-label="Search pending payments"
           value={search}
           onChange={event => setSearch(event.target.value)}
           placeholder="Search customer, client, location, notes or amount"
@@ -714,289 +786,396 @@ export default function PendingPayments({
               }}
             />
           )
-        ) : filteredPayments.map((payment, index) => {
-          const status = getStatus(payment);
-          const received = receivedTotal(payment);
-          const percent =
-            payment.expectedAmount > 0
-              ? Math.min(100, Math.round((received / payment.expectedAmount) * 100))
-              : 0;
-          const due = dueInfo(payment, status);
-          const formOpen = receivingId === payment.id || editingId === payment.id;
-          const canReceive = status !== "paid" && status !== "cancelled";
+        ) : (
+          filteredPayments.map((payment, index) => {
+            const status = getStatus(payment);
+            const received = receivedTotal(payment);
+            const percent =
+              payment.expectedAmount > 0
+                ? Math.min(100, Math.round((received / payment.expectedAmount) * 100))
+                : 0;
+            const due = dueInfo(payment, status);
+            const formOpen = receivingId === payment.id || editingId === payment.id;
+            const canReceive = status !== "paid" && status !== "cancelled";
 
-          return (
-            <article
-              className={`pending-card pp-card mx-card pp-${status}${entering && index < 6 ? " mx-rise-in" : ""}`}
-              key={payment.id}
-            >
-              <div className="pp-card-top">
-                <div className="pp-card-title">
-                  <h3>{payment.customerName}</h3>
-                  {due && (
-                    <p className={`pp-due pp-due-${due.tone}`}>
-                      <CalendarDays size={14} strokeWidth={1.5} aria-hidden="true" /> {due.text}
-                    </p>
-                  )}
-                  {payment.eventAttendedDate && (
-                    <p className="pp-meta">Event: {formatDate(payment.eventAttendedDate)}</p>
-                  )}
-                  {payment.clientName && (
-                    <p className="pp-meta">Client: {payment.clientName}</p>
-                  )}
-                  {payment.location && (
-                    <p className="pp-meta">
-                      <MapPin size={14} strokeWidth={1.5} aria-hidden="true" /> {payment.location}
-                    </p>
-                  )}
-                  {(payment.inTime || payment.outTime) && (
-                    <p className="pp-meta">
-                      <Clock size={14} strokeWidth={1.5} aria-hidden="true" />{" "}
-                      {[
-                        payment.inTime ? `In ${formatTime12(payment.inTime)}` : "",
-                        payment.outTime ? `Out ${formatTime12(payment.outTime)}` : ""
-                      ].filter(Boolean).join(" · ")}
-                    </p>
-                  )}
-                </div>
-                <span className={`payment-status mx-badge ${STATUS_BADGE[status]} ${status}`}>
-                  {status === "paid" && <CheckCircle size={14} strokeWidth={1.5} aria-hidden="true" />}
-                  {status === "overdue" && <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />}
-                  {statusLabels[status]}
-                </span>
-              </div>
-
-              <p className="pp-category">
-                {categoryLabel(payment.category || DEFAULT_INCOME_CATEGORY)}
-              </p>
-
-              {payment.notes && <p className="pp-notes">{payment.notes}</p>}
-
-              <div className="pp-progress-row">
-                <div
-                  className="pp-progress"
-                  role="progressbar"
-                  aria-label={`${percent}% received`}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={percent}
-                >
-                  <span className="mx-grow-x" style={{ width: `${percent}%` }} />
-                </div>
-                <span className="pp-progress-label" aria-hidden="true">
-                  {percent}%
-                </span>
-              </div>
-
-              <div className="pending-amounts pp-amounts">
-                <div>
-                  <span>Expected</span>
-                  <strong><MoneyText text={money(payment.expectedAmount)} className="mx-money--fit" /></strong>
-                </div>
-                <div>
-                  <span>Received</span>
-                  <strong><MoneyText text={money(received)} className="mx-money--fit" /></strong>
-                </div>
-                <div className="pp-amount-left">
-                  <span>Remaining</span>
-                  <strong><MoneyText text={money(remaining(payment))} className="mx-money--fit" /></strong>
-                </div>
-              </div>
-
-              {payment.receipts.length > 0 && (
-                <details className="payment-history">
-                  <summary>Payment history ({payment.receipts.length})</summary>
-                  {payment.receipts.map(receipt => (
-                    <div className="payment-history-row" key={receipt.id}>
-                      <p>
-                        {formatDate(receipt.receivedDate)} · {receipt.method} · {money(receipt.amount)}
+            return (
+              <article
+                className={`pending-card pp-card mx-card pp-${status}${entering && index < 6 ? " mx-rise-in" : ""}`}
+                key={payment.id}
+              >
+                <div className="pp-card-top">
+                  <div className="pp-card-title">
+                    <h3>{payment.customerName}</h3>
+                    {due && (
+                      <p className={`pp-due pp-due-${due.tone}`}>
+                        <CalendarDays size={14} strokeWidth={1.5} aria-hidden="true" />{" "}
+                        {due.text}
                       </p>
-                      <button
-                        type="button"
-                        className="receipt-button"
-                        aria-label={`Print receipt for ${money(receipt.amount)} received on ${receipt.receivedDate}`}
-                        onClick={() => void exportPendingReceiptPdf(payment, receipt)}
-                      >
-                        <FileText size={18} strokeWidth={1.5} /> Receipt
-                      </button>
-                    </div>
-                  ))}
-                </details>
-              )}
-
-              {!formOpen && (
-                <>
-                  {canReceive && (
-                    <button
-                      type="button"
-                      className="pp-primary mx-btn mx-btn--primary mx-btn--block"
-                      onClick={() => openReceiveForm(payment.id)}
-                    >
-                      <CheckCircle size={18} strokeWidth={1.5} /> Record received
-                    </button>
-                  )}
-
-                  <div className="pp-secondary">
-                    {status !== "cancelled" && (
-                      <button
-                        type="button"
-                        className="mx-btn mx-btn--secondary mx-btn--sm"
-                        aria-label={`Edit payment for ${payment.customerName}`}
-                        onClick={() => openEditForm(payment.id)}
-                      >
-                        <Pencil size={18} strokeWidth={1.5} /> Edit
-                      </button>
                     )}
+                    {payment.eventAttendedDate && (
+                      <p className="pp-meta">
+                        Event: {formatDate(payment.eventAttendedDate)}
+                      </p>
+                    )}
+                    {payment.clientName && (
+                      <p className="pp-meta">Client: {payment.clientName}</p>
+                    )}
+                    {payment.location && (
+                      <p className="pp-meta">
+                        <MapPin size={14} strokeWidth={1.5} aria-hidden="true" />{" "}
+                        {payment.location}
+                      </p>
+                    )}
+                    {(payment.inTime || payment.outTime) && (
+                      <p className="pp-meta">
+                        <Clock size={14} strokeWidth={1.5} aria-hidden="true" />{" "}
+                        {[
+                          payment.inTime ? `In ${formatTime12(payment.inTime)}` : "",
+                          payment.outTime ? `Out ${formatTime12(payment.outTime)}` : ""
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    )}
+                  </div>
+                  <span
+                    className={`payment-status mx-badge ${STATUS_BADGE[status]} ${status}`}
+                  >
+                    {status === "paid" && (
+                      <CheckCircle size={14} strokeWidth={1.5} aria-hidden="true" />
+                    )}
+                    {status === "overdue" && (
+                      <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />
+                    )}
+                    {statusLabels[status]}
+                  </span>
+                </div>
 
+                <p className="pp-category">
+                  {categoryLabel(payment.category || DEFAULT_INCOME_CATEGORY)}
+                </p>
+
+                {payment.notes && <p className="pp-notes">{payment.notes}</p>}
+
+                <div className="pp-progress-row">
+                  <div
+                    className="pp-progress"
+                    role="progressbar"
+                    aria-label={`${percent}% received`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={percent}
+                  >
+                    <span className="mx-grow-x" style={{ width: `${percent}%` }} />
+                  </div>
+                  <span className="pp-progress-label" aria-hidden="true">
+                    {percent}%
+                  </span>
+                </div>
+
+                <div className="pending-amounts pp-amounts">
+                  <div>
+                    <span>Expected</span>
+                    <strong>
+                      <MoneyText
+                        text={money(payment.expectedAmount)}
+                        className="mx-money--fit"
+                      />
+                    </strong>
+                  </div>
+                  <div>
+                    <span>Received</span>
+                    <strong>
+                      <MoneyText text={money(received)} className="mx-money--fit" />
+                    </strong>
+                  </div>
+                  <div className="pp-amount-left">
+                    <span>Remaining</span>
+                    <strong>
+                      <MoneyText
+                        text={money(remaining(payment))}
+                        className="mx-money--fit"
+                      />
+                    </strong>
+                  </div>
+                </div>
+
+                {payment.receipts.length > 0 && (
+                  <details className="payment-history">
+                    <summary>Payment history ({payment.receipts.length})</summary>
+                    {payment.receipts.map(receipt => (
+                      <div className="payment-history-row" key={receipt.id}>
+                        <p>
+                          {formatDate(receipt.receivedDate)} · {receipt.method} ·{" "}
+                          {money(receipt.amount)}
+                        </p>
+                        <button
+                          type="button"
+                          className="receipt-button"
+                          aria-label={`Print receipt for ${money(receipt.amount)} received on ${receipt.receivedDate}`}
+                          onClick={() => void exportPendingReceiptPdf(payment, receipt)}
+                        >
+                          <FileText size={18} strokeWidth={1.5} /> Receipt
+                        </button>
+                      </div>
+                    ))}
+                  </details>
+                )}
+
+                {!formOpen && (
+                  <>
                     {canReceive && (
                       <button
                         type="button"
-                        className="mx-btn mx-btn--secondary mx-btn--sm"
-                        aria-label={`Cancel payment for ${payment.customerName}`}
-                        onClick={() => cancelPayment(payment.id)}
+                        className="pp-primary mx-btn mx-btn--primary mx-btn--block"
+                        onClick={() => openReceiveForm(payment.id)}
                       >
-                        <X size={18} strokeWidth={1.5} /> Cancel
+                        <CheckCircle size={18} strokeWidth={1.5} /> Record received
                       </button>
                     )}
 
+                    <div className="pp-secondary">
+                      {status !== "cancelled" && (
+                        <button
+                          type="button"
+                          className="mx-btn mx-btn--secondary mx-btn--sm"
+                          aria-label={`Edit payment for ${payment.customerName}`}
+                          onClick={() => openEditForm(payment.id)}
+                        >
+                          <Pencil size={18} strokeWidth={1.5} /> Edit
+                        </button>
+                      )}
+
+                      {canReceive && (
+                        <button
+                          type="button"
+                          className="mx-btn mx-btn--secondary mx-btn--sm"
+                          aria-label={`Cancel payment for ${payment.customerName}`}
+                          onClick={() => cancelPayment(payment.id)}
+                        >
+                          <X size={18} strokeWidth={1.5} /> Cancel
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        className="pp-danger mx-btn mx-btn--danger mx-btn--sm"
+                        aria-label={`Delete payment for ${payment.customerName}`}
+                        onClick={() => deletePayment(payment.id)}
+                      >
+                        <Trash2 size={18} strokeWidth={1.5} /> Delete
+                      </button>
+                    </div>
+                  </>
+                )}
+
+                {receivingId === payment.id && (
+                  <form className="transaction-form pp-form" onSubmit={receivePayment}>
+                    <h3>Record received amount</h3>
+
+                    {formError && (
+                      <p className="form-error" role="alert">
+                        {formError}
+                      </p>
+                    )}
+
+                    <label htmlFor="pending-amount-received">Amount received (₹)</label>
+                    <input
+                      id="pending-amount-received"
+                      name="amount"
+                      type="number"
+                      min="0.01"
+                      max={remaining(payment)}
+                      step="0.01"
+                      inputMode="decimal"
+                      required
+                      defaultValue={remaining(payment)}
+                    />
+
+                    <p className="form-hint">
+                      {money(remaining(payment))} is still due. Lower the amount for a
+                      part payment.
+                    </p>
+
+                    <label htmlFor="pending-date-received">Date received</label>
+                    <input
+                      id="pending-date-received"
+                      name="receivedDate"
+                      type="date"
+                      defaultValue={today()}
+                      max={today()}
+                      required
+                    />
+
+                    <label htmlFor="pending-income-category">Income category</label>
+                    <select
+                      id="pending-income-category"
+                      name="category"
+                      defaultValue={payment.category || DEFAULT_INCOME_CATEGORY}
+                    >
+                      {categoryOptionsFor(payment).map(name => (
+                        <option key={name} value={name}>
+                          {categoryLabel(name)}
+                        </option>
+                      ))}
+                    </select>
+
+                    <label htmlFor="pending-payment-method">Payment method</label>
+                    <select id="pending-payment-method" name="method">
+                      <option>UPI</option>
+                      <option>Bank transfer</option>
+                      <option>Cash</option>
+                      <option>Other</option>
+                    </select>
+
+                    <label htmlFor="pending-notes-2">Notes</label>
+                    <input id="pending-notes-2" name="notes" maxLength={200} />
+
+                    <button className="submit-button">Confirm received</button>
+
                     <button
                       type="button"
-                      className="pp-danger mx-btn mx-btn--danger mx-btn--sm"
-                      aria-label={`Delete payment for ${payment.customerName}`}
-                      onClick={() => deletePayment(payment.id)}
+                      className="cancel-button"
+                      onClick={() => {
+                        setFormError("");
+                        setReceivingId(null);
+                      }}
                     >
-                      <Trash2 size={18} strokeWidth={1.5} /> Delete
+                      <X size={18} strokeWidth={1.5} /> Close
                     </button>
-                  </div>
-                </>
-              )}
+                  </form>
+                )}
 
-              {receivingId === payment.id && (
-                <form className="transaction-form pp-form" onSubmit={receivePayment}>
-                  <h3>Record received amount</h3>
+                {editingId === payment.id && (
+                  <form className="transaction-form pp-form" onSubmit={editPayment}>
+                    <h3>Edit payment</h3>
 
-                  {formError && <p className="form-error" role="alert">{formError}</p>}
+                    {formError && (
+                      <p className="form-error" role="alert">
+                        {formError}
+                      </p>
+                    )}
 
-                  <label htmlFor="pending-amount-received">Amount received (₹)</label>
-                  <input id="pending-amount-received" name="amount" type="number" min="0.01"
-                    max={remaining(payment)} step="0.01" inputMode="decimal" required
-                    defaultValue={remaining(payment)} />
+                    <label htmlFor="pending-edit-name">Customer or event name</label>
+                    <input
+                      id="pending-edit-name"
+                      name="customerName"
+                      required
+                      maxLength={100}
+                      defaultValue={payment.customerName}
+                    />
 
-                  <p className="form-hint">
-                    {money(remaining(payment))} is still due. Lower the amount for a part payment.
-                  </p>
+                    <label htmlFor="pending-edit-amount">Expected amount (₹)</label>
+                    <input
+                      id="pending-edit-amount"
+                      name="expectedAmount"
+                      type="number"
+                      min={Math.max(0.01, receivedTotal(payment))}
+                      step="0.01"
+                      inputMode="decimal"
+                      required
+                      defaultValue={payment.expectedAmount}
+                    />
 
-                  <label htmlFor="pending-date-received">Date received</label>
-                  <input id="pending-date-received" name="receivedDate" type="date"
-                    defaultValue={today()} max={today()} required />
+                    <label htmlFor="pending-edit-event-date">Event attended date</label>
+                    <input
+                      id="pending-edit-event-date"
+                      name="eventAttendedDate"
+                      type="date"
+                      defaultValue={payment.eventAttendedDate || ""}
+                    />
 
-                  <label htmlFor="pending-income-category">Income category</label>
-                  <select id="pending-income-category" name="category"
-                    defaultValue={payment.category || DEFAULT_INCOME_CATEGORY}>
-                    {categoryOptionsFor(payment).map(name => (
-                      <option key={name} value={name}>{categoryLabel(name)}</option>
-                    ))}
-                  </select>
+                    <label htmlFor="pending-edit-expected-date">
+                      Expected receiving date (optional)
+                    </label>
+                    <input
+                      id="pending-edit-expected-date"
+                      name="expectedDate"
+                      type="date"
+                      defaultValue={payment.expectedDate || ""}
+                    />
 
-                  <label htmlFor="pending-payment-method">Payment method</label>
-                  <select id="pending-payment-method" name="method">
-                    <option>UPI</option>
-                    <option>Bank transfer</option>
-                    <option>Cash</option>
-                    <option>Other</option>
-                  </select>
+                    <ClientPicker
+                      idPrefix="pending-edit-client"
+                      fieldName="clientName"
+                      clients={eventClients}
+                      selected={editClients}
+                      onChange={setEditClients}
+                      onCreate={onCreateClient}
+                    />
 
-                  <label htmlFor="pending-notes-2">Notes</label>
-                  <input id="pending-notes-2" name="notes" maxLength={200} />
+                    <label htmlFor="pending-edit-location">Location (optional)</label>
+                    <input
+                      id="pending-edit-location"
+                      name="location"
+                      maxLength={120}
+                      defaultValue={payment.location || ""}
+                      placeholder="Event location"
+                    />
 
-                  <button className="submit-button">
-                    Confirm received
-                  </button>
+                    <div className="form-two-col">
+                      <div>
+                        <label htmlFor="pending-edit-in-time">In time</label>
+                        <input
+                          id="pending-edit-in-time"
+                          name="inTime"
+                          type="time"
+                          defaultValue={payment.inTime || ""}
+                        />
+                      </div>
 
-                  <button type="button" className="cancel-button"
-                    onClick={() => { setFormError(""); setReceivingId(null); }}>
-                    <X size={18} strokeWidth={1.5} /> Close
-                  </button>
-                </form>
-              )}
-
-              {editingId === payment.id && (
-                <form className="transaction-form pp-form" onSubmit={editPayment}>
-                  <h3>Edit payment</h3>
-
-                  {formError && <p className="form-error" role="alert">{formError}</p>}
-
-                  <label htmlFor="pending-edit-name">Customer or event name</label>
-                  <input id="pending-edit-name" name="customerName" required maxLength={100}
-                    defaultValue={payment.customerName} />
-
-                  <label htmlFor="pending-edit-amount">Expected amount (₹)</label>
-                  <input id="pending-edit-amount" name="expectedAmount" type="number"
-                    min={Math.max(0.01, receivedTotal(payment))} step="0.01"
-                    inputMode="decimal" required defaultValue={payment.expectedAmount} />
-
-                  <label htmlFor="pending-edit-event-date">Event attended date</label>
-                  <input id="pending-edit-event-date" name="eventAttendedDate" type="date"
-                    defaultValue={payment.eventAttendedDate || ""} />
-
-                  <label htmlFor="pending-edit-expected-date">Expected receiving date (optional)</label>
-                  <input id="pending-edit-expected-date" name="expectedDate" type="date"
-                    defaultValue={payment.expectedDate || ""} />
-
-                  <ClientPicker
-                    idPrefix="pending-edit-client"
-                    fieldName="clientName"
-                    clients={eventClients}
-                    selected={editClients}
-                    onChange={setEditClients}
-                    onCreate={onCreateClient}
-                  />
-
-                  <label htmlFor="pending-edit-location">Location (optional)</label>
-                  <input id="pending-edit-location" name="location" maxLength={120}
-                    defaultValue={payment.location || ""} placeholder="Event location" />
-
-                  <div className="form-two-col">
-                    <div>
-                      <label htmlFor="pending-edit-in-time">In time</label>
-                      <input id="pending-edit-in-time" name="inTime" type="time"
-                        defaultValue={payment.inTime || ""} />
+                      <div>
+                        <label htmlFor="pending-edit-out-time">Out time</label>
+                        <input
+                          id="pending-edit-out-time"
+                          name="outTime"
+                          type="time"
+                          defaultValue={payment.outTime || ""}
+                        />
+                      </div>
                     </div>
 
-                    <div>
-                      <label htmlFor="pending-edit-out-time">Out time</label>
-                      <input id="pending-edit-out-time" name="outTime" type="time"
-                        defaultValue={payment.outTime || ""} />
-                    </div>
-                  </div>
+                    <label htmlFor="pending-edit-category">Income category</label>
+                    <select
+                      id="pending-edit-category"
+                      name="category"
+                      defaultValue={payment.category || DEFAULT_INCOME_CATEGORY}
+                    >
+                      {categoryOptionsFor(payment).map(name => (
+                        <option key={name} value={name}>
+                          {categoryLabel(name)}
+                        </option>
+                      ))}
+                    </select>
 
-                  <label htmlFor="pending-edit-category">Income category</label>
-                  <select id="pending-edit-category" name="category"
-                    defaultValue={payment.category || DEFAULT_INCOME_CATEGORY}>
-                    {categoryOptionsFor(payment).map(name => (
-                      <option key={name} value={name}>{categoryLabel(name)}</option>
-                    ))}
-                  </select>
+                    <label htmlFor="pending-edit-notes">Notes</label>
+                    <input
+                      id="pending-edit-notes"
+                      name="notes"
+                      maxLength={300}
+                      defaultValue={payment.notes || ""}
+                    />
 
-                  <label htmlFor="pending-edit-notes">Notes</label>
-                  <input id="pending-edit-notes" name="notes" maxLength={300}
-                    defaultValue={payment.notes || ""} />
+                    <p className="form-hint">Money already received is not changed.</p>
 
-                  <p className="form-hint">
-                    Money already received is not changed.
-                  </p>
+                    <button className="submit-button">Save changes</button>
 
-                  <button className="submit-button">Save changes</button>
-
-                  <button type="button" className="cancel-button"
-                    onClick={() => { setFormError(""); setEditingId(null); }}>
-                    <X size={18} strokeWidth={1.5} /> Close
-                  </button>
-                </form>
-              )}
-            </article>
-          );
-        })}
+                    <button
+                      type="button"
+                      className="cancel-button"
+                      onClick={() => {
+                        setFormError("");
+                        setEditingId(null);
+                      }}
+                    >
+                      <X size={18} strokeWidth={1.5} /> Close
+                    </button>
+                  </form>
+                )}
+              </article>
+            );
+          })
+        )}
       </div>
       {paidCheck !== null && (
         <SuccessCheck key={paidCheck} onDone={() => setPaidCheck(null)} />

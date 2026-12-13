@@ -28,7 +28,9 @@ export default function EmojiPicker({ value, onChange, label = "Emoji" }: Props)
 
   // An emoji saved earlier that is not in any list is still shown and selectable.
   const popular =
-    value && !EMOJI_CHOICES.includes(value) && !EMOJI_GROUPS.some(item => item.emojis.includes(value))
+    value &&
+    !EMOJI_CHOICES.includes(value) &&
+    !EMOJI_GROUPS.some(item => item.emojis.includes(value))
       ? [value, ...EMOJI_CHOICES]
       : EMOJI_CHOICES;
 
@@ -36,7 +38,9 @@ export default function EmojiPicker({ value, onChange, label = "Emoji" }: Props)
 
   return (
     <div className="emoji-picker" role="group" aria-labelledby={labelId}>
-      <span className="emoji-picker-label" id={labelId}>{label}</span>
+      <span className="emoji-picker-label" id={labelId}>
+        {label}
+      </span>
 
       <div className="emoji-picker-tabs" role="group" aria-label="Emoji groups">
         {[{ id: POPULAR, label: "Popular" }, ...EMOJI_GROUPS].map(item => (

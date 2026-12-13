@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { CashDistribution, PendingPayment, Transaction } from "../types";
 import { NO_CLIENT } from "./cashExportScope";
-import { buildClientLookup, clientsInEntries, matchesClientSelection } from "./transactionClients";
+import {
+  buildClientLookup,
+  clientsInEntries,
+  matchesClientSelection
+} from "./transactionClients";
 
 const tx = (id: string, extra: Partial<Transaction> = {}): Transaction => ({
   id,
@@ -15,7 +19,11 @@ const tx = (id: string, extra: Partial<Transaction> = {}): Transaction => ({
   ...extra
 });
 
-const payment = { id: "p1", clientName: "Ram, Krishna", distributionId: "e1" } as PendingPayment;
+const payment = {
+  id: "p1",
+  clientName: "Ram, Krishna",
+  distributionId: "e1"
+} as PendingPayment;
 const bare = { id: "p2", distributionId: "e1" } as PendingPayment;
 const event = { id: "e1", clientName: "Anita" } as CashDistribution;
 
@@ -28,7 +36,9 @@ describe("buildClientLookup", () => {
 
   it("falls back to the payment's event, then to an expense's event", () => {
     expect(clientsOf(tx("b", { paymentId: "p2" }))).toEqual(["Anita"]);
-    expect(clientsOf(tx("c", { type: "expense", distributionId: "e1" }))).toEqual(["Anita"]);
+    expect(clientsOf(tx("c", { type: "expense", distributionId: "e1" }))).toEqual([
+      "Anita"
+    ]);
   });
 
   it("is empty for entries with no link", () => {

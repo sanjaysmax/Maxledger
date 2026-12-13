@@ -21,8 +21,7 @@ import { clientCell, type ClientLabels } from "./transactionClients";
 /* Saving / sharing                                                    */
 /* ------------------------------------------------------------------ */
 
-const XLSX_MIME =
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 function localToday(): string {
   return new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
@@ -68,11 +67,7 @@ export async function saveWorkbook(
   try {
     const bytes = buildXlsx(sheets);
 
-    await saveFileToDevice(
-      fileName,
-      { base64: toBase64(bytes) },
-      XLSX_MIME
-    );
+    await saveFileToDevice(fileName, { base64: toBase64(bytes) }, XLSX_MIME);
   } catch (error) {
     // A cancelled share sheet should not look like a failure.
     const message = error instanceof Error ? error.message : String(error);
@@ -99,11 +94,9 @@ const memberPending = (member: DistributionMember) =>
 const eventAllocated = (event: CashDistribution) =>
   sum(event.members.map(member => Number(member.allocatedAmount || 0)));
 
-const eventPaid = (event: CashDistribution) =>
-  sum(event.members.map(memberPaid));
+const eventPaid = (event: CashDistribution) => sum(event.members.map(memberPaid));
 
-const eventPending = (event: CashDistribution) =>
-  sum(event.members.map(memberPending));
+const eventPending = (event: CashDistribution) => sum(event.members.map(memberPending));
 
 function statusFor(allocated: number, paid: number): string {
   if (subMoney(allocated, paid) <= 0) return "Paid";
@@ -175,9 +168,7 @@ export function financialReportSheets(
   );
 
   const expenses = sum(
-    transactions
-      .filter(item => item.type === "expense")
-      .map(item => item.amount)
+    transactions.filter(item => item.type === "expense").map(item => item.amount)
   );
 
   const summary: SheetDefinition = {
@@ -211,7 +202,8 @@ export function financialReportSheets(
     const month = item.date.slice(0, 7);
     monthly[month] = monthly[month] || { income: 0, expenses: 0 };
 
-    if (item.type === "income") monthly[month].income = addMoney(monthly[month].income, item.amount);
+    if (item.type === "income")
+      monthly[month].income = addMoney(monthly[month].income, item.amount);
     else monthly[month].expenses = addMoney(monthly[month].expenses, item.amount);
   });
 
@@ -228,10 +220,7 @@ export function financialReportSheets(
     name: "Monthly",
     headers: ["Month", "Income", "Expenses", "Net"],
     rows: monthlyRows.length
-      ? [
-          ...monthlyRows,
-          ["Total", income, expenses, subMoney(income, expenses)]
-        ]
+      ? [...monthlyRows, ["Total", income, expenses, subMoney(income, expenses)]]
       : [],
     moneyColumns: [1, 2, 3],
     totalsRow: monthlyRows.length > 0
@@ -247,9 +236,7 @@ export function financialReportSheets(
     headers: ["Category", "Type", "Total", "Transactions", "Share of Type %"],
     rows: groups
       .map(group => ({ ...group, typeLabel: typeName(group.type) }))
-      .sort(
-        (a, b) => a.typeLabel.localeCompare(b.typeLabel) || b.total - a.total
-      )
+      .sort((a, b) => a.typeLabel.localeCompare(b.typeLabel) || b.total - a.total)
       .map(group => {
         const base = typeTotals[group.typeLabel as "Income" | "Expense"];
 
@@ -269,8 +256,7 @@ export function financialReportSheets(
     .filter(group => group.subs.length > 0)
     .map(group => ({ ...group, typeLabel: typeName(group.type) }))
     .sort(
-      (a, b) =>
-        a.typeLabel.localeCompare(b.typeLabel) || a.main.localeCompare(b.main)
+      (a, b) => a.typeLabel.localeCompare(b.typeLabel) || a.main.localeCompare(b.main)
     )
     .flatMap(group =>
       group.subs.map(sub => [
@@ -328,14 +314,10 @@ function pendingStatus(payment: PendingPayment): string {
   return "Pending";
 }
 
-export function pendingPaymentSheets(
-  payments: PendingPayment[]
-): SheetDefinition[] {
+export function pendingPaymentSheets(payments: PendingPayment[]): SheetDefinition[] {
   // Payments without an expected date are listed last.
   const sorted = [...payments].sort((a, b) =>
-    (a.expectedDate || "9999-12-31").localeCompare(
-      b.expectedDate || "9999-12-31"
-    )
+    (a.expectedDate || "9999-12-31").localeCompare(b.expectedDate || "9999-12-31")
   );
 
   return [
@@ -415,8 +397,7 @@ export function budgetsSheet(
             item =>
               item.type === "expense" &&
               item.date.slice(0, 7) === budget.month &&
-              (budget.category === "Overall" ||
-                item.category === budget.category)
+              (budget.category === "Overall" || item.category === budget.category)
           )
           .map(item => item.amount)
       );
@@ -613,17 +594,18 @@ export function cashDistributionSheets(
   };
 
   // Totals for each event category, e.g. Wedding or Birthday.
-  const categories: Record<
-    string,
-    { events: number; allocated: number; paid: number }
-  > = {};
+  const categories: Record<string, { events: number; allocated: number; paid: number }> =
+    {};
 
   sorted.forEach(event => {
     const key = event.category || "Uncategorised";
 
     categories[key] = categories[key] || { events: 0, allocated: 0, paid: 0 };
     categories[key].events += 1;
-    categories[key].allocated = addMoney(categories[key].allocated, eventAllocated(event));
+    categories[key].allocated = addMoney(
+      categories[key].allocated,
+      eventAllocated(event)
+    );
     categories[key].paid = addMoney(categories[key].paid, eventPaid(event));
   });
 
@@ -691,9 +673,7 @@ export function exportFinancialReportExcel(
   );
 }
 
-export function exportPendingPaymentsExcel(
-  payments: PendingPayment[]
-): Promise<void> {
+export function exportPendingPaymentsExcel(payments: PendingPayment[]): Promise<void> {
   if (!payments.length) {
     showToast("No pending payments available to export.");
     return Promise.resolve();
@@ -711,9 +691,7 @@ export function exportBudgetsExcel(
     return Promise.resolve();
   }
 
-  return saveWorkbook("MaxLedger-Budgets", [
-    budgetsSheet(budgets, transactions)
-  ]);
+  return saveWorkbook("MaxLedger-Budgets", [budgetsSheet(budgets, transactions)]);
 }
 
 export function exportCashDistributionExcel(

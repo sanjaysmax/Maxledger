@@ -7,7 +7,12 @@ const categories: HelpCategory[] = [
   { id: "b", title: "Backups", summary: "Keep data safe.", icon: "security" }
 ];
 
-function tutorial(id: string, categoryId: string, title: string, body: string): HelpTutorial {
+function tutorial(
+  id: string,
+  categoryId: string,
+  title: string,
+  body: string
+): HelpTutorial {
   return {
     id,
     categoryId,
@@ -37,16 +42,22 @@ describe("searchTutorials", () => {
   });
 
   it("requires every word to match", () => {
-    expect(searchTutorials("restore backup", tutorials, categories).map(item => item.id)).toEqual(["two"]);
+    expect(
+      searchTutorials("restore backup", tutorials, categories).map(item => item.id)
+    ).toEqual(["two"]);
     expect(searchTutorials("restore zebra", tutorials, categories)).toHaveLength(0);
   });
 
   it("ranks title matches above body matches", () => {
-    expect(searchTutorials("budget", tutorials, categories).map(item => item.id)).toEqual(["one", "two"]);
+    expect(searchTutorials("budget", tutorials, categories).map(item => item.id)).toEqual(
+      ["one", "two"]
+    );
   });
 
   it("matches the section name", () => {
-    expect(searchTutorials("budgets", tutorials, categories).map(item => item.id)).toContain("one");
+    expect(
+      searchTutorials("budgets", tutorials, categories).map(item => item.id)
+    ).toContain("one");
   });
 });
 

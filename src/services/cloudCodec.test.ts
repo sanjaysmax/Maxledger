@@ -121,9 +121,7 @@ describe("cloudCodec", () => {
     const damaged = {
       ...stored,
       payload:
-        stored.payload.slice(0, middle) +
-        "AAAAAAAA" +
-        stored.payload.slice(middle + 8)
+        stored.payload.slice(0, middle) + "AAAAAAAA" + stored.payload.slice(middle + 8)
     };
 
     await expect(unpackLedger(damaged)).rejects.toBeInstanceOf(CloudCodecError);

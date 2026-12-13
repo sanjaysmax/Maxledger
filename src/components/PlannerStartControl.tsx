@@ -3,7 +3,11 @@ import type { ChangeEvent, FormEvent } from "react";
 import MoneyText from "./MoneyText";
 import { formatDate, money } from "../services/format";
 import { fromPaise } from "../services/money";
-import { formatAmountInput, parseStartAmount, type PlannerStart } from "../services/plannerStart";
+import {
+  formatAmountInput,
+  parseStartAmount,
+  type PlannerStart
+} from "../services/plannerStart";
 
 const rupees = (paise: number): string => money(fromPaise(paise));
 
@@ -30,7 +34,8 @@ interface Props {
  * Collapsed by default: one row. Opens an inline form on tap.
  */
 export default function PlannerStartControl(props: Props) {
-  const { start, today, actualPaise, currentPaise, closingPaise, closingDate, canUndo } = props;
+  const { start, today, actualPaise, currentPaise, closingPaise, closingDate, canUndo } =
+    props;
 
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -124,13 +129,17 @@ export default function PlannerStartControl(props: Props) {
 
           <strong>
             <MoneyText text={rupees(currentPaise)} />
-            <span className="pl-start-tag">{custom ? "Your amount" : "Recorded balance"}</span>
+            <span className="pl-start-tag">
+              {custom ? "Your amount" : "Recorded balance"}
+            </span>
           </strong>
 
           {start && (
             <small className="pl-start-meta">
               Recorded balance {rupees(actualPaise)} is unchanged.
-              {stale ? ` You set this on ${formatDate(start.setOn)}. Update it if your cash has changed.` : ""}
+              {stale
+                ? ` You set this on ${formatDate(start.setOn)}. Update it if your cash has changed.`
+                : ""}
             </small>
           )}
         </div>

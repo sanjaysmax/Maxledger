@@ -49,7 +49,11 @@ export interface GenerationResult {
  * and moves each entry on. Safe to run any number of times: a second run finds
  * nothing due and changes nothing.
  */
-export function generateAutomatic(data: AppData, todayText: string, now: number): GenerationResult {
+export function generateAutomatic(
+  data: AppData,
+  todayText: string,
+  now: number
+): GenerationResult {
   const entries = data.recurringEntries;
 
   if (!entries || entries.length === 0) return { data, created: 0 };
@@ -69,7 +73,14 @@ export function generateAutomatic(data: AppData, todayText: string, now: number)
       if (dates.length === 0) break;
 
       for (const dueDate of dates) {
-        if (!isOccurrenceHandled(entry.id, dueDate, transactions, data.deletedTransactionIds)) {
+        if (
+          !isOccurrenceHandled(
+            entry.id,
+            dueDate,
+            transactions,
+            data.deletedTransactionIds
+          )
+        ) {
           transactions.push(buildOccurrenceTransaction(entry, dueDate, now));
           created += 1;
         }
@@ -105,21 +116,33 @@ export function dueForConfirmation(
   todayText: string
 ): DueForConfirmation[] {
   return (entries ?? [])
-    .filter(entry => entry.status === "active" && entry.mode === "manual" && entry.nextDueDate !== "")
+    .filter(
+      entry =>
+        entry.status === "active" && entry.mode === "manual" && entry.nextDueDate !== ""
+    )
     .map(entry => {
       const dates = dueOccurrences(entry, todayText);
 
       return { entry, dueDate: dates[0], moreDue: Math.max(0, dates.length - 1) };
     })
     .filter(item => item.dueDate !== undefined)
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.entry.name.localeCompare(b.entry.name));
+    .sort(
+      (a, b) =>
+        a.dueDate.localeCompare(b.dueDate) || a.entry.name.localeCompare(b.entry.name)
+    );
 }
 
 /** The entry only if it is active and `dueDate` is really its next date (guards stale taps). */
-function dueEntry(data: AppData, entryId: string, dueDate: string): RecurringEntry | undefined {
+function dueEntry(
+  data: AppData,
+  entryId: string,
+  dueDate: string
+): RecurringEntry | undefined {
   const entry = data.recurringEntries?.find(item => item.id === entryId);
 
-  return entry && entry.status === "active" && entry.nextDueDate === dueDate ? entry : undefined;
+  return entry && entry.status === "active" && entry.nextDueDate === dueDate
+    ? entry
+    : undefined;
 }
 
 function replaceEntry(data: AppData, entry: RecurringEntry): RecurringEntry[] {
@@ -140,7 +163,12 @@ export function confirmOccurrence(
 
   if (!entry) return data;
 
-  const transactions = isOccurrenceHandled(entry.id, dueDate, data.transactions, data.deletedTransactionIds)
+  const transactions = isOccurrenceHandled(
+    entry.id,
+    dueDate,
+    data.transactions,
+    data.deletedTransactionIds
+  )
     ? data.transactions
     : [...data.transactions, buildOccurrenceTransaction(entry, dueDate, now)];
 

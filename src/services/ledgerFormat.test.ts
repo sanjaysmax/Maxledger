@@ -2,9 +2,19 @@ import { describe, expect, it } from "vitest";
 import { decodeLedger, encodeLedger } from "./ledgerFormat";
 
 const ledger = () => ({
-  transactions: [{ id: "t1", amount: 125.5, type: "income" }, { id: "t2", amount: 0.1 }],
+  transactions: [
+    { id: "t1", amount: 125.5, type: "income" },
+    { id: "t2", amount: 0.1 }
+  ],
   pendingPayments: [
-    { id: "p1", expectedAmount: 1000.05, receipts: [{ id: "r1", amount: 300.2 }, { id: "r2", amount: 0.07 }] }
+    {
+      id: "p1",
+      expectedAmount: 1000.05,
+      receipts: [
+        { id: "r1", amount: 300.2 },
+        { id: "r2", amount: 0.07 }
+      ]
+    }
   ],
   categories: [],
   accounts: [],
@@ -24,7 +34,9 @@ const ledger = () => ({
 
 describe("ledger stored format", () => {
   it("stores every amount as whole paise and marks the version", () => {
-    const stored = encodeLedger(ledger()) as ReturnType<typeof ledger> & { dataVersion: number };
+    const stored = encodeLedger(ledger()) as ReturnType<typeof ledger> & {
+      dataVersion: number;
+    };
 
     expect(stored.dataVersion).toBe(2);
     expect(stored.transactions.map(t => t.amount)).toEqual([12550, 10]);
@@ -33,7 +45,9 @@ describe("ledger stored format", () => {
     expect(stored.budgets[0].amount).toBe(500000);
     expect(stored.cashDistributions[0].members[0].allocatedAmount).toBe(333333);
     expect(stored.cashDistributions[0].members[0].payments[0].amount).toBe(111111);
-    expect(Number.isInteger(stored.cashDistributions[0].members[1].allocatedAmount)).toBe(true);
+    expect(Number.isInteger(stored.cashDistributions[0].members[1].allocatedAmount)).toBe(
+      true
+    );
   });
 
   it("round-trips exactly", () => {
@@ -58,7 +72,12 @@ describe("ledger stored format", () => {
   });
 
   it("keeps missing lists missing and non-numbers untouched", () => {
-    const minimal = { transactions: [{ id: "t", amount: "abc" }], pendingPayments: [], categories: [], accounts: [] };
+    const minimal = {
+      transactions: [{ id: "t", amount: "abc" }],
+      pendingPayments: [],
+      categories: [],
+      accounts: []
+    };
     const stored = encodeLedger(minimal) as Record<string, unknown>;
     expect("budgets" in stored).toBe(false);
     expect("cashDistributions" in stored).toBe(false);

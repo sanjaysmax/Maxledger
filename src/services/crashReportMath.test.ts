@@ -3,7 +3,9 @@ import { cleanError, scrubText } from "./crashReportMath";
 
 describe("scrubText", () => {
   it("hides email addresses", () => {
-    expect(scrubText("failed for max@example.com today", 100)).toBe("failed for [email] today");
+    expect(scrubText("failed for max@example.com today", 100)).toBe(
+      "failed for [email] today"
+    );
   });
 
   it("hides long numbers but keeps short ones", () => {

@@ -224,9 +224,7 @@ export async function removeAppLockPin(): Promise<void> {
   if (!record) return;
 
   await save(
-    record.biometric
-      ? { ...record, salt: "", hash: "", failed: 0, lockedUntil: 0 }
-      : null
+    record.biometric ? { ...record, salt: "", hash: "", failed: 0, lockedUntil: 0 } : null
   );
 }
 

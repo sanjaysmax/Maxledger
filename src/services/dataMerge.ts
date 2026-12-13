@@ -134,14 +134,11 @@ export function migrateData(data: AppData): AppData {
     categories: [
       ...data.categories,
       ...DEFAULT_CATEGORIES.filter(
-        category =>
-          !existingIds.has(category.id) && !deletedIds.has(category.id)
+        category => !existingIds.has(category.id) && !deletedIds.has(category.id)
       )
     ],
     budgets: Array.isArray(data.budgets) ? data.budgets : [],
-    teamMembers: Array.isArray(data.teamMembers)
-      ? data.teamMembers
-      : [],
+    teamMembers: Array.isArray(data.teamMembers) ? data.teamMembers : [],
     cashDistributions: Array.isArray(data.cashDistributions)
       ? data.cashDistributions
       : [],
@@ -162,9 +159,7 @@ export function migrateData(data: AppData): AppData {
       cashDistributions: Array.isArray(data.cashDistributions)
         ? data.cashDistributions
         : [],
-      pendingPayments: Array.isArray(data.pendingPayments)
-        ? data.pendingPayments
-        : [],
+      pendingPayments: Array.isArray(data.pendingPayments) ? data.pendingPayments : [],
       deletedTransactionIds: Array.isArray(data.deletedTransactionIds)
         ? data.deletedTransactionIds
         : []
@@ -193,11 +188,13 @@ export function effectiveTime(
   return time > now + MAX_CLOCK_AHEAD_MS ? now : time;
 }
 
-export function mergeRecords<T extends {
-  id: string;
-  updatedAt?: number;
-  createdAt?: number;
-}>(local: T[], cloud: T[], now: number = Date.now()): T[] {
+export function mergeRecords<
+  T extends {
+    id: string;
+    updatedAt?: number;
+    createdAt?: number;
+  }
+>(local: T[], cloud: T[], now: number = Date.now()): T[] {
   const records = new Map<string, T>();
 
   for (const item of local) {
@@ -215,8 +212,7 @@ export function mergeRecords<T extends {
   return Array.from(records.values());
 }
 
-const stamp = (item: { updatedAt?: number; createdAt?: number }) =>
-  effectiveTime(item);
+const stamp = (item: { updatedAt?: number; createdAt?: number }) => effectiveTime(item);
 
 /**
  * Merges two copies of the pending payments.
@@ -264,18 +260,14 @@ export function mergePendingPayments(
 }
 
 /** Ids of every payment recorded inside the given cash distribution events. */
-export function distributionPaymentIds(
-  events: CashDistribution[] | undefined
-): string[] {
+export function distributionPaymentIds(events: CashDistribution[] | undefined): string[] {
   return (events || []).flatMap(event =>
     event.members.flatMap(member => (member.payments || []).map(payment => payment.id))
   );
 }
 
 /** Ids of every member listed inside the given cash distribution events. */
-export function distributionMemberIds(
-  events: CashDistribution[] | undefined
-): string[] {
+export function distributionMemberIds(events: CashDistribution[] | undefined): string[] {
   return (events || []).flatMap(event => event.members.map(member => member.id));
 }
 
@@ -337,7 +329,10 @@ export function mergeCashDistributions(
       const seen = new Set<string>();
       const payments: DistributionPayment[] = [];
 
-      for (const payment of [...(member.payments || []), ...(otherMember?.payments || [])]) {
+      for (const payment of [
+        ...(member.payments || []),
+        ...(otherMember?.payments || [])
+      ]) {
         if (seen.has(payment.id) || removedIds.has(payment.id)) continue;
 
         seen.add(payment.id);
@@ -400,10 +395,9 @@ export function mergeData(
     ...(cloud.deletedTransactionIds || [])
   ]);
 
-  const transactions = mergeRecords(
-    local.transactions,
-    cloud.transactions
-  ).filter(transaction => !deletedIds.has(transaction.id));
+  const transactions = mergeRecords(local.transactions, cloud.transactions).filter(
+    transaction => !deletedIds.has(transaction.id)
+  );
 
   const keep = <T extends { id: string }>(items: T[]) =>
     items.filter(item => !deletedIds.has(item.id));
@@ -418,61 +412,55 @@ export function mergeData(
     }
   }
 
-  return settleDeletedIds(migrateData({
-    transactions,
-    pendingPayments: keep(
-      mergePendingPayments(
-        local.pendingPayments,
-        cloud.pendingPayments,
-        removedReceiptIds
+  return settleDeletedIds(
+    migrateData({
+      transactions,
+      pendingPayments: keep(
+        mergePendingPayments(
+          local.pendingPayments,
+          cloud.pendingPayments,
+          removedReceiptIds
+        )
+      ),
+      categories: cleanParents(keep(mergeRecords(local.categories, cloud.categories))),
+      accounts: keep(mergeRecords(local.accounts, cloud.accounts)),
+      budgets: keep(mergeRecords(local.budgets || [], cloud.budgets || [])),
+      teamMembers: keep(mergeRecords(local.teamMembers || [], cloud.teamMembers || [])),
+      // Left undefined when neither side has saved a list yet, so the starter
+      // categories are added once, by migrateData.
+      eventCategories:
+        local.eventCategories === undefined && cloud.eventCategories === undefined
+          ? undefined
+          : keep(mergeRecords(local.eventCategories || [], cloud.eventCategories || [])),
+      eventClients:
+        local.eventClients === undefined && cloud.eventClients === undefined
+          ? undefined
+          : keep(mergeRecords(local.eventClients || [], cloud.eventClients || [])),
+      cashDistributions: keep(
+        mergeCashDistributions(
+          local.cashDistributions || [],
+          cloud.cashDistributions || [],
+          deletedIds
+        )
+      ),
+      // Left undefined when neither side has any, so old data stays unchanged.
+      recurringEntries:
+        local.recurringEntries === undefined && cloud.recurringEntries === undefined
+          ? undefined
+          : keep(
+              mergeRecords(local.recurringEntries || [], cloud.recurringEntries || [])
+            ),
+      deletedTransactionIds: Array.from(deletedIds),
+      deletedAt: mergeDeletedAt(local.deletedAt, cloud.deletedAt),
+      // Keep the restore marker so it is not wiped by the next ordinary save.
+      restoreEpoch: localEpoch || undefined,
+      dashboardPreferences: newerPreferences(
+        local.dashboardPreferences,
+        cloud.dashboardPreferences
       )
-    ),
-    categories: cleanParents(keep(mergeRecords(local.categories, cloud.categories))),
-    accounts: keep(mergeRecords(local.accounts, cloud.accounts)),
-    budgets: keep(
-      mergeRecords(local.budgets || [], cloud.budgets || [])
-    ),
-    teamMembers: keep(
-      mergeRecords(local.teamMembers || [], cloud.teamMembers || [])
-    ),
-    // Left undefined when neither side has saved a list yet, so the starter
-    // categories are added once, by migrateData.
-    eventCategories:
-      local.eventCategories === undefined && cloud.eventCategories === undefined
-        ? undefined
-        : keep(
-            mergeRecords(
-              local.eventCategories || [],
-              cloud.eventCategories || []
-            )
-          ),
-    eventClients:
-      local.eventClients === undefined && cloud.eventClients === undefined
-        ? undefined
-        : keep(mergeRecords(local.eventClients || [], cloud.eventClients || [])),
-    cashDistributions: keep(
-      mergeCashDistributions(
-        local.cashDistributions || [],
-        cloud.cashDistributions || [],
-        deletedIds
-      )
-    ),
-    // Left undefined when neither side has any, so old data stays unchanged.
-    recurringEntries:
-      local.recurringEntries === undefined && cloud.recurringEntries === undefined
-        ? undefined
-        : keep(
-            mergeRecords(local.recurringEntries || [], cloud.recurringEntries || [])
-          ),
-    deletedTransactionIds: Array.from(deletedIds),
-    deletedAt: mergeDeletedAt(local.deletedAt, cloud.deletedAt),
-    // Keep the restore marker so it is not wiped by the next ordinary save.
-    restoreEpoch: localEpoch || undefined,
-    dashboardPreferences: newerPreferences(
-      local.dashboardPreferences,
-      cloud.dashboardPreferences
-    )
-  }), now);
+    }),
+    now
+  );
 }
 
 export function mergeWithCloud(local: AppData, cloud: unknown): AppData {

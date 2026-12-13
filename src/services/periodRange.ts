@@ -26,10 +26,7 @@ export interface PeriodRange {
  * Turns a Day / Month / Year / Custom range choice into a from-to date range
  * (YYYY-MM-DD strings, compared as text) and a label for the report heading.
  */
-export function computePeriodRange(
-  mode: PeriodMode,
-  values: PeriodValues
-): PeriodRange {
+export function computePeriodRange(mode: PeriodMode, values: PeriodValues): PeriodRange {
   if (mode === "daily") {
     return {
       from: values.day,

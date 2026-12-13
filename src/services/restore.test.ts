@@ -234,7 +234,9 @@ describe("validateAppData: skipping bad records", () => {
       amount: -1
     }));
 
-    const result = validateAppData(backupData({ transactions: [goodTransaction, ...bad] }));
+    const result = validateAppData(
+      backupData({ transactions: [goodTransaction, ...bad] })
+    );
 
     expect(result.skipped).toBe(10);
     expect(result.issues).toHaveLength(7);
@@ -383,7 +385,9 @@ describe("describeBackup", () => {
   it("warns about skipped records", () => {
     const text = describeBackup(
       validateAppData(
-        backupData({ transactions: [goodTransaction, { ...goodTransaction, id: "x", amount: -1 }] })
+        backupData({
+          transactions: [goodTransaction, { ...goodTransaction, id: "x", amount: -1 }]
+        })
       )
     );
 

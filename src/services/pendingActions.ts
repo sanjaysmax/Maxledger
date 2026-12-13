@@ -136,9 +136,7 @@ export function deleteTransactionEntry(
               : payment
           )
         : current.pendingPayments,
-      deletedTransactionIds: [
-        ...new Set([...(current.deletedTransactionIds || []), id])
-      ]
+      deletedTransactionIds: [...new Set([...(current.deletedTransactionIds || []), id])]
     },
     label: removed.paymentId ? "Payment entry deleted" : "Transaction deleted"
   };
@@ -149,10 +147,7 @@ export function deleteTransactionEntry(
  * payments created. All their ids are remembered as deleted. Returns null
  * when there is no such payment.
  */
-export function deletePendingPaymentEntry(
-  current: AppData,
-  id: string
-): AppData | null {
+export function deletePendingPaymentEntry(current: AppData, id: string): AppData | null {
   const removed = current.pendingPayments.find(item => item.id === id);
 
   if (!removed) return null;
