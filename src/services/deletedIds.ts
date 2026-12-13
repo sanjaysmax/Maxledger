@@ -97,3 +97,16 @@ export function mergeDeletedAt(
 
   return result;
 }
+
+/** Adds the ids of removed items to the list of deleted ids (so sync keeps them deleted). */
+export function withDeleted<T extends { id: string }>(
+  current: AppData,
+  before: T[] | undefined,
+  after: T[]
+): string[] {
+  const kept = new Set(after.map(item => item.id));
+
+  const removed = (before || []).filter(item => !kept.has(item.id)).map(item => item.id);
+
+  return Array.from(new Set([...(current.deletedTransactionIds || []), ...removed]));
+}
