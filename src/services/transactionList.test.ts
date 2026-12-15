@@ -4,6 +4,7 @@ import {
   dayLabel,
   filterAndSortTransactions,
   groupTransactionsByDay,
+  limitDayGroups,
   type TransactionListOptions
 } from "./transactionList";
 
@@ -158,5 +159,46 @@ describe("dayLabel", () => {
     expect(dayLabel("2026-11-30")).toBe("Yesterday");
     expect(dayLabel("")).toBe("No date");
     expect(dayLabel("soon")).toBe("soon");
+  });
+});
+
+describe("limitDayGroups", () => {
+  const groups = groupTransactionsByDay([
+    tx("a", { date: "2026-12-05" }),
+    tx("b", { date: "2026-12-05" }),
+    tx("c", { date: "2026-12-04" }),
+    tx("d", { date: "2026-12-03" }),
+    tx("e", { date: "2026-12-03" })
+  ]);
+
+  it("keeps everything when the limit is large enough", () => {
+    const result = limitDayGroups(groups, 5);
+
+    expect(result.groups).toBe(groups);
+    expect(result.shown).toBe(5);
+    expect(result.total).toBe(5);
+  });
+
+  it("shows the newest rows first and cuts inside a day when needed", () => {
+    const result = limitDayGroups(groups, 4);
+
+    expect(result.groups.map(group => group.items.map(item => item.id))).toEqual([
+      ["a", "b"],
+      ["c"],
+      ["d"]
+    ]);
+    expect(result.shown).toBe(4);
+    expect(result.total).toBe(5);
+  });
+
+  it("does not change the original groups", () => {
+    limitDayGroups(groups, 1);
+
+    expect(groups[0].items).toHaveLength(2);
+  });
+
+  it("handles no groups and a limit of zero", () => {
+    expect(limitDayGroups([], 200)).toEqual({ groups: [], shown: 0, total: 0 });
+    expect(limitDayGroups(groups, 0).groups).toEqual([]);
   });
 });
