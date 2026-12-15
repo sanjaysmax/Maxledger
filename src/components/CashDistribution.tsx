@@ -1024,7 +1024,7 @@ export default function CashDistribution({
         const value = parseAllocation(amounts[id] ?? "");
 
         if (value === null) {
-          showToast("Enter a valid allocation for each selected member.");
+          showToast("Enter an allocation above 0 for each selected member.");
           return;
         }
 
