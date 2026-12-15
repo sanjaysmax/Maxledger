@@ -356,7 +356,7 @@ function eventEntries(input: CalendarInput, from: string, to: string): CalendarE
     }
 
     for (const member of event.members) {
-      for (const payment of member.payments) {
+      for (const payment of member.payments ?? []) {
         if (
           !isRealDate(payment.paidDate) ||
           payment.paidDate < from ||
