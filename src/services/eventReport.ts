@@ -33,7 +33,7 @@ import {
   summaryCards,
   table
 } from "./reportTemplate";
-import type { SheetDefinition } from "./xlsx";
+import type { CellValue, SheetDefinition } from "./xlsx";
 
 /** Suggested names for event expenses. Custom names are always allowed. */
 export const EVENT_EXPENSE_PRESETS = [
@@ -158,37 +158,47 @@ const signed = (value: number) => (value < 0 ? `-${money(-value)}` : money(value
 export function eventReportSheets(report: EventReport): SheetDefinition[] {
   const { event, profit } = report;
 
+  // [label, value, is it money]. Money rows get the money format; the margin
+  // and percentage rows stay plain numbers.
+  const summary: Array<[string, CellValue, boolean]> = [
+    ["Event", event.eventName, false],
+    ["Event date", event.eventAttendedDate, false],
+    ...(event.clientName
+      ? [["Client (sender)", event.clientName, false] as [string, CellValue, boolean]]
+      : []),
+    ["Location", event.location ?? "", false],
+    ["Category", event.category ?? "", false],
+    ["Generated", report.generatedOn, false],
+    ["Revenue received", profit.revenue, true],
+    ["Team paid", profit.teamPaid, true],
+    ["Other expenses", profit.otherExpenses, true],
+    ["Profit", profit.profit, true],
+    [
+      "Margin %",
+      profit.margin === null ? "n/a" : Math.round(profit.margin * 100) / 100,
+      false
+    ],
+    ["Expected from customers", profit.expected, true],
+    ["Outstanding from customers (not profit)", profit.outstanding, true],
+    ["Team assigned", profit.teamAllocated, true],
+    ["Team still owed (not an expense yet)", profit.teamUnpaid, true],
+    [
+      "Payment completion %",
+      profit.collectedPercent === null
+        ? "n/a"
+        : Math.round(profit.collectedPercent * 100) / 100,
+      false
+    ]
+  ];
+
   return [
     {
       name: "Summary",
       headers: ["Item", "Value"],
-      rows: [
-        ["Event", event.eventName],
-        ["Event date", event.eventAttendedDate],
-        ...(event.clientName ? [["Client (sender)", event.clientName]] : []),
-        ["Location", event.location ?? ""],
-        ["Category", event.category ?? ""],
-        ["Generated", report.generatedOn],
-        ["Revenue received", profit.revenue],
-        ["Team paid", profit.teamPaid],
-        ["Other expenses", profit.otherExpenses],
-        ["Profit", profit.profit],
-        [
-          "Margin %",
-          profit.margin === null ? "n/a" : Math.round(profit.margin * 100) / 100
-        ],
-        ["Expected from customers", profit.expected],
-        ["Outstanding from customers (not profit)", profit.outstanding],
-        ["Team assigned", profit.teamAllocated],
-        ["Team still owed (not an expense yet)", profit.teamUnpaid],
-        [
-          "Payment completion %",
-          profit.collectedPercent === null
-            ? "n/a"
-            : Math.round(profit.collectedPercent * 100) / 100
-        ]
-      ],
-      moneyColumns: []
+      rows: summary.map(([label, value]) => [label, value]),
+      moneyCells: summary.flatMap(([, , isMoney], row) =>
+        isMoney ? [{ row, column: 1 }] : []
+      )
     },
     {
       name: "Customer payments",
