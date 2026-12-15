@@ -1,0 +1,34 @@
+name: Weekly dependency audit
+
+# Checks the packages the app ships for known problems once a week, instead of
+# on every push, so a new advisory does not turn every commit red. It can also
+# be started by hand from the Actions tab.
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      # Fails on a high or critical problem in a package the app ships.
+      - name: Check dependencies for known problems
+        run: npm audit --omit=dev --audit-level=high
