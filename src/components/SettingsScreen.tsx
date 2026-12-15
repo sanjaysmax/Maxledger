@@ -1,5 +1,13 @@
 import { useState, type ReactNode } from "react";
-import { Bell, ChevronRight, Cloud, FileText, HelpCircle, ShieldCheck, User } from "lucide-react";
+import {
+  Bell,
+  ChevronRight,
+  Cloud,
+  FileText,
+  HelpCircle,
+  ShieldCheck,
+  User
+} from "lucide-react";
 import AccountSettings from "./AccountSettings";
 import LegalScreen from "./LegalScreen";
 import ReportProblem from "./ReportProblem";
