@@ -7,7 +7,8 @@ import {
   verifyAppLockPin,
   type AppLockInfo
 } from "../services/appLock";
-import { shouldLock } from "../services/appLockMath";
+import { shouldLockAfterAway, type AwayMark } from "../services/appLockMath";
+import { monotonicNowMs } from "../services/secureClock";
 import { authenticateBiometric } from "../services/biometric";
 import { confirmAction } from "../services/confirm";
 import { auth, logout } from "../services/supabase";
@@ -35,7 +36,7 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
   // Counts wrong PINs so the dots can shake (visual only).
   const [shakeTick, setShakeTick] = useState(0);
   const wasEnabled = useRef<boolean | null>(null);
-  const hiddenAt = useRef<number | null>(null);
+  const hiddenAt = useRef<AwayMark | null>(null);
   const infoRef = useRef<AppLockInfo | null>(null);
   const lockRef = useRef<HTMLDivElement>(null);
   // The system fingerprint prompt briefly pauses the app. Ignore that, or the
@@ -74,19 +75,49 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
       }
 
       if (document.hidden) {
-        hiddenAt.current = Date.now();
+        // The native timer cannot be changed by moving the phone date. It is
+        // read a moment after hiding; if that read is late, the phone clock
+        // below still counts, because the longer of the two is used.
+        const mark: AwayMark = { wall: Date.now(), elapsed: null };
+        hiddenAt.current = mark;
+        void monotonicNowMs().then(ms => {
+          mark.elapsed = ms;
+        });
         return;
       }
 
+      const mark = hiddenAt.current;
+      hiddenAt.current = null;
+
       const current = infoRef.current;
 
-      if (current?.enabled && shouldLock(hiddenAt.current, Date.now(), current.delayMs)) {
+      if (!mark || !current?.enabled) return;
+
+      const lockNow = () => {
         setPin("");
         setMessage("");
         setLocked(true);
+      };
+      const wallNow = Date.now();
+
+      // Phone clock first (also catches a date moved back), then the native timer.
+      if (shouldLockAfterAway(mark, { wall: wallNow, elapsed: null }, current.delayMs)) {
+        lockNow();
+        return;
       }
 
-      hiddenAt.current = null;
+      void monotonicNowMs().then(elapsedNow => {
+        if (
+          elapsedNow !== null &&
+          shouldLockAfterAway(
+            mark,
+            { wall: wallNow, elapsed: elapsedNow },
+            current.delayMs
+          )
+        ) {
+          lockNow();
+        }
+      });
     }
 
     document.addEventListener("visibilitychange", onVisibility);
