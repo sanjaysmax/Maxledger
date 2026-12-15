@@ -24,6 +24,7 @@ import { isReducedMotion } from "../services/motionPref";
 import { categoryPath, childrenOf, rolledUpAmount } from "../services/categoryTree";
 import MoneyText from "./MoneyText";
 import { addMoney, subMoney, sumMoney } from "../services/money";
+import { parseMoney } from "../services/validation";
 
 export type { Budget } from "../types";
 
@@ -90,9 +91,9 @@ export default function BudgetManager({
   function saveBudget(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const value = Number(amount);
+    const value = parseMoney(amount);
 
-    if (!Number.isFinite(value) || value <= 0) {
+    if (value === null) {
       showToast("Enter a valid budget amount.");
       return;
     }
