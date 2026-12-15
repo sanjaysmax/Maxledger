@@ -123,6 +123,26 @@ describe("event report", () => {
     expect(sheets[3].rows[0]).toContain("Paid");
   });
 
+  it("formats the money rows of the Summary sheet as money, and only those", () => {
+    const summary = eventReportSheets(report)[0];
+    const labelAt = (row: number) => String(summary.rows[row][0]);
+    const moneyLabels = (summary.moneyCells ?? []).map(cell => labelAt(cell.row));
+
+    expect(summary.moneyCells?.every(cell => cell.column === 1)).toBe(true);
+    expect(moneyLabels.sort()).toEqual(
+      [
+        "Revenue received",
+        "Team paid",
+        "Other expenses",
+        "Profit",
+        "Expected from customers",
+        "Outstanding from customers (not profit)",
+        "Team assigned",
+        "Team still owed (not an expense yet)"
+      ].sort()
+    );
+  });
+
   it("handles an event with no expenses, payments or team", () => {
     const empty = buildEventReport({ ...event, members: [] }, [], [], TODAY);
 
