@@ -11,7 +11,14 @@ import {
   FolderOpen,
   Search
 } from "lucide-react";
-import type { Budget, Category, Transaction } from "../types";
+import type {
+  Budget,
+  Category,
+  PendingPayment,
+  RecurringEntry,
+  Transaction
+} from "../types";
+import { renameCategoryEverywhere } from "../services/categoryRename";
 import { confirmAction } from "../services/confirm";
 import { showToast } from "../services/toast";
 import { emojiFor } from "../services/emoji";
@@ -64,10 +71,14 @@ interface Props {
   categories: Category[];
   transactions: Transaction[];
   budgets: Budget[];
+  recurringEntries: RecurringEntry[];
+  pendingPayments: PendingPayment[];
   onChange: (
     categories: Category[],
     transactions: Transaction[],
-    budgets: Budget[]
+    budgets: Budget[],
+    recurringEntries: RecurringEntry[],
+    pendingPayments: PendingPayment[]
   ) => void;
 }
 
@@ -75,6 +86,8 @@ export default function CategoryManager({
   categories,
   transactions,
   budgets,
+  recurringEntries,
+  pendingPayments,
   onChange
 }: Props) {
   const [name, setName] = useState("");
@@ -286,6 +299,17 @@ export default function CategoryManager({
         return;
       }
 
+      if (
+        typeChanged &&
+        oldCategory.type === "income" &&
+        pendingPayments.some(p => p.category === oldCategory.name)
+      ) {
+        showToast(
+          `"${oldCategory.name}" is used by pending payments. Change their category in Pending before turning it into an expense category.`
+        );
+        return;
+      }
+
       if (typeChanged && usedBy.length > 0) {
         const confirmed = await confirmAction(
           `${usedBy.length} transaction${usedBy.length === 1 ? "" : "s"} use "${oldCategory.name}". Changing it from ${oldCategory.type} to ${type} converts all of them to ${type}.`,
@@ -312,23 +336,25 @@ export default function CategoryManager({
           : c
       );
 
-      const updatedTransactions = transactions.map(t =>
-        t.category === oldCategory.name && t.type === oldCategory.type
-          ? { ...t, category: cleanName, type, updatedAt: now }
-          : t
+      // Transactions, budgets, recurring entries and pending payments all store
+      // the category name, so the rename has to reach every one of them.
+      const renamed = renameCategoryEverywhere({
+        old: { name: oldCategory.name, type: oldCategory.type },
+        next: { name: cleanName, type },
+        transactions,
+        budgets,
+        recurringEntries,
+        pendingPayments,
+        now
+      });
+
+      onChange(
+        adopt(updatedCategories),
+        renamed.transactions,
+        renamed.budgets,
+        renamed.recurringEntries,
+        renamed.pendingPayments
       );
-
-      // Budgets store the category name, so a rename must follow through.
-      const updatedBudgets =
-        oldCategory.type === "expense" && oldCategory.name !== cleanName
-          ? budgets.map(b =>
-              b.category === oldCategory.name
-                ? { ...b, category: cleanName, updatedAt: now }
-                : b
-            )
-          : budgets;
-
-      onChange(adopt(updatedCategories), updatedTransactions, updatedBudgets);
     } else {
       const newCategory: Category = {
         id: newId,
@@ -342,7 +368,13 @@ export default function CategoryManager({
         updatedAt: Date.now()
       };
 
-      onChange(adopt([...categories, newCategory]), transactions, budgets);
+      onChange(
+        adopt([...categories, newCategory]),
+        transactions,
+        budgets,
+        recurringEntries,
+        pendingPayments
+      );
     }
 
     resetForm();
@@ -415,7 +447,9 @@ export default function CategoryManager({
           c.parentId === category.id ? { ...c, parentId: undefined, updatedAt: now } : c
         ),
       transactions,
-      budgets
+      budgets,
+      recurringEntries,
+      pendingPayments
     );
 
     if (editingId === category.id) resetForm();
