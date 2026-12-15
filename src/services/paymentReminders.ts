@@ -122,6 +122,34 @@ async function cancelAll(): Promise<void> {
 // Runs one re-plan at a time, so two quick edits cannot interleave.
 let queue: Promise<void> = Promise.resolve();
 
+/**
+ * Removes every scheduled reminder, whatever the switches say. Used when the
+ * person signs out, another account signs in, or the account is deleted, so
+ * names and amounts of the old account never appear on the lock screen.
+ * Runs in the same queue as the re-plan, so the two cannot interleave.
+ */
+export function cancelAllReminders(): Promise<void> {
+  queue = queue.then(async () => {
+    if (!native()) return;
+
+    try {
+      await cancelAll();
+    } catch (error) {
+      console.warn("Could not cancel reminders:", error);
+    }
+  });
+
+  return queue;
+}
+
+/** True when the signed-in account went away or was replaced by another one. */
+export function accountChanged(
+  previousUid: string | null,
+  nextUid: string | null
+): boolean {
+  return previousUid !== null && previousUid !== nextUid;
+}
+
 /** Replaces every scheduled reminder with the plan for this data. */
 export function syncPaymentReminders(
   payments: PendingPayment[],
