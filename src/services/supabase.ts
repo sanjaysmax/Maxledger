@@ -415,41 +415,16 @@ function stableStringify(value: unknown): string {
   );
 }
 
-/** Newest backups kept per person, for each of manual and automatic. */
-const KEEP_BACKUPS_PER_KIND = 5;
+/**
+ * How many backups are kept is decided by the database (trigger
+ * ledger_backups_trim in migration 0002): the newest 5 of each kind.
+ */
 
-async function trimCloudBackups(id: string) {
-  const { data, error } = await supabase
-    .from("ledger_backups")
-    .select("id, kind")
-    .eq("user_id", id)
-    .order("created_at", { ascending: false })
-    .limit(500);
-
-  if (error) throw new Error(error.message);
-
-  const seen = { manual: 0, automatic: 0 };
-  const oldIds: string[] = [];
-
-  for (const item of data ?? []) {
-    const kind = item.kind === "automatic" ? "automatic" : "manual";
-    seen[kind] += 1;
-
-    if (seen[kind] > KEEP_BACKUPS_PER_KIND) oldIds.push(item.id as string);
-  }
-
-  if (oldIds.length === 0) return;
-
-  const { error: deleteError } = await supabase
-    .from("ledger_backups")
-    .delete()
-    .in("id", oldIds);
-
-  if (deleteError) throw new Error(deleteError.message);
-}
+/** An automatic backup is taken at most this often, counted from the database. */
+const AUTO_BACKUP_MIN_AGE_MS = 12 * 60 * 60 * 1000;
 
 export async function createCloudBackup(_userId: string, data: unknown) {
-  const id = await cloudUserId();
+  await cloudUserId();
   const { stored } = await prepareForCloud(data, { compress: true });
 
   const { error } = await supabase
@@ -457,12 +432,34 @@ export async function createCloudBackup(_userId: string, data: unknown) {
     .insert({ data: stored, kind: "manual" });
 
   if (error) throw new Error(error.message);
-
-  await trimCloudBackups(id);
 }
 
 async function runAutomaticCloudBackup(data: unknown) {
   const id = await cloudUserId();
+
+  // The time of the last automatic backup comes from the database, not from
+  // memory, so closing and reopening the app cannot use up all the backups
+  // within a few hours.
+  const { data: newestAutomatic, error: ageError } = await supabase
+    .from("ledger_backups")
+    .select("created_at")
+    .eq("user_id", id)
+    .eq("kind", "automatic")
+    .order("created_at", { ascending: false })
+    .limit(1);
+
+  if (ageError) throw new Error(ageError.message);
+
+  if (newestAutomatic && newestAutomatic.length > 0) {
+    const taken = Date.parse(String(newestAutomatic[0].created_at));
+    const age = Date.now() - taken;
+
+    // A phone clock set behind the server gives a negative age: take the
+    // backup then, which is the safe side.
+    if (!Number.isNaN(taken) && age >= 0 && age < AUTO_BACKUP_MIN_AGE_MS) {
+      return false;
+    }
+  }
 
   const { data: latest, error } = await supabase
     .from("ledger_backups")
@@ -482,8 +479,6 @@ async function runAutomaticCloudBackup(data: unknown) {
         stableStringify(encodeLedger(removeUndefined(data))) ===
         stableStringify(latestData)
       ) {
-        // Nothing new to save, but still apply the keep-5 rule to old backups.
-        await trimCloudBackups(id);
         return false;
       }
     } catch {
@@ -499,8 +494,6 @@ async function runAutomaticCloudBackup(data: unknown) {
     .insert({ data: stored, kind: "automatic" });
 
   if (insertError) throw new Error(insertError.message);
-
-  await trimCloudBackups(id);
 
   return true;
 }
@@ -525,48 +518,58 @@ const createdMillis = (value: unknown): number => {
   return Number.isNaN(millis) ? 0 : millis;
 };
 
-export async function getCloudBackups(_userId: string) {
+export interface CloudBackupInfo {
+  id: string;
+  createdAt: string;
+  kind: "automatic" | "manual";
+}
+
+/**
+ * The list of restore points: only the id, the time and the kind. The ledgers
+ * themselves are not downloaded or unpacked here, so a long list of large
+ * backups cannot use up the phone's memory on the screen needed for recovery.
+ * Use getCloudBackupData for the one backup the person picks.
+ */
+export async function getCloudBackups(_userId: string): Promise<CloudBackupInfo[]> {
   const id = await cloudUserId();
 
   const { data, error } = await supabase
     .from("ledger_backups")
-    .select("id, data, created_at, kind")
+    .select("id, created_at, kind")
     .eq("user_id", id)
     .order("created_at", { ascending: false })
     .limit(30);
 
   if (error) throw new Error(error.message);
 
-  const rows = data ?? [];
-
-  const results = await Promise.allSettled(
-    rows.map(async item => ({
+  return (data ?? [])
+    .map(item => ({
       id: item.id as string,
-      data: await readStoredLedger(item.data),
       createdAt: item.created_at as string,
       kind: (item.kind === "automatic" ? "automatic" : "manual") as "automatic" | "manual"
     }))
-  );
-
-  const readable = results
-    .flatMap(result => (result.status === "fulfilled" ? [result.value] : []))
     .sort((a, b) => createdMillis(b.createdAt) - createdMillis(a.createdAt));
+}
 
-  // One damaged backup should not hide the rest. If none can be read,
-  // say so instead of showing an empty list.
-  if (results.length > 0 && readable.length === 0) {
-    const first = results.find(result => result.status === "rejected");
+/** One backup's ledger, unpacked, so it can be previewed before restoring. */
+export async function getCloudBackupData(
+  _userId: string,
+  backupId: string
+): Promise<unknown> {
+  const id = await cloudUserId();
 
-    throw first && first.status === "rejected"
-      ? first.reason
-      : new Error("Cloud backups could not be read.");
-  }
+  const { data: backup, error } = await supabase
+    .from("ledger_backups")
+    .select("data")
+    .eq("id", backupId)
+    .eq("user_id", id)
+    .maybeSingle();
 
-  if (readable.length < results.length) {
-    console.warn("Some cloud backups could not be read and were skipped.");
-  }
+  if (error) throw new Error(error.message);
+  if (!backup) throw new Error("Backup not found.");
+  if (!backup.data) throw new Error("Backup data is empty.");
 
-  return readable;
+  return readStoredLedger(backup.data);
 }
 
 export async function restoreCloudBackup(_userId: string, backupId: string) {
