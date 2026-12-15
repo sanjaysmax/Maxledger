@@ -8,8 +8,10 @@ import {
   lockoutSeconds,
   randomSalt,
   safeEqual,
-  toBase64
+  toBase64,
+  waitMsLeft
 } from "./appLockMath";
+import { monotonicNowMs } from "./secureClock";
 
 /**
  * PIN app lock. The settings are kept on this device only (they are not
@@ -28,6 +30,9 @@ interface LockRecord {
   biometric: boolean;
   failed: number;
   lockedUntil: number;
+  /** Native timer readings for the running wait (see waitMsLeft). */
+  lockStartElapsed?: number;
+  lockedUntilElapsed?: number;
 }
 
 export type UnlockResult =
@@ -92,7 +97,13 @@ async function load(): Promise<LockRecord | null> {
               : DEFAULT_LOCK_DELAY_MS,
             biometric: parsed.biometric === true,
             failed: Number(parsed.failed) || 0,
-            lockedUntil: Number(parsed.lockedUntil) || 0
+            lockedUntil: Number(parsed.lockedUntil) || 0,
+            lockStartElapsed: Number.isFinite(parsed.lockStartElapsed)
+              ? Number(parsed.lockStartElapsed)
+              : undefined,
+            lockedUntilElapsed: Number.isFinite(parsed.lockedUntilElapsed)
+              ? Number(parsed.lockedUntilElapsed)
+              : undefined
           }
         : null;
   } catch {
@@ -158,7 +169,10 @@ export async function getAppLockInfo(): Promise<AppLockInfo> {
     length: record.length,
     delayMs: record.delayMs,
     biometric: record.biometric,
-    waitSeconds: Math.max(0, Math.ceil((record.lockedUntil - Date.now()) / 1000))
+    waitSeconds: Math.ceil(
+      waitMsLeft(record, { wallNow: Date.now(), elapsedNow: await monotonicNowMs() }) /
+        1000
+    )
   };
 }
 
@@ -253,16 +267,23 @@ async function verifyPinOnce(pin: string): Promise<UnlockResult> {
   if (!hasPinHash(record)) return { ok: false, wait: 0 };
 
   const now = Date.now();
+  const leftMs = waitMsLeft(record, { wallNow: now, elapsedNow: await monotonicNowMs() });
 
-  if (record.lockedUntil > now) {
-    return { ok: false, wait: Math.ceil((record.lockedUntil - now) / 1000) };
+  if (leftMs > 0) {
+    return { ok: false, wait: Math.ceil(leftMs / 1000) };
   }
 
   const hash = await hashPin(pin, fromBase64(record.salt), record.iterations);
 
   if (safeEqual(hash, record.hash)) {
     if (record.failed || record.lockedUntil) {
-      cache = { ...record, failed: 0, lockedUntil: 0 };
+      cache = {
+        ...record,
+        failed: 0,
+        lockedUntil: 0,
+        lockStartElapsed: undefined,
+        lockedUntilElapsed: undefined
+      };
       await save(cache);
     }
     return { ok: true };
@@ -271,10 +292,15 @@ async function verifyPinOnce(pin: string): Promise<UnlockResult> {
   const failed = record.failed + 1;
   const wait = lockoutSeconds(failed);
 
+  // Read the native timer again: the hash above took a moment.
+  const startElapsed = wait ? await monotonicNowMs() : null;
+
   await save({
     ...record,
     failed,
-    lockedUntil: wait ? now + wait * 1000 : 0
+    lockedUntil: wait ? now + wait * 1000 : 0,
+    lockStartElapsed: startElapsed ?? undefined,
+    lockedUntilElapsed: startElapsed === null ? undefined : startElapsed + wait * 1000
   });
 
   return wait
