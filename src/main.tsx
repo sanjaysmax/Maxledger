@@ -9,6 +9,7 @@ import AppLockGate from "./components/AppLockGate";
 import { Preferences } from "@capacitor/preferences";
 import { INTRO_TUTORIAL_ID, requestHelp } from "./services/helpLaunch";
 import { auth, onAuthStateChanged } from "./services/supabase";
+import { accountChanged, cancelAllReminders } from "./services/paymentReminders";
 import { onGuestModeChange, readGuestMode, setGuestMode } from "./services/guestMode";
 import { startCrashReporting } from "./services/crashReporting";
 import "@fontsource-variable/inter";
@@ -25,7 +26,17 @@ function Root() {
   const [showWelcome, setShowWelcome] = useState(false);
 
   useEffect(() => {
+    let previousUid: string | null = null;
+
     return onAuthStateChanged(auth, currentUser => {
+      const nextUid = currentUser?.uid ?? null;
+
+      // Reminders hold names and amounts of the account that was signed in.
+      // Sign-out, account deletion and a switch to another account all end
+      // here, so clear them. The next account plans its own when its data loads.
+      if (accountChanged(previousUid, nextUid)) void cancelAllReminders();
+
+      previousUid = nextUid;
       setUser(currentUser);
       setChecking(false);
     });
