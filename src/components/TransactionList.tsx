@@ -1,9 +1,15 @@
+import { useEffect, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Search, Trash2, Wallet } from "lucide-react";
 import EmptyState from "./EmptyState";
 import { labelWithEmoji } from "../services/emoji";
 import { money } from "../services/format";
 import { addMoney, subMoney } from "../services/money";
-import { dayLabel, type TransactionDayGroup } from "../services/transactionList";
+import {
+  TRANSACTION_PAGE_SIZE,
+  dayLabel,
+  limitDayGroups,
+  type TransactionDayGroup
+} from "../services/transactionList";
 import type { Category, Transaction } from "../types";
 
 type Props = {
@@ -12,6 +18,8 @@ type Props = {
   /** False when there are no transactions at all (not just none that match). */
   hasAnyTransactions: boolean;
   hasActiveFilters: boolean;
+  /** Changes whenever the filters or sort change, so paging starts again. */
+  resetKey: string;
   categories: Category[];
   /** Rows that were not in the list a moment ago; they slide in once. */
   newTransactionIds: ReadonlySet<string>;
@@ -30,6 +38,7 @@ export default function TransactionList({
   groups,
   hasAnyTransactions,
   hasActiveFilters,
+  resetKey,
   categories,
   newTransactionIds,
   onAdd,
@@ -37,6 +46,15 @@ export default function TransactionList({
   onEdit,
   onDelete
 }: Props) {
+  const [limit, setLimit] = useState(TRANSACTION_PAGE_SIZE);
+
+  // New filters start again from the newest rows.
+  useEffect(() => {
+    setLimit(TRANSACTION_PAGE_SIZE);
+  }, [resetKey]);
+
+  const page = limitDayGroups(groups, limit);
+
   return (
     <>
       {groups.length === 0 ? (
@@ -62,7 +80,7 @@ export default function TransactionList({
           />
         )
       ) : (
-        groups.map(group => {
+        page.groups.map(group => {
           const dayNet = group.items.reduce(
             (sum, item) =>
               item.type === "income"
@@ -140,6 +158,17 @@ export default function TransactionList({
             </div>
           );
         })
+      )}
+
+      {page.shown < page.total && (
+        <button
+          type="button"
+          className="tx-more"
+          onClick={() => setLimit(current => current + TRANSACTION_PAGE_SIZE)}
+        >
+          Show {Math.min(TRANSACTION_PAGE_SIZE, page.total - page.shown)} more (
+          {page.total - page.shown} not shown)
+        </button>
       )}
     </>
   );
