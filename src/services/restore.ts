@@ -22,6 +22,7 @@ import { readEmoji } from "./emoji";
 import { formatDateTime12 } from "./format";
 import { decodeLedger } from "./ledgerFormat";
 import { afterGenerating } from "./recurrence";
+import { MAX_AMOUNT } from "./validation";
 import { normalizeRecurringEntry } from "./recurringModel";
 
 /**
@@ -71,6 +72,11 @@ function nonEmptyString(value: unknown): value is string {
 
 function finiteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
+}
+
+/** A stored amount: a real number, not negative, and within the app limit. */
+function validAmount(value: unknown): value is number {
+  return finiteNumber(value) && value >= 0 && value <= MAX_AMOUNT;
 }
 
 function isIsoDate(value: unknown): value is string {
@@ -200,7 +206,7 @@ function collect<T extends { id: string }>(
 function checkTransaction(item: Obj, now: number): Transaction | string {
   if (!nonEmptyString(item.id)) return "missing id";
   if (typeof item.title !== "string") return "missing title";
-  if (!finiteNumber(item.amount) || item.amount < 0) return "invalid amount";
+  if (!validAmount(item.amount)) return "invalid amount";
   if (item.type !== "income" && item.type !== "expense") {
     return "type must be income or expense";
   }
@@ -245,8 +251,7 @@ function checkReceipts(raw: unknown, issues: Collector, owner: string): PaymentR
     if (
       !isObj(entry) ||
       !nonEmptyString(entry.id) ||
-      !finiteNumber(entry.amount) ||
-      entry.amount < 0 ||
+      !validAmount(entry.amount) ||
       !isIsoDate(entry.receivedDate) ||
       seen.has(entry.id)
     ) {
@@ -272,7 +277,7 @@ function makePaymentChecker(issues: Collector) {
   return (item: Obj, now: number): PendingPayment | string => {
     if (!nonEmptyString(item.id)) return "missing id";
     if (typeof item.customerName !== "string") return "missing customer name";
-    if (!finiteNumber(item.expectedAmount) || item.expectedAmount < 0) {
+    if (!validAmount(item.expectedAmount)) {
       return "invalid expected amount";
     }
     if (!PAYMENT_STATUSES.includes(item.status as PaymentStatus)) {
@@ -360,7 +365,7 @@ function checkRecurringEntry(item: Obj): RecurringEntry | string {
 function checkBudget(item: Obj): Budget | string {
   if (!nonEmptyString(item.id)) return "missing id";
   if (typeof item.category !== "string") return "missing category";
-  if (!finiteNumber(item.amount) || item.amount < 0) return "invalid amount";
+  if (!validAmount(item.amount)) return "invalid amount";
   if (typeof item.month !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(item.month)) {
     return "invalid month";
   }
@@ -433,8 +438,7 @@ function checkDistributionPayments(
     if (
       !isObj(entry) ||
       !nonEmptyString(entry.id) ||
-      !finiteNumber(entry.amount) ||
-      entry.amount < 0 ||
+      !validAmount(entry.amount) ||
       typeof entry.paidDate !== "string" ||
       seen.has(entry.id)
     ) {
@@ -470,8 +474,7 @@ function makeDistributionChecker(issues: Collector) {
         !isObj(entry) ||
         !nonEmptyString(entry.id) ||
         typeof entry.memberName !== "string" ||
-        !finiteNumber(entry.allocatedAmount) ||
-        entry.allocatedAmount < 0 ||
+        !validAmount(entry.allocatedAmount) ||
         memberIds.has(entry.id)
       ) {
         issues.skipped += 1;
