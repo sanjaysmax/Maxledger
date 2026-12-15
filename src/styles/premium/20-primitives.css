@@ -3,8 +3,7 @@
   NEW class names only (.mx-card, .mx-row, .mx-chip, .mx-btn, .mx-input,
   .mx-sheet, .mx-badge, .mx-divider, .mx-kpi). No existing element or class
   is restyled, so adding this file changes nothing until a screen uses a class.
-  Later phases swap screens onto these one at a time. Demo markup for every
-  class is in docs/premium/PRIMITIVES.md.
+  Later phases swap screens onto these one at a time.
 
   Rules this file follows:
   - Colours, sizes, radii and motion come from tokens.css. No hex.
