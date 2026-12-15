@@ -8,3 +8,7 @@ google-services.json
 assets
 *.css
 .github/workflows
+
+# Static legal pages are kept compact on purpose
+privacy.html
+terms.html
