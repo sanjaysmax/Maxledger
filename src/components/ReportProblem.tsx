@@ -140,7 +140,8 @@ export default function ReportProblem() {
 
               <p className="fb-note">
                 Your account email and phone type are sent with this so we can follow up.
-                Please do not include passwords or card numbers.
+                Reports are kept after you delete your account. Please do not include
+                passwords or card numbers.
               </p>
 
               <button type="submit" className="submit-button fb-send" disabled={sending}>
