@@ -67,8 +67,13 @@ import {
 } from "../services/distributionMath";
 import { emojiFor, labelWithEmoji } from "../services/emoji";
 import { formatDate, formatTime12, money, today } from "../services/format";
-import { round2, subMoney, sumMoney, toPaise } from "../services/money";
-import { isValidIsoDate } from "../services/validation";
+import { round2, sumMoney } from "../services/money";
+import { isValidIsoDate, parseMoney } from "../services/validation";
+import {
+  checkPaymentAmount,
+  parseAllocation,
+  splitEqually
+} from "../services/amountInput";
 import {
   computePeriodRange,
   eventsInRange,
@@ -994,27 +999,31 @@ export default function CashDistribution({
       return;
     }
 
-    const totalValue = Number(total);
     const allocationAmounts: Record<string, number> = {};
 
     if (split === "equal") {
-      if (!total.trim() || !Number.isFinite(totalValue) || totalValue <= 0) {
+      const totalValue = parseMoney(total);
+
+      if (totalValue === null) {
         showToast("Enter a valid total amount for equal split.");
         return;
       }
 
-      const each = Math.floor((totalValue / selected.length) * 100) / 100;
+      const shares = splitEqually(totalValue, selected.length);
 
-      const remainder = subMoney(totalValue, each * selected.length);
+      if (!shares) {
+        showToast("That total is too small to split between everyone selected.");
+        return;
+      }
 
       selected.forEach((id, index) => {
-        allocationAmounts[id] = each + (index === 0 ? remainder : 0);
+        allocationAmounts[id] = shares[index];
       });
     } else {
       for (const id of selected) {
-        const value = Number(amounts[id]);
+        const value = parseAllocation(amounts[id] ?? "");
 
-        if (!amounts[id]?.trim() || !Number.isFinite(value) || value < 0) {
+        if (value === null) {
           showToast("Enter a valid allocation for each selected member.");
           return;
         }
@@ -1119,36 +1128,33 @@ export default function CashDistribution({
 
   /** The same two rules savePayment always had, shown under the field instead of a toast. */
   function paymentAmountMessage(raw: string): string {
-    const amount = Number(raw);
-
-    if (!raw.trim() || !Number.isFinite(amount) || amount <= 0) {
-      return "Enter a valid payment amount.";
-    }
-
     const member = distributions
       .find(item => item.id === paymentEventId)
       ?.members.find(item => item.id === paymentMemberId);
 
-    if (member && toPaise(amount) > toPaise(memberPending(member))) {
-      return `Payment cannot exceed the pending amount (${money(memberPending(member))}).`;
-    }
-
-    return "";
+    return checkPaymentAmount(raw, member ? memberPending(member) : null).message;
   }
 
   function savePayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    const amount = Number(paymentAmount);
 
     if (!paymentEventId || !paymentMemberId) {
       showToast("Enter a valid payment amount.");
       return;
     }
 
-    const amountMessage = paymentAmountMessage(paymentAmount);
+    const pendingMember = distributions
+      .find(item => item.id === paymentEventId)
+      ?.members.find(item => item.id === paymentMemberId);
 
-    if (amountMessage) {
+    const checked = checkPaymentAmount(
+      paymentAmount,
+      pendingMember ? memberPending(pendingMember) : null
+    );
+    const amount = checked.amount;
+    const amountMessage = checked.message;
+
+    if (amount === null || amountMessage) {
       setPaymentError(amountMessage);
       paymentSheetRef.current
         ?.querySelector<HTMLInputElement>("#cash-payment-amount")
@@ -1164,7 +1170,7 @@ export default function CashDistribution({
 
     const payment: DistributionPayment = {
       id: makeId(),
-      amount: round2(amount),
+      amount,
       paidDate: paymentDate,
       referenceNote: paymentNote.trim() || undefined,
       createdAt: Date.now()
@@ -2941,9 +2947,7 @@ export default function CashDistribution({
                 <div className="cash-report-kpi green">
                   <div className="cash-report-kpi-label">↗ TOTAL PAID</div>
                   <strong>
-                    {money(
-                      filteredMemberReports.reduce((sum, person) => sum + person.paid, 0)
-                    )}
+                    {money(sumMoney(filteredMemberReports.map(person => person.paid)))}
                   </strong>
                   <small>Payments recorded for this team</small>
                 </div>
