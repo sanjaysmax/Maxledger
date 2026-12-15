@@ -158,6 +158,10 @@ export default function GoogleAuth({ onGuest }: Props) {
             : "Your existing local data stays on this device."}
         </small>
 
+        <p className="legal-consent">
+          By continuing, you agree to the Terms and Privacy Policy.
+        </p>
+
         <div className="legal-links">
           <button type="button" onClick={() => setLegal("privacy")}>
             Privacy Policy
