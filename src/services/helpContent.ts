@@ -433,7 +433,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
       "Equal Split of ₹10,000 between 3 members gives ₹3,333.33 each, with the leftover paisa added to the first selected member so the total stays ₹10,000.",
     notes: [
       "With Custom Amount, if you enter an Optional Total, the allocations must add up to it or the event will not save.",
-      "Every selected member needs a valid allocation in Custom Amount mode.",
+      "Every selected member needs an allocation above 0 in Custom Amount mode.",
       "The same team member name cannot be added twice."
     ]
   },
