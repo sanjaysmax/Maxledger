@@ -306,3 +306,22 @@ describe("overdue and upcoming", () => {
     expect(upcomingEntries(data, TODAY).map(item => item.ref.id)).toEqual(["p1"]);
   });
 });
+
+describe("older data", () => {
+  it("does not crash on an event member saved without a payments list", () => {
+    const old = {
+      ...event,
+      members: [{ ...event.members[0], payments: undefined }]
+    } as unknown as CashDistribution;
+
+    expect(() =>
+      buildCalendarEntries(input({ cashDistributions: [old] }), june)
+    ).not.toThrow();
+
+    const entries = buildCalendarEntries(input({ cashDistributions: [old] }), june);
+
+    // The event itself still shows; there are simply no team payments.
+    expect(entries.some(item => item.ref.id === "e1")).toBe(true);
+    expect(entries.some(item => item.id.startsWith("team_"))).toBe(false);
+  });
+});
