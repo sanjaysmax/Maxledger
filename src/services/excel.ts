@@ -10,6 +10,7 @@ import type {
 
 import { categoryPlace, rollUpByMain } from "./categoryTree";
 import { saveFileToDevice } from "./files";
+import { localToday } from "./pendingMath";
 import { formatDateTime12, formatTime12 } from "./format";
 import { addMoney, round2, subMoney, sumMoney } from "./money";
 import { buildTeamList, eventTeamHeaders, eventTeamRows } from "./teamList";
@@ -22,12 +23,6 @@ import { clientCell, type ClientLabels } from "./transactionClients";
 /* ------------------------------------------------------------------ */
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-
-function localToday(): string {
-  return new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 10);
-}
 
 function toBase64(bytes: Uint8Array): string {
   let binary = "";
