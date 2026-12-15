@@ -1006,13 +1006,17 @@ export default function App() {
   function handleCategoriesChange(
     categories: AppData["categories"],
     transactions: Transaction[],
-    budgets: Budget[]
+    budgets: Budget[],
+    recurringEntries: RecurringEntry[],
+    pendingPayments: PendingPayment[]
   ) {
     setData(current => ({
       ...current,
       categories,
       transactions,
       budgets,
+      recurringEntries,
+      pendingPayments,
       deletedTransactionIds: withDeleted(current, current.categories, categories)
     }));
   }
@@ -1451,6 +1455,16 @@ export default function App() {
                   groups={groupedTransactions}
                   hasAnyTransactions={data.transactions.length > 0}
                   hasActiveFilters={hasActiveFilters}
+                  resetKey={[
+                    search,
+                    filter,
+                    categoryFilter,
+                    dateFrom,
+                    dateTo,
+                    amountMin,
+                    amountMax,
+                    sortOrder
+                  ].join("|")}
                   categories={data.categories}
                   newTransactionIds={newTransactionIds}
                   onAdd={openAddForm}
@@ -1515,6 +1529,8 @@ export default function App() {
                 categories={data.categories}
                 transactions={data.transactions}
                 budgets={data.budgets as Budget[]}
+                recurringEntries={data.recurringEntries ?? []}
+                pendingPayments={data.pendingPayments}
                 onChange={handleCategoriesChange}
               />
             </section>
