@@ -1,26 +1,38 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { localToday } from "./pendingMath";
+import type { PendingPayment } from "../types";
+import { subMoney, sumMoney } from "./money";
 
-describe("localToday", () => {
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.restoreAllMocks();
-  });
+export type PendingStatusKey =
+  | "pending"
+@@ -15,19 +16,16 @@ export const PENDING_STATUS_LABELS: Record<PendingStatusKey, string> = {
+  cancelled: "Cancelled"
+};
 
-  it("uses the phone's date, not the UTC date (India, UTC+5:30)", () => {
-    vi.useFakeTimers();
-    // 19:00 UTC on 13 Dec is 00:30 on 14 Dec in India.
-    vi.setSystemTime(new Date("2026-12-13T19:00:00Z"));
-    vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(-330);
+// Rounded to paise so decimal drift (0.1 + 0.2) never leaves a fake balance.
+const round2 = (value: number) => Math.round(value * 100) / 100;
 
-    expect(localToday()).toBe("2026-12-14");
-  });
+export const localToday = (): string =>
+  new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10);
 
-  it("uses the previous UTC day for phones behind UTC (UTC-8)", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-12-14T03:00:00Z"));
-    vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(480);
+export const receivedTotal = (payment: PendingPayment): number =>
+  round2(payment.receipts.reduce((sum, receipt) => sum + receipt.amount, 0));
+  sumMoney(payment.receipts.map(receipt => receipt.amount));
 
-    expect(localToday()).toBe("2026-12-13");
-  });
-});
+export const remainingAmount = (payment: PendingPayment): number =>
+  Math.max(0, round2(payment.expectedAmount - receivedTotal(payment)));
+  Math.max(0, subMoney(payment.expectedAmount, receivedTotal(payment)));
+
+export function pendingStatusKey(
+  payment: PendingPayment,
+@@ -43,8 +41,8 @@ export function pendingStatusKey(
+
+/** Money still to collect: everything that is not paid or cancelled. */
+export const outstandingAmount = (payments: PendingPayment[]): number =>
+  round2(
+  sumMoney(
+    payments
+      .filter(item => !["paid", "cancelled"].includes(pendingStatusKey(item)))
+      .reduce((sum, item) => sum + remainingAmount(item), 0)
+      .map(remainingAmount)
+  );
