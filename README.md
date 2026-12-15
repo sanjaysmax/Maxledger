@@ -121,10 +121,8 @@ Keep a private copy of both values (for example in a password manager). If they
 are lost, a new key has a new fingerprint: add its SHA-1 in Firebase, and
 uninstall the old app once before installing an APK signed with the new key.
 
-The old workflows that created the key or changed its password were removed,
-because they printed the key and password on the run page. To make a new key,
-create it on a computer, then paste the two values into the secrets above. The
-alias must be `androiddebugkey`:
+To make a new key, create it on a computer, then paste the two values into the
+secrets above. The alias must be `androiddebugkey`:
 
 ```
 keytool -genkeypair -keystore release.keystore -alias androiddebugkey \
@@ -136,3 +134,7 @@ Run **Build MaxLedger Android Release APK** whenever you want a new APK.
 
 This key is an Android debug-style key. It suits sideloading. Before any Play Store
 release, create a separate upload key and keep it out of the repository.
+
+## License
+
+[MIT](LICENSE) © 2026 Sanjay S
