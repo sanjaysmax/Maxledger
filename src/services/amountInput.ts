@@ -3,9 +3,9 @@ import { fromPaise, round2, toPaise } from "./money";
 import { MAX_AMOUNT, parseMoney } from "./validation";
 
 /**
- * Reads one member's share of an event. Zero is allowed when it is typed as
- * zero. Anything that would silently round down to zero (0.001), is negative,
- * is not a number or is above the app limit is refused.
+ * Reads one member's share of an event. Zero is refused, and so is anything
+ * that would round down to zero (0.001), is negative, is not a number or is
+ * above the app limit.
  */
 export function parseAllocation(text: string): number | null {
   const trimmed = text.trim();
@@ -18,7 +18,7 @@ export function parseAllocation(text: string): number | null {
 
   const rounded = round2(value);
 
-  if (value > 0 && rounded === 0) return null;
+  if (rounded <= 0) return null;
   if (rounded > MAX_AMOUNT) return null;
 
   return rounded;
