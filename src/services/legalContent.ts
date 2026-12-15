@@ -70,12 +70,18 @@ export const PRIVACY: LegalDoc = {
         "- Use guest mode to keep everything on your device.",
         "- Export or back up your data any time in Settings > Backup.",
         "- Delete your account in Settings > Account. This permanently removes your cloud ledger, all cloud backups, your sign-in account and the copy on this device. It cannot be undone.",
-        "- Problem reports are kept after you delete your account. They are no longer linked to your account, but they still contain the email you sent them with. To have a report removed, contact the developer using the contact details on the app's store listing."
+        "- Problem reports are kept after you delete your account. They are no longer linked to your account, but they still contain the email you sent them with. To have a report removed, email maxledgerofficial@gmail.com."
       ]
     },
     {
       heading: "Children",
       body: ["MaxLedger is not meant for anyone under 18."]
+    },
+    {
+      heading: "Contact",
+      body: [
+        "Questions, data requests or complaints about privacy: maxledgerofficial@gmail.com."
+      ]
     },
     {
       heading: "Changes",
@@ -142,6 +148,10 @@ export const TERMS: LegalDoc = {
       body: [
         "We may update these terms. The new version appears in the app with a new date, and using the app after that means you accept it. These terms are governed by the laws of India."
       ]
+    },
+    {
+      heading: "Contact",
+      body: ["Questions about these terms: maxledgerofficial@gmail.com."]
     }
   ]
 };
