@@ -91,8 +91,8 @@ numbers, a target.
 ## Firebase setup
 
 Firebase is used only for the native Google account picker and Crashlytics.
-Cloud data lives in Supabase. See `SECURITY-KEYS-AND-APP-CHECK.md` for key
-restrictions.
+Cloud data lives in Supabase. Restrict the Android API key in Google Cloud to
+this app's package name and SHA-1.
 
 ## Project layout
 
