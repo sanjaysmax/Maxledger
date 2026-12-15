@@ -2,7 +2,13 @@ import type { AppData } from "../types";
 import { saveFileToDevice } from "./files";
 import { recordBackup } from "./backupReminder";
 import { encodeLedger } from "./ledgerFormat";
+import { localToday } from "./pendingMath";
 import { showToast } from "./toast";
+
+/** MaxLedger-Backup-YYYY-MM-DD.json, dated by the phone's clock, not UTC. */
+export function backupFileName(): string {
+  return `MaxLedger-Backup-${localToday()}.json`;
+}
 
 /** Returns true when the backup file was saved. */
 export async function exportBackup(data: AppData): Promise<boolean> {
@@ -16,7 +22,7 @@ export async function exportBackup(data: AppData): Promise<boolean> {
       ledger: encodeLedger(data)
     };
 
-    const filename = `MaxLedger-Backup-${new Date().toISOString().slice(0, 10)}.json`;
+    const filename = backupFileName();
 
     // Saves straight to Downloads with Open / Share buttons (same as CSV/Excel).
     await saveFileToDevice(
