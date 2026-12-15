@@ -31,6 +31,48 @@ export function lockoutSeconds(failedAttempts: number): number {
   return 600;
 }
 
+/** Both clocks, read at the same moment. elapsedNow is null when the phone has no native timer. */
+export interface LockClockReading {
+  wallNow: number;
+  elapsedNow: number | null;
+}
+
+/** The parts of the lock record that describe a running wrong-PIN wait. */
+export interface LockWait {
+  /** Phone clock time when the wait ends (0 = no wait). */
+  lockedUntil: number;
+  /** Native timer reading when the wait started, and when it ends. */
+  lockStartElapsed?: number;
+  lockedUntilElapsed?: number;
+}
+
+/**
+ * Milliseconds of the wrong-PIN wait that are left.
+ *
+ * The native timer (Android elapsedRealtime) is used when it can be trusted:
+ * it keeps counting when the phone date is changed. It starts again from zero
+ * after a restart, which shows as a reading lower than the start reading; then
+ * the phone clock is the only thing left, as it is on the web and for records
+ * saved by older versions.
+ */
+export function waitMsLeft(lock: LockWait, clock: LockClockReading): number {
+  if (!lock.lockedUntil) return 0;
+
+  const { lockStartElapsed, lockedUntilElapsed } = lock;
+  const { elapsedNow } = clock;
+
+  if (
+    elapsedNow !== null &&
+    lockStartElapsed !== undefined &&
+    lockedUntilElapsed !== undefined &&
+    elapsedNow >= lockStartElapsed
+  ) {
+    return Math.max(0, lockedUntilElapsed - elapsedNow);
+  }
+
+  return Math.max(0, lock.lockedUntil - clock.wallNow);
+}
+
 /** True when the app was away long enough that it must ask for the PIN. */
 export function shouldLock(
   hiddenAt: number | null,
