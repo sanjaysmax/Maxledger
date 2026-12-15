@@ -128,7 +128,7 @@ export const TERMS: LegalDoc = {
     {
       heading: "No warranty, limited liability",
       body: [
-        "MaxLedger is provided \"as is\", without promises that it is error-free or always available. To the extent the law allows, the developer is not liable for lost data, lost income or any indirect loss from using the app. If a court says we are liable, the total is limited to the amount you paid for the app, which is zero if it is free."
+        "MaxLedger is provided as is, without promises that it is error-free or always available. To the extent the law allows, the developer is not liable for lost data, lost income or any indirect loss from using the app. If a court says we are liable, the total is limited to the amount you paid for the app, which is zero if it is free."
       ]
     },
     {
