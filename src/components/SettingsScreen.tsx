@@ -1,12 +1,14 @@
 import { useState, type ReactNode } from "react";
-import { Bell, ChevronRight, Cloud, HelpCircle, ShieldCheck, User } from "lucide-react";
+import { Bell, ChevronRight, Cloud, FileText, HelpCircle, ShieldCheck, User } from "lucide-react";
 import AccountSettings from "./AccountSettings";
+import LegalScreen from "./LegalScreen";
 import ReportProblem from "./ReportProblem";
 import BackupManager from "./BackupManager";
 import SecuritySettings from "./SecuritySettings";
 import PaymentReminderSettings from "./PaymentReminderSettings";
 import RecurringReminderSettings from "./RecurringReminderSettings";
 import PlannerReminderSettings from "./PlannerReminderSettings";
+import type { LegalDocId } from "../services/legalContent";
 import { useMotion } from "../services/motionPref";
 import { paymentRemindersAvailable } from "../services/paymentReminders";
 import type { AppData } from "../types";
@@ -39,6 +41,7 @@ export default function SettingsScreen({
   onOpenHelp
 }: Props) {
   const [section, setSection] = useState<Section>("backup");
+  const [legal, setLegal] = useState<LegalDocId | null>(null);
   const motion = useMotion();
 
   // Reminders can only be scheduled in the installed app.
@@ -61,6 +64,19 @@ export default function SettingsScreen({
         )}
 
         <ReportProblem />
+
+        <button
+          type="button"
+          className="help-settings-card"
+          onClick={() => setLegal("privacy")}
+        >
+          <FileText size={20} />
+          <span>
+            <strong>Privacy Policy &amp; Terms</strong>
+            <small>What MaxLedger stores and the rules of use</small>
+          </span>
+          <ChevronRight size={18} />
+        </button>
 
         <div className="st-motion" role="group" aria-label="Motion">
           <div className="st-motion-text">
@@ -134,6 +150,7 @@ export default function SettingsScreen({
       )}
       {section === "security" && <SecuritySettings />}
       {section === "account" && <AccountSettings currentData={data} />}
+      {legal && <LegalScreen start={legal} onClose={() => setLegal(null)} />}
     </div>
   );
 }
