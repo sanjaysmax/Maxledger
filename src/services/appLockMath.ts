@@ -83,6 +83,49 @@ export function shouldLock(
   return now - hiddenAt >= delayMs;
 }
 
+/** A moment on both clocks. elapsed is null when the phone has no native timer. */
+export interface AwayMark {
+  wall: number;
+  elapsed: number | null;
+}
+
+/**
+ * How long the app was in the background.
+ *
+ * The native timer cannot be changed by moving the phone date, so it catches a
+ * date moved back. The phone clock catches a native reading that was taken late.
+ * The longer of the two is used, so a wrong guess can only lock sooner, never later.
+ * After a restart the native timer starts again from zero (a lower reading) and is ignored.
+ */
+export function awayMs(hidden: AwayMark, now: AwayMark): number {
+  const wallAway = now.wall - hidden.wall;
+
+  if (hidden.elapsed !== null && now.elapsed !== null && now.elapsed >= hidden.elapsed) {
+    return Math.max(wallAway, now.elapsed - hidden.elapsed);
+  }
+
+  return wallAway;
+}
+
+/**
+ * True when the app was away long enough that it must ask for the PIN.
+ * A negative time away means the phone date was moved back and nothing else
+ * can confirm the real time, so the app locks.
+ */
+export function shouldLockAfterAway(
+  hidden: AwayMark | null,
+  now: AwayMark,
+  delayMs: number
+): boolean {
+  if (hidden === null) return false;
+
+  const away = awayMs(hidden, now);
+
+  if (away < 0) return true;
+
+  return away >= delayMs;
+}
+
 export function toBase64(bytes: Uint8Array): string {
   let text = "";
   bytes.forEach(byte => {
