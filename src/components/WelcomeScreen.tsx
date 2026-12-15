@@ -37,8 +37,8 @@ const FEATURES = [
   },
   {
     icon: CloudUpload,
-    title: "Secure cloud backup",
-    text: "Your ledger syncs to your Google account and stays backed up."
+    title: "Cloud backup",
+    text: "Sign in with Google and your ledger is saved to the cloud."
   }
 ];
 
