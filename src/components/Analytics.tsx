@@ -51,6 +51,7 @@ import {
 import { addMoney, sumMoney } from "../services/money";
 import { computePeriodRange } from "../services/periodRange";
 import { calculateTotals } from "../services/totals";
+import { localToday } from "../services/pendingMath";
 
 interface Props {
   /** Used to roll sub categories up into their main category. */
@@ -184,11 +185,7 @@ export default function Analytics({
 
   const [startDate, setStartDate] = useState(`${currentDate.getFullYear()}-01-01`);
 
-  const [endDate, setEndDate] = useState(
-    new Date(Date.now() - currentDate.getTimezoneOffset() * 60000)
-      .toISOString()
-      .slice(0, 10)
-  );
+  const [endDate, setEndDate] = useState(localToday());
 
   const years = useMemo(() => {
     const available = transactions
