@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   auth,
   createCloudBackup,
+  getCloudBackupData,
   getCloudBackups,
   restoreCloudBackup
 } from "../services/supabase";
@@ -27,7 +28,6 @@ import { formatDateTime12 } from "../services/format";
 
 type BackupItem = {
   id: string;
-  data: unknown;
   createdAt: unknown;
   kind: "automatic" | "manual";
 };
@@ -169,11 +169,15 @@ export default function BackupManager({
       return;
     }
 
-    // Check the snapshot and show what is inside before replacing anything.
+    // Load this one backup, check it and show what is inside before replacing
+    // anything. The list itself holds no ledger data.
     let preview: string;
 
+    setBusy(true);
+    setMessage("");
+
     try {
-      const validated = validateAppData(backup.data);
+      const validated = validateAppData(await getCloudBackupData(userId, backup.id));
       const savedAt = toDateValue(backup.createdAt);
 
       preview = describeBackup(
@@ -190,8 +194,11 @@ export default function BackupManager({
           : "This backup can't be restored."
       );
       setMessageError(true);
+      setBusy(false);
       return;
     }
+
+    setBusy(false);
 
     const confirmed = await confirmAction(
       `${preview}\n\nYour current data is saved as a safety backup first.`,
@@ -365,7 +372,6 @@ export default function BackupManager({
       ) : (
         <div className="backup-list">
           {backups.map(backup => {
-            const data = backup.data as Partial<AppData> | undefined;
             const automatic = backup.kind === "automatic";
 
             return (
@@ -387,12 +393,6 @@ export default function BackupManager({
                   </div>
 
                   <p>{formatBackupDate(backup.createdAt)}</p>
-
-                  <span className="backup-item-meta">
-                    {data?.transactions?.length ?? 0} transactions
-                    <i />
-                    {data?.pendingPayments?.length ?? 0} payments
-                  </span>
                 </div>
 
                 <button
