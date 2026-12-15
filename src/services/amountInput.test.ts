@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import { checkPaymentAmount, parseAllocation, splitEqually } from "./amountInput";
 
 describe("parseAllocation", () => {
-  it("accepts ordinary amounts and exactly zero", () => {
+  it("accepts ordinary amounts and refuses zero", () => {
     expect(parseAllocation("1500")).toBe(1500);
     expect(parseAllocation(" 99.5 ")).toBe(99.5);
-    expect(parseAllocation("0")).toBe(0);
+    expect(parseAllocation("0")).toBeNull();
+    expect(parseAllocation("0.00")).toBeNull();
   });
 
   it("rounds to paise", () => {
