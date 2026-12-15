@@ -88,6 +88,37 @@ export function groupTransactionsByDay(
   return groups;
 }
 
+/** How many rows Home draws before the person asks for more. */
+export const TRANSACTION_PAGE_SIZE = 200;
+
+/**
+ * The first `maxRows` rows of the day groups, in the same order, cutting inside
+ * a day when needed. Drawing thousands of rows slows scrolling on a mid-range
+ * phone; the totals and filters still use every transaction.
+ */
+export function limitDayGroups(
+  groups: TransactionDayGroup[],
+  maxRows: number
+): { groups: TransactionDayGroup[]; shown: number; total: number } {
+  const total = groups.reduce((sum, group) => sum + group.items.length, 0);
+
+  if (total <= maxRows) return { groups, shown: total, total };
+
+  const kept: TransactionDayGroup[] = [];
+  let left = Math.max(0, maxRows);
+
+  for (const group of groups) {
+    if (left <= 0) break;
+
+    const items = group.items.slice(0, left);
+
+    kept.push({ date: group.date, items });
+    left -= items.length;
+  }
+
+  return { groups: kept, shown: Math.max(0, maxRows), total };
+}
+
 /** "Today", "Yesterday", or a short date, for the heading of a day on Home. */
 export function dayLabel(date: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return date || "No date";
