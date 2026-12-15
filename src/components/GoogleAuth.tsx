@@ -2,6 +2,8 @@ import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { signInWithGoogle } from "../services/supabase";
 import BrandMark from "./BrandMark";
+import LegalScreen from "./LegalScreen";
+import type { LegalDocId } from "../services/legalContent";
 import TechText from "./TechText";
 
 interface Props {
@@ -12,6 +14,7 @@ interface Props {
 export default function GoogleAuth({ onGuest }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [legal, setLegal] = useState<LegalDocId | null>(null);
   // The canvas cannot read CSS variables, so resolve the green token once.
   const [accent] = useState(
     () =>
@@ -154,7 +157,18 @@ export default function GoogleAuth({ onGuest }: Props) {
             ? "Guest data stays on this device only, with no cloud backup."
             : "Your existing local data stays on this device."}
         </small>
+
+        <div className="legal-links">
+          <button type="button" onClick={() => setLegal("privacy")}>
+            Privacy Policy
+          </button>
+          <button type="button" onClick={() => setLegal("terms")}>
+            Terms &amp; Conditions
+          </button>
+        </div>
       </section>
+
+      {legal && <LegalScreen start={legal} onClose={() => setLegal(null)} />}
     </main>
   );
 }
