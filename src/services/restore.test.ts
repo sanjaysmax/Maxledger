@@ -443,3 +443,42 @@ describe("client name (sender)", () => {
     ]);
   });
 });
+
+describe("amounts above the app limit", () => {
+  it("skips a transaction, budget and pending payment with an absurd amount", () => {
+    const raw = backupData({
+      transactions: [goodTransaction, { ...goodTransaction, id: "big", amount: 1e17 }],
+      budgets: [
+        { id: "b1", category: "Food", amount: 5000, month: "2026-11", updatedAt: 1 },
+        { id: "b2", category: "Rent", amount: 1e17, month: "2026-11", updatedAt: 1 }
+      ],
+      pendingPayments: [
+        {
+          id: "p1",
+          customerName: "Asha",
+          expectedAmount: 1e17,
+          expectedDate: "2026-11-20",
+          status: "pending",
+          receipts: [],
+          createdAt: 1,
+          updatedAt: 1
+        }
+      ]
+    });
+
+    const result = validateAppData(raw);
+
+    expect(result.data.transactions.map(item => item.id)).toEqual(["t1"]);
+    expect(result.data.budgets?.map(item => item.id)).toEqual(["b1"]);
+    expect(result.data.pendingPayments).toEqual([]);
+    expect(result.skipped).toBe(3);
+  });
+
+  it("still accepts the largest allowed amount", () => {
+    const raw = backupData({
+      transactions: [{ ...goodTransaction, amount: 999_999_999_999 }]
+    });
+
+    expect(validateAppData(raw).data.transactions).toHaveLength(1);
+  });
+});
