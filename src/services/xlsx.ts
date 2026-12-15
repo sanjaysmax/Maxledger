@@ -18,6 +18,12 @@ export interface SheetDefinition {
   rows: CellValue[][];
   /** Zero-based column indexes that should use a number format with 2 decimals. */
   moneyColumns?: number[];
+  /**
+   * Single cells that use the money format, for sheets where one column mixes
+   * money with text or percentages. `row` is the zero-based data row (the
+   * header is not counted); `column` is the zero-based column.
+   */
+  moneyCells?: Array<{ row: number; column: number }>;
   /** Zero-based column indexes that contain "YYYY-MM-DD" strings. */
   dateColumns?: number[];
   /** When true the final row is rendered in bold (for totals). */
@@ -303,6 +309,9 @@ function displayLength(value: CellValue, asDate: boolean): number {
 
 function worksheetXml(sheet: SheetDefinition): string {
   const money = new Set(sheet.moneyColumns || []);
+  const moneyCells = new Set(
+    (sheet.moneyCells || []).map(cell => `${cell.row}:${cell.column}`)
+  );
   const dates = new Set(sheet.dateColumns || []);
   const columnCount = Math.max(
     sheet.headers.length,
@@ -340,7 +349,7 @@ function worksheetXml(sheet: SheetDefinition): string {
       const cells: string[] = [];
 
       for (let c = 0; c < columnCount; c += 1) {
-        const isMoney = money.has(c);
+        const isMoney = money.has(c) || moneyCells.has(`${r}:${c}`);
         const isDate = dates.has(c);
 
         // Every other row is lightly shaded so long lists are easy to follow.
