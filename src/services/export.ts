@@ -7,18 +7,12 @@ import {
   remainingAmount
 } from "./pendingMath";
 import { saveFileToDevice } from "./files";
+import { localToday } from "./pendingMath";
 import { showError, showToast } from "./toast";
 import { formatTime12 } from "./format";
 import { clientCell, type ClientLabels } from "./transactionClients";
 
 type CsvCell = string | number | null | undefined;
-
-/** Today's date on this phone's clock, as YYYY-MM-DD (not the UTC date). */
-function localToday(): string {
-  return new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 10);
-}
 
 /** "income" becomes "Income". */
 function capitalise(value: string): string {
