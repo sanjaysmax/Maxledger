@@ -1,44 +1,26 @@
-import type { PendingPayment } from "../types";
-import { subMoney, sumMoney } from "./money";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { localToday } from "./pendingMath";
 
-export type PendingStatusKey =
-  "pending" | "partially_paid" | "overdue" | "paid" | "cancelled";
+describe("localToday", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
-export const PENDING_STATUS_LABELS: Record<PendingStatusKey, string> = {
-  pending: "Pending",
-  partially_paid: "Partially paid",
-  overdue: "Overdue",
-  paid: "Paid",
-  cancelled: "Cancelled"
-};
+  it("uses the phone's date, not the UTC date (India, UTC+5:30)", () => {
+    vi.useFakeTimers();
+    // 19:00 UTC on 13 Dec is 00:30 on 14 Dec in India.
+    vi.setSystemTime(new Date("2026-12-13T19:00:00Z"));
+    vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(-330);
 
-export const localToday = (): string =>
-  new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 10);
+    expect(localToday()).toBe("2026-12-14");
+  });
 
-export const receivedTotal = (payment: PendingPayment): number =>
-  sumMoney(payment.receipts.map(receipt => receipt.amount));
+  it("uses the previous UTC day for phones behind UTC (UTC-8)", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-14T03:00:00Z"));
+    vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(480);
 
-export const remainingAmount = (payment: PendingPayment): number =>
-  Math.max(0, subMoney(payment.expectedAmount, receivedTotal(payment)));
-
-export function pendingStatusKey(
-  payment: PendingPayment,
-  today = localToday()
-): PendingStatusKey {
-  if (payment.status === "cancelled") return "cancelled";
-  if (remainingAmount(payment) === 0) return "paid";
-  if (receivedTotal(payment) > 0) return "partially_paid";
-  if (payment.expectedDate && payment.expectedDate < today) return "overdue";
-
-  return "pending";
-}
-
-/** Money still to collect: everything that is not paid or cancelled. */
-export const outstandingAmount = (payments: PendingPayment[]): number =>
-  sumMoney(
-    payments
-      .filter(item => !["paid", "cancelled"].includes(pendingStatusKey(item)))
-      .map(remainingAmount)
-  );
+    expect(localToday()).toBe("2026-12-13");
+  });
+});
