@@ -31,7 +31,7 @@ npm run dev     # run in the browser at http://localhost:5173
 npm run build   # type check and build into dist/
 ```
 
-Android builds run in GitHub Actions (`android-apk.yml`).
+Android builds run in GitHub Actions (`android-apk-release.yml`).
 
 ## Developer checks
 
@@ -84,6 +84,9 @@ numbers, a target.
   person, and allows at most 20 problem reports per person per day. These rules
   are in `supabase/migrations/0002_write_limits.sql`. Run that file once in
   Supabase > SQL Editor.
+- **Unused column:** `supabase/migrations/0003_drop_unused_source_id.sql` drops
+  `ledger_backups.source_id`, which nothing in the app reads or writes. Run it
+  once in Supabase > SQL Editor after reading the check at the top of the file.
 
 ## Firebase setup
 
