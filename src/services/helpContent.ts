@@ -952,7 +952,8 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     summary: "Ask for a PIN or fingerprint when the app opens.",
     whatItDoes:
       "App lock asks for your PIN or fingerprint when MaxLedger opens or when you return to it.",
-    whyYouNeedIt: "Anyone who picks up your phone cannot read your finances.",
+    whyYouNeedIt:
+      "Stops someone who picks up your phone from opening MaxLedger. It is a screen lock, not encryption of the data saved on the phone.",
     whereToFind: "Settings tab, Security section, App lock.",
     steps: [
       "Open Settings, then Security, and find App lock.",
