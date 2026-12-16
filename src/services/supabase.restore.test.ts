@@ -205,8 +205,9 @@ describe("restoreCloudBackup", () => {
     expect(transactionIds(live.data)).toEqual(["restored"]);
     expect(live.version).toBe(4);
 
+    // It has its own kind, so repeated restores cannot push out manual backups.
     const safety = rowsOf("ledger_backups")[1];
-    expect(safety.kind).toBe("manual");
+    expect(safety.kind).toBe("pre_restore");
   });
 
   it("stamps a restore marker above one already in the cloud, even from a far-ahead clock", async () => {
