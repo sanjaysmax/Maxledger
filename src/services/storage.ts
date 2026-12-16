@@ -14,7 +14,8 @@ import {
   auth,
   getCloudData,
   saveCloudDataMerged,
-  createAutomaticCloudBackup
+  createAutomaticCloudBackup,
+  createCloudBackup
 } from "./supabase";
 
 const CLOUD_SIZE_WARNING_BYTES = 16_000_000;
@@ -254,6 +255,16 @@ export interface SaveOptions {
 /** True when a cloud account is signed in, so a save can reach the cloud. */
 export function hasCloudAccount(): boolean {
   return Boolean(auth.currentUser);
+}
+
+/**
+ * Stores the current ledger as a cloud backup, so a restore from a file can be
+ * undone. Throws when it cannot be saved (offline, signed out).
+ */
+export async function saveCloudSafetyCopy(data: AppData): Promise<void> {
+  if (!hasCloudAccount()) throw new Error("No cloud account is signed in.");
+
+  await createCloudBackup("", data);
 }
 
 export interface SaveResult {
