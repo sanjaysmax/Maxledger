@@ -58,6 +58,12 @@ export default defineConfig({
         },
         // Sign-in and account deletion need a device, so this is a floor that
         // stops coverage falling, not a target. Raise it as tests are added.
+        "src/services/migratingStore.ts": {
+          lines: 95,
+          functions: 95,
+          statements: 95,
+          branches: 85
+        },
         "src/services/supabase.ts": {
           lines: 60,
           functions: 45,
