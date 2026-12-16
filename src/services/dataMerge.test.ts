@@ -16,7 +16,8 @@ import {
   mergePendingPayments,
   mergeRecords,
   mergeWithCloud,
-  migrateData
+  migrateData,
+  nextRestoreEpoch
 } from "./dataMerge";
 
 function tx(
@@ -554,5 +555,35 @@ describe("mergeData with pending payment receipts", () => {
     );
 
     expect(ids(merged.pendingPayments[0].receipts)).toEqual(["r-b"]);
+  });
+});
+
+describe("nextRestoreEpoch", () => {
+  it("uses the phone's time when no restore is known", () => {
+    expect(nextRestoreEpoch([], 1000)).toBe(1000);
+    expect(nextRestoreEpoch([undefined, 500], 1000)).toBe(1000);
+  });
+
+  it("goes above a restore from a clock that was far ahead", () => {
+    const future = 1000 + 30 * 24 * 60 * 60 * 1000;
+
+    expect(nextRestoreEpoch([future], 1000)).toBe(future + 1);
+  });
+
+  it("goes above a restore with the same time", () => {
+    expect(nextRestoreEpoch([1000], 1000)).toBe(1001);
+  });
+
+  it("lets a slow-clock restore still beat the one it has seen", () => {
+    const seen = 5000;
+    const slowClockNow = 100;
+    const mine = nextRestoreEpoch([seen], slowClockNow);
+
+    const merged = mergeData(
+      data({ transactions: [tx("restored", 1)], restoreEpoch: mine }),
+      data({ transactions: [tx("older-restore", 1)], restoreEpoch: seen })
+    );
+
+    expect(ids(merged.transactions)).toEqual(["restored"]);
   });
 });
