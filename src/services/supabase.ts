@@ -425,19 +425,35 @@ function stableStringify(value: unknown): string {
 
 /**
  * How many backups are kept is decided by the database (trigger
- * ledger_backups_trim in migration 0002): the newest 5 of each kind.
+ * ledger_backups_trim in migration 0002): the newest 5 of each kind. The copy
+ * taken just before a restore has its own kind (migration 0004), so repeated
+ * restores cannot push out the person's own manual backups.
  */
 
 /** An automatic backup is taken at most this often, counted from the database. */
 const AUTO_BACKUP_MIN_AGE_MS = 12 * 60 * 60 * 1000;
 
-export async function createCloudBackup(_userId: string, data: unknown) {
+async function insertBackup(stored: unknown, kind: string) {
+  const { error } = await supabase.from("ledger_backups").insert({ data: stored, kind });
+
+  return error;
+}
+
+export async function createCloudBackup(
+  _userId: string,
+  data: unknown,
+  kind: "manual" | "pre_restore" = "manual"
+) {
   await cloudUserId();
   const { stored } = await prepareForCloud(data, { compress: true });
 
-  const { error } = await supabase
-    .from("ledger_backups")
-    .insert({ data: stored, kind: "manual" });
+  let error = await insertBackup(stored, kind);
+
+  // 23514: the database does not know the "pre_restore" kind yet (migration
+  // 0004 not run). Save it as a manual backup instead of blocking the restore.
+  if (error && kind === "pre_restore" && error.code === "23514") {
+    error = await insertBackup(stored, "manual");
+  }
 
   if (error) throw new Error(error.message);
 }
@@ -529,7 +545,11 @@ const createdMillis = (value: unknown): number => {
 export interface CloudBackupInfo {
   id: string;
   createdAt: string;
-  kind: "automatic" | "manual";
+  kind: "automatic" | "manual" | "pre_restore";
+}
+
+function backupKind(value: unknown): CloudBackupInfo["kind"] {
+  return value === "automatic" || value === "pre_restore" ? value : "manual";
 }
 
 /**
@@ -554,7 +574,7 @@ export async function getCloudBackups(_userId: string): Promise<CloudBackupInfo[
     .map(item => ({
       id: item.id as string,
       createdAt: item.created_at as string,
-      kind: (item.kind === "automatic" ? "automatic" : "manual") as "automatic" | "manual"
+      kind: backupKind(item.kind)
     }))
     .sort((a, b) => createdMillis(b.createdAt) - createdMillis(a.createdAt));
 }
@@ -615,7 +635,7 @@ export async function restoreCloudBackup(_userId: string, backupId: string) {
 
     currentEpoch = (currentLedger as { restoreEpoch?: number } | null)?.restoreEpoch;
 
-    await createCloudBackup(id, currentLedger);
+    await createCloudBackup(id, currentLedger, "pre_restore");
   }
 
   // Never lower than a restore already in the cloud, even on a slow clock.
