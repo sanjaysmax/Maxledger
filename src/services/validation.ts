@@ -19,6 +19,23 @@ export function isValidIsoDate(value: string): boolean {
   );
 }
 
+const PLAIN_AMOUNT = /^(\d+\.?\d*|\.\d+)$/;
+
+/**
+ * Reads typed money as a plain decimal number. Number() alone also accepts
+ * 1e3 (1000) and 0x10 (16), so the text is checked first. Commas such as
+ * 1,00,000.50 are allowed. Returns null for anything else, including signs.
+ */
+export function readPlainAmount(value: string): number | null {
+  const text = value.trim().replace(/,/g, "");
+
+  if (!PLAIN_AMOUNT.test(text)) return null;
+
+  const number = Number(text);
+
+  return Number.isFinite(number) ? number : null;
+}
+
 /**
  * Reads an amount typed into a form. Returns it rounded to paise, or null when
  * it is empty, not a number, zero or negative after rounding, or too large.
@@ -30,9 +47,9 @@ export function parseMoney(value: unknown): number | null {
 
   if (text === "") return null;
 
-  const number = Number(text);
+  const number = readPlainAmount(text);
 
-  if (!Number.isFinite(number)) return null;
+  if (number === null) return null;
 
   const rounded = round2(number);
 
