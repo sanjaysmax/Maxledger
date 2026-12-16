@@ -209,6 +209,19 @@ describe("restoreCloudBackup", () => {
     expect(safety.kind).toBe("manual");
   });
 
+  it("stamps a restore marker above one already in the cloud, even from a far-ahead clock", async () => {
+    const farFuture = Date.now() + 90 * 24 * 60 * 60 * 1000;
+
+    seedCurrentLedger({ ...CURRENT, restoreEpoch: farFuture });
+    const backupId = await seedBackup(OLD);
+
+    const restored = (await restoreCloudBackup("u1", backupId)) as {
+      restoreEpoch: number;
+    };
+
+    expect(restored.restoreEpoch).toBe(farFuture + 1);
+  });
+
   it("works for an account that has no live ledger yet", async () => {
     const backupId = await seedBackup(OLD);
     db.writes = [];
