@@ -118,3 +118,41 @@ describe("automatic cloud backups", () => {
     expect(log).toEqual(["insert:manual"]);
   });
 });
+
+describe("pre-restore backups", () => {
+  beforeEach(() => {
+    script.length = 0;
+    log.length = 0;
+  });
+
+  it("saves the copy taken before a restore as its own kind", async () => {
+    script.push({ data: null });
+
+    await createCloudBackup("u1", ledger, "pre_restore");
+
+    expect(log).toEqual(["insert:pre_restore"]);
+  });
+
+  it("falls back to manual when the database does not know the new kind yet", async () => {
+    script.push({ error: { code: "23514", message: "check violation" } }, { data: null });
+
+    await createCloudBackup("u1", ledger, "pre_restore");
+
+    expect(log).toEqual(["insert:pre_restore", "insert:manual"]);
+  });
+
+  it("does not hide other insert errors", async () => {
+    script.push({ error: { code: "XX000", message: "boom" } });
+
+    await expect(createCloudBackup("u1", ledger, "pre_restore")).rejects.toThrow("boom");
+    expect(log).toEqual(["insert:pre_restore"]);
+  });
+
+  it("keeps the default kind as manual", async () => {
+    script.push({ data: null });
+
+    await createCloudBackup("u1", ledger);
+
+    expect(log).toEqual(["insert:manual"]);
+  });
+});
