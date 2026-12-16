@@ -71,10 +71,13 @@ numbers, a target.
   Older rupee data is read as it is and converted once.
 - **Sync:** every record has an `id` and `updatedAt`. Devices merge by newest
   edit, and deletes are remembered so they are not brought back.
-- **Cloud locations:** the live ledger is `users/{uid}/ledger/main` and cloud
-  backups are in `users/{uid}/ledgerBackups`. The older `users/{uid}` document
-  and `users/{uid}/backups` hold the old rupee copy, so phones on an older
-  version never read paise as rupees.
+- **Cloud locations:** Supabase tables in the `public` schema. The live ledger is
+  one row per person in `ledgers` (a `jsonb` `data` column and a `version`
+  number used to stop two phones overwriting each other). Cloud backups are in
+  `ledger_backups`, and problem reports are in `feedback`. Row-level security is
+  on for all three, so each person can only read and write their own rows. The
+  database function `delete_my_account()` removes a person's rows and sign-in
+  account. Money in these rows is whole paise (`dataVersion: 2`).
 - **Cloud size limit:** the ledger is stored in Supabase as one jsonb value.
   Larger ledgers are compressed (gzip, then base64) before saving, and the app
   stops syncing at 20 MB on the compressed size. Ledgers under about 60 KB stay
@@ -88,11 +91,24 @@ numbers, a target.
   `ledger_backups.source_id`, which nothing in the app reads or writes. Run it
   once in Supabase > SQL Editor after reading the check at the top of the file.
 
+## Supabase setup
+
+1. Create a Supabase project.
+2. In Supabase > SQL Editor, run the files in `supabase/migrations/` in order:
+   `0001_maxledger_init.sql`, then `0002_write_limits.sql`, then
+   `0003_drop_unused_source_id.sql`.
+3. In Authentication > Providers, turn on Google. In Authentication > URL
+   Configuration, add the web address the app runs on to the allowed redirect
+   URLs. The web app signs in with `redirectTo: window.location.origin`.
+4. Put the project URL and publishable key in `src/services/supabaseConfig.ts`. Both
+   are public by design. Never use a service-role key in this app.
+
 ## Firebase setup
 
 Firebase is used only for the native Google account picker and Crashlytics.
 Cloud data lives in Supabase. Restrict the Android API key in Google Cloud to
-this app's package name and SHA-1.
+this app's package name and SHA-1, and add the signing SHA-1 of every build you
+install, including the Play app signing SHA-1 if you publish on Google Play.
 
 ## Project layout
 
