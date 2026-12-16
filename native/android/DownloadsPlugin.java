@@ -25,6 +25,28 @@ import java.io.OutputStream;
 @CapacitorPlugin(name = "Downloads")
 public class DownloadsPlugin extends Plugin {
 
+    /**
+     * Makes a file name safe to save: no folder separators or other special
+     * characters, no leading dots, and a sensible length. The name comes from
+     * app code, but it may include text the user typed, such as an event name.
+     */
+    static String cleanFileName(String name) {
+        String cleaned = name
+            .replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_")
+            .trim()
+            .replaceAll("^\\.+", "")
+            .trim();
+
+        if (cleaned.length() > 120) {
+            // Keep the file type (for example .pdf) when shortening.
+            int dot = cleaned.lastIndexOf('.');
+            String ext = dot > 0 && cleaned.length() - dot <= 10 ? cleaned.substring(dot) : "";
+            cleaned = cleaned.substring(0, 120 - ext.length()) + ext;
+        }
+
+        return cleaned.isEmpty() ? "MaxLedger-export" : cleaned;
+    }
+
     @PluginMethod
     public void saveToDownloads(PluginCall call) {
         String fileName = call.getString("fileName");
@@ -47,7 +69,7 @@ public class DownloadsPlugin extends Plugin {
 
         try {
             ContentValues values = new ContentValues();
-            values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
+            values.put(MediaStore.Downloads.DISPLAY_NAME, cleanFileName(fileName));
             values.put(MediaStore.Downloads.MIME_TYPE, mimeType);
             values.put(MediaStore.Downloads.RELATIVE_PATH, "Download/MaxLedger");
             values.put(MediaStore.Downloads.IS_PENDING, 1);
