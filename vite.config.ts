@@ -50,6 +50,32 @@ export default defineConfig({
           statements: 80,
           branches: 65
         },
+        "src/services/storage.ts": {
+          lines: 85,
+          functions: 80,
+          statements: 85,
+          branches: 85
+        },
+        // Sign-in and account deletion need a device, so this is a floor that
+        // stops coverage falling, not a target. Raise it as tests are added.
+        "src/services/supabase.ts": {
+          lines: 60,
+          functions: 45,
+          statements: 60,
+          branches: 70
+        },
+        "src/services/syncRules.ts": {
+          lines: 95,
+          functions: 95,
+          statements: 95,
+          branches: 90
+        },
+        "src/services/restoreSafety.ts": {
+          lines: 95,
+          functions: 95,
+          statements: 95,
+          branches: 90
+        },
         "src/services/restore.ts": {
           lines: 80,
           functions: 80,
