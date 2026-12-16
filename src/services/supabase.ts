@@ -3,6 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
 import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
 import { validateAppData } from "./restore";
+import { nextRestoreEpoch } from "./dataMerge";
 import { packLedger, unpackLedger, storedBytes } from "./cloudCodec";
 import { decodeLedger, encodeLedger } from "./ledgerFormat";
 import {
@@ -600,13 +601,20 @@ export async function restoreCloudBackup(_userId: string, backupId: string) {
 
   if (currentError) throw new Error(currentError.message);
 
+  let currentEpoch: number | undefined;
+
   if (current && current.data) {
-    await createCloudBackup(id, await readStoredLedger(current.data));
+    const currentLedger = await readStoredLedger(current.data);
+
+    currentEpoch = (currentLedger as { restoreEpoch?: number } | null)?.restoreEpoch;
+
+    await createCloudBackup(id, currentLedger);
   }
 
+  // Never lower than a restore already in the cloud, even on a slow clock.
   const restoredData = {
     ...backupData,
-    restoreEpoch: Date.now()
+    restoreEpoch: nextRestoreEpoch([currentEpoch, backupData.restoreEpoch])
   };
 
   const { stored } = await prepareForCloud(restoredData);
