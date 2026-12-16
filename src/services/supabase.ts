@@ -1,6 +1,6 @@
 import { createClient, type User } from "@supabase/supabase-js";
 import { Capacitor } from "@capacitor/core";
-import { Preferences } from "@capacitor/preferences";
+import { sessionStorageStore } from "./secureStorage";
 import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
 import { validateAppData } from "./restore";
 import { nextRestoreEpoch } from "./dataMerge";
@@ -36,21 +36,13 @@ export interface AppUser {
   metadata: { creationTime?: string; lastSignInTime?: string };
 }
 
-const preferencesStorage = {
-  async getItem(key: string): Promise<string | null> {
-    return (await Preferences.get({ key })).value;
-  },
-  async setItem(key: string, value: string): Promise<void> {
-    await Preferences.set({ key, value });
-  },
-  async removeItem(key: string): Promise<void> {
-    await Preferences.remove({ key });
-  }
-};
-
 export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
-    storage: preferencesStorage,
+    storage: {
+      getItem: key => sessionStorageStore.get(key),
+      setItem: (key, value) => sessionStorageStore.set(key, value),
+      removeItem: key => sessionStorageStore.remove(key)
+    },
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: !Capacitor.isNativePlatform()
