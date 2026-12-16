@@ -82,7 +82,10 @@ describe("saveCloudDataMerged when another phone saves at the same time", () => 
 
   it("skips the write when the merged copy equals the cloud copy", async () => {
     // First save: capture exactly what gets stored in the cloud.
-    script.push({ data: { data: ledger("old"), version: 1 } }, { data: [{ version: 2 }] });
+    script.push(
+      { data: { data: ledger("old"), version: 1 } },
+      { data: [{ version: 2 }] }
+    );
     await saveCloudDataMerged("u1", ledger("same"), (l: object) => l);
     const stored = sent[0];
     log.length = 0;
@@ -95,7 +98,10 @@ describe("saveCloudDataMerged when another phone saves at the same time", () => 
   });
 
   it("still writes when the merged copy differs from the cloud copy", async () => {
-    script.push({ data: { data: ledger("old"), version: 7 } }, { data: [{ version: 8 }] });
+    script.push(
+      { data: { data: ledger("old"), version: 7 } },
+      { data: [{ version: 8 }] }
+    );
 
     await saveCloudDataMerged("u1", ledger("new"), (l: object) => l);
 
