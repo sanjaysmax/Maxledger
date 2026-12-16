@@ -321,6 +321,12 @@ export async function saveCloudDataMerged<T>(
 
     const { stored, bytes } = await prepareForCloud(merged);
 
+    // Nothing new to upload: the merged copy is byte-for-byte what the cloud
+    // already holds. Skip the write so the version is not bumped for no reason.
+    if (row && JSON.stringify(stored) === JSON.stringify(row.data)) {
+      return { bytes, merged };
+    }
+
     if (row) {
       const { data: updated, error: updateError } = await supabase
         .from("ledgers")
