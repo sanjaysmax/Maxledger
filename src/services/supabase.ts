@@ -4,6 +4,7 @@ import { Preferences } from "@capacitor/preferences";
 import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
 import { validateAppData } from "./restore";
 import { nextRestoreEpoch } from "./dataMerge";
+import { isRecentSignIn } from "./recentSignIn";
 import { packLedger, unpackLedger, storedBytes } from "./cloudCodec";
 import { decodeLedger, encodeLedger } from "./ledgerFormat";
 import {
@@ -643,7 +644,19 @@ async function reauthenticateWithGoogle(): Promise<string | null> {
 
   if (!user) throw new Error("You are not signed in.");
 
-  if (!Capacitor.isNativePlatform()) return null;
+  if (!Capacitor.isNativePlatform()) {
+    // The web has no native account picker. Instead the sign-in must be recent,
+    // so a session left open on a shared browser cannot delete the account.
+    const { data } = await supabase.auth.getSession();
+
+    if (!isRecentSignIn(data.session?.user.last_sign_in_at, Date.now())) {
+      throw new Error(
+        "For your safety, sign out, sign in again, then delete your account within 10 minutes."
+      );
+    }
+
+    return null;
+  }
 
   const idToken = await pickGoogleAccount();
   const chosen = emailInIdToken(idToken);
