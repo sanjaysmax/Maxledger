@@ -110,6 +110,23 @@ async function load(): Promise<LockRecord | null> {
     cache = null;
   }
 
+  // A record exists but cannot be read. Failing open would switch the lock off
+  // without the owner knowing, so it stays locked: no PIN can match, and the
+  // lock screen offers "Can't unlock?", which signs out and clears the lock.
+  if (cache === null && raw) {
+    cache = {
+      v: 1,
+      salt: "",
+      hash: "",
+      iterations: PBKDF2_ITERATIONS,
+      length: 4,
+      delayMs: DEFAULT_LOCK_DELAY_MS,
+      biometric: false,
+      failed: 0,
+      lockedUntil: 0
+    };
+  }
+
   return cache;
 }
 
