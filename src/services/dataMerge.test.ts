@@ -80,13 +80,19 @@ describe("mergeRecords", () => {
     expect(merged[0].title).toBe("local");
   });
 
-  it("keeps the local copy when both are equally old", () => {
-    const merged = mergeRecords(
-      [tx("a", 20, { title: "local" })],
-      [tx("a", 20, { title: "cloud" })]
-    );
+  it("picks the same copy on every device when both are equally old", () => {
+    const a = tx("a", 20, { title: "one" });
+    const b = tx("a", 20, { title: "two" });
 
-    expect(merged[0].title).toBe("local");
+    expect(mergeRecords([a], [b])[0].title).toBe(mergeRecords([b], [a])[0].title);
+  });
+
+  it("is not affected by key order when both are equally old", () => {
+    const a = tx("a", 20, { title: "same" });
+    const reordered = Object.fromEntries(Object.entries(a).reverse()) as Transaction;
+
+    expect(mergeRecords([a], [reordered])).toHaveLength(1);
+    expect(mergeRecords([reordered], [a])[0].title).toBe("same");
   });
 
   it("falls back to createdAt when updatedAt is missing", () => {
