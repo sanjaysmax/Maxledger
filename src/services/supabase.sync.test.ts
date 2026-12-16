@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Reply = { data?: unknown; error?: { code?: string; message: string } | null };
 
-const { script, log } = vi.hoisted(() => ({
+const { script, log, sent } = vi.hoisted(() => ({
+  sent: [] as unknown[],
   script: [] as Array<{
     data?: unknown;
     error?: { code?: string; message: string } | null;
@@ -28,7 +29,8 @@ vi.mock("@supabase/supabase-js", () => ({
       const builder: Record<string, unknown> = {
         select: () => builder,
         eq: () => builder,
-        update: (value: { version: number }) => {
+        update: (value: { version: number; data?: unknown }) => {
+          sent.push(value.data);
           log.push(`update:${value.version}`);
           return builder;
         },
@@ -57,6 +59,7 @@ describe("saveCloudDataMerged when another phone saves at the same time", () => 
   beforeEach(() => {
     script.length = 0;
     log.length = 0;
+    sent.length = 0;
   });
 
   it("reads and merges again when the version check fails", async () => {
@@ -75,6 +78,28 @@ describe("saveCloudDataMerged when another phone saves at the same time", () => 
     expect(merge.mock.calls[1][1]).toMatchObject({ note: "B" });
     expect(log).toEqual(["update:2", "update:3"]);
     expect(result.merged).toMatchObject({ seen: { note: "B" } });
+  });
+
+  it("skips the write when the merged copy equals the cloud copy", async () => {
+    // First save: capture exactly what gets stored in the cloud.
+    script.push({ data: { data: ledger("old"), version: 1 } }, { data: [{ version: 2 }] });
+    await saveCloudDataMerged("u1", ledger("same"), (l: object) => l);
+    const stored = sent[0];
+    log.length = 0;
+
+    // Second save of identical content: cloud already holds `stored`.
+    script.push({ data: { data: stored, version: 2 } });
+    await saveCloudDataMerged("u1", ledger("same"), (l: object) => l);
+
+    expect(log).toEqual([]);
+  });
+
+  it("still writes when the merged copy differs from the cloud copy", async () => {
+    script.push({ data: { data: ledger("old"), version: 7 } }, { data: [{ version: 8 }] });
+
+    await saveCloudDataMerged("u1", ledger("new"), (l: object) => l);
+
+    expect(log).toEqual(["update:8"]);
   });
 
   it("merges instead of overwriting when another phone creates the first row", async () => {
