@@ -377,6 +377,28 @@ export function settleDeletedIds(data: AppData, now: number = Date.now()): AppDa
   );
 }
 
+/**
+ * The marker for a new restore. It is the phone's time, but never lower than
+ * (or equal to) a restore this device already knows about. A phone with a
+ * clock that is behind therefore still wins over the older restore it has
+ * seen, and a restore stamped by a clock that was far ahead cannot block every
+ * later restore: the next one simply goes one above it.
+ */
+export function nextRestoreEpoch(
+  known: Array<number | undefined>,
+  now: number = Date.now()
+): number {
+  let epoch = now;
+
+  for (const value of known) {
+    if (typeof value === "number" && Number.isFinite(value) && value >= epoch) {
+      epoch = value + 1;
+    }
+  }
+
+  return epoch;
+}
+
 export function mergeData(
   local: AppData,
   cloud: AppData,
