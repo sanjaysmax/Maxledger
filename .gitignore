@@ -13,9 +13,17 @@ ios/
 *.jks
 *.keystore
 keystore.properties
+*.pem
+*.p12
 .env
 .env.*
 !.env.example
+
+# Built apps, archives and local scratch files
+*.apk
+*.aab
+*.zip
+local.properties
 
 # Logs
 *.log
