@@ -12,7 +12,14 @@ interface SecureStorePlugin {
   remove(options: { key: string }): Promise<void>;
 }
 
-const SecureStore = registerPlugin<SecureStorePlugin>("SecureStore");
+let plugin: SecureStorePlugin | undefined;
+
+/** Registered on first use, so loading this file does nothing off the phone. */
+function secureStore(): SecureStorePlugin {
+  plugin ??= registerPlugin<SecureStorePlugin>("SecureStore");
+
+  return plugin;
+}
 
 const preferencesStore: KeyValueStore = {
   async get(key) {
@@ -28,15 +35,15 @@ const preferencesStore: KeyValueStore = {
 
 const keystoreStore: KeyValueStore = {
   async get(key) {
-    const { value } = await SecureStore.get({ key });
+    const { value } = await secureStore().get({ key });
 
     return typeof value === "string" ? value : null;
   },
   async set(key, value) {
-    await SecureStore.set({ key, value });
+    await secureStore().set({ key, value });
   },
   async remove(key) {
-    await SecureStore.remove({ key });
+    await secureStore().remove({ key });
   }
 };
 
