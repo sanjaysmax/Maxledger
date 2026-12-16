@@ -42,6 +42,7 @@ import {
   LocalDataUnreadableError,
   hasCloudAccount,
   loadData,
+  saveCloudSafetyCopy,
   saveData,
   saveDataMerged
 } from "./services/storage";
@@ -76,11 +77,21 @@ import HelpCenter from "./components/HelpCenter";
 import { HELP_OPEN_EVENT, tutorialIdFromEvent } from "./services/helpLaunch";
 import BackupReminder from "./components/BackupReminder";
 import { presetForRange, rangeForPreset, type RangePreset } from "./services/dateRanges";
-import { settleDeletedIds, withDeletedPayments } from "./services/dataMerge";
+import {
+  nextRestoreEpoch,
+  settleDeletedIds,
+  withDeletedPayments
+} from "./services/dataMerge";
 import { withDeleted } from "./services/deletedIds";
 
 import { exportPendingPaymentsCSV } from "./services/export";
 import { exportBackup } from "./services/backup";
+import { saveSafetyCopy } from "./services/restoreSafety";
+import {
+  canShowMerged,
+  cloudPushDelay,
+  shouldRefreshFromCloud
+} from "./services/syncRules";
 import { readBackup, describeBackup } from "./services/restore";
 import { revertDelete, describeRemoval } from "./services/undo";
 import { showToast, dismissToast } from "./services/toast";
@@ -336,7 +347,7 @@ export default function App() {
 
           // Changes made on another phone are shown now, so checks such as
           // "how much is still owed" never use records that are out of date.
-          if (result.merged && dataRef.current === data) {
+          if (canShowMerged(result.merged, dataRef.current, data)) {
             setData(settleDeletedIds(result.merged));
           }
 
@@ -362,8 +373,11 @@ export default function App() {
         // Upload now after a retry or when the app is not on screen;
         // otherwise wait for a pause in editing.
         pendingCloudRef.current = pushToCloud;
-        const wait =
-          retried || document.visibilityState === "hidden" ? 0 : CLOUD_SAVE_QUIET_MS;
+        const wait = cloudPushDelay(
+          retried,
+          document.visibilityState,
+          CLOUD_SAVE_QUIET_MS
+        );
         timer = window.setTimeout(pushToCloud, wait);
       })
       .catch(fail);
@@ -381,11 +395,16 @@ export default function App() {
     if (!loaded) return;
 
     const refresh = () => {
-      if (document.visibilityState !== "visible") return;
-
-      // Skip while an edit is waiting to upload or an Undo is showing: those
+      // Skips while an edit is waiting to upload or an Undo is showing: those
       // saves merge anyway.
-      if (holdCloudRef.current || pendingCloudRef.current || !hasCloudAccount()) {
+      if (
+        !shouldRefreshFromCloud({
+          visibility: document.visibilityState,
+          holdingForUndo: holdCloudRef.current,
+          uploadWaiting: Boolean(pendingCloudRef.current),
+          signedIn: hasCloudAccount()
+        })
+      ) {
         return;
       }
 
@@ -393,7 +412,7 @@ export default function App() {
 
       saveDataMerged(snapshot, { skipLocalWrite: true })
         .then(result => {
-          if (result.merged && dataRef.current === snapshot) {
+          if (canShowMerged(result.merged, dataRef.current, snapshot)) {
             setData(settleDeletedIds(result.merged));
           }
         })
@@ -970,10 +989,37 @@ export default function App() {
       });
 
       if (confirmed) {
+        // Keep a copy of what is here now, so a wrong file can be undone.
+        const current = dataRef.current;
+
+        const copy = await saveSafetyCopy(current, {
+          hasCloudAccount,
+          saveToCloud: saveCloudSafetyCopy,
+          saveToFile: exportBackup
+        });
+
+        if (copy === "failed") {
+          const goOn = await confirmAction(
+            "A safety copy of your current data could not be saved. If you restore now, your current data cannot be brought back.",
+            {
+              title: "Restore without a safety copy?",
+              confirmLabel: "Restore anyway",
+              danger: true
+            }
+          );
+
+          if (!goOn) return;
+        }
+
         // A restore replaces everything, so a pending undo no longer applies.
         dismissToast();
 
-        setData(backup.data);
+        // The restore marker must beat the one already here, even if this
+        // phone's clock is behind.
+        setData({
+          ...backup.data,
+          restoreEpoch: nextRestoreEpoch([current.restoreEpoch, backup.data.restoreEpoch])
+        });
 
         setActiveTab("home");
         setSearch("");
