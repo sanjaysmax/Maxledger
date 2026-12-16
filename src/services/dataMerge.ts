@@ -188,6 +188,35 @@ export function effectiveTime(
   return time > now + MAX_CLOCK_AHEAD_MS ? now : time;
 }
 
+/** JSON with object keys sorted, so equal content gives equal text on every device. */
+function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, (_key, v) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : v
+  );
+}
+
+/**
+ * Picks one of two copies of the same record. The later time wins. When the
+ * times are equal, the copy whose content sorts higher wins. That rule gives
+ * the same answer whichever device runs the merge, so two devices holding
+ * different copies with the same time end up with the same data instead of
+ * each keeping its own.
+ */
+function pickNewer<T extends { updatedAt?: number; createdAt?: number }>(
+  a: T,
+  b: T,
+  now: number
+): T {
+  const timeA = effectiveTime(a, now);
+  const timeB = effectiveTime(b, now);
+
+  if (timeA !== timeB) return timeB > timeA ? b : a;
+
+  return canonicalJson(b) > canonicalJson(a) ? b : a;
+}
+
 export function mergeRecords<
   T extends {
     id: string;
@@ -204,9 +233,7 @@ export function mergeRecords<
   for (const item of cloud) {
     const existing = records.get(item.id);
 
-    if (!existing || effectiveTime(item, now) > effectiveTime(existing, now)) {
-      records.set(item.id, item);
-    }
+    records.set(item.id, existing ? pickNewer(existing, item, now) : item);
   }
 
   return Array.from(records.values());
@@ -362,10 +389,7 @@ function newerPreferences(
   if (!a) return b;
   if (!b) return a;
 
-  return effectiveTime({ updatedAt: b.updatedAt }) >
-    effectiveTime({ updatedAt: a.updatedAt })
-    ? b
-    : a;
+  return pickNewer(a, b, Date.now());
 }
 
 /** Dates new deleted ids and drops the ones older than a year. */
