@@ -29,7 +29,7 @@ import { formatDateTime12 } from "../services/format";
 type BackupItem = {
   id: string;
   createdAt: unknown;
-  kind: "automatic" | "manual";
+  kind: "automatic" | "manual" | "pre_restore";
 };
 
 type Props = {
@@ -373,6 +373,13 @@ export default function BackupManager({
         <div className="backup-list">
           {backups.map(backup => {
             const automatic = backup.kind === "automatic";
+            const beforeRestore = backup.kind === "pre_restore";
+            const kindTitle = automatic
+              ? "Automatic backup"
+              : beforeRestore
+                ? "Before a restore"
+                : "Manual backup";
+            const kindTag = automatic ? "Auto" : beforeRestore ? "Safety" : "Manual";
 
             return (
               <article className="backup-item" key={backup.id}>
@@ -386,9 +393,9 @@ export default function BackupManager({
 
                 <div className="backup-item-info">
                   <div className="backup-item-title">
-                    <strong>{automatic ? "Automatic backup" : "Manual backup"}</strong>
+                    <strong>{kindTitle}</strong>
                     <span className={`backup-kind ${automatic ? "auto" : "manual"}`}>
-                      {automatic ? "Auto" : "Manual"}
+                      {kindTag}
                     </span>
                   </div>
 
