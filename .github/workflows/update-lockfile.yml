@@ -3,7 +3,8 @@ name: Update lockfile
 # Runs when package.json changes (or when you tap "Run workflow" in the
 # Actions tab). It refreshes package-lock.json, optionally applies safe
 # security fixes, checks that the app still type-checks, passes its tests and
-# builds, and only then commits the new lockfile.
+# builds, and only then opens a pull request with the new lockfile. Nothing is
+# pushed to the main branch directly, so you review the change first.
 on:
   push:
     paths:
@@ -16,7 +17,8 @@ on:
         default: true
 
 permissions:
-  contents: write
+  contents: write # push the chore/update-lockfile branch only
+  pull-requests: write
 
 jobs:
   lockfile:
@@ -65,20 +67,24 @@ jobs:
         if: steps.changed.outputs.changed == 'true'
         run: npm run build
 
-      - name: Commit lockfile
+      - name: Open a pull request with the lockfile
         if: steps.changed.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          BRANCH="chore/update-lockfile"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
           git add package-lock.json
           git commit -m "chore: update package-lock.json"
-          # main may have moved while this job ran; rebase onto it and retry.
-          for i in 1 2 3; do
-            git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0
-            sleep 3
-          done
-          echo "Could not push the lockfile after 3 attempts" >&2
-          exit 1
+          # Re-runs replace the previous lockfile branch instead of piling up.
+          git push --force origin "$BRANCH"
+          if [ -z "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')" ]; then
+            gh pr create --base "$GITHUB_REF_NAME" --head "$BRANCH" \
+              --title "chore: update package-lock.json" \
+              --body "Automated lockfile refresh. Type check, tests and build passed in the Update lockfile workflow. Review the diff before merging."
+          fi
 
       # Shows what is still reported, so a warning is not silently ignored.
       - name: Remaining audit findings
