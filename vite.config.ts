@@ -7,6 +7,28 @@ export default defineConfig({
   server: {
     host: "0.0.0.0"
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // Libraries that rarely change get their own files, so the main file
+        // holds only the app. Only exact package folders are matched, and
+        // the lazy PDF and chart libraries keep their own chunks.
+        manualChunks(id: string) {
+          if (
+            id.includes("/node_modules/react/") ||
+            id.includes("/node_modules/react-dom/") ||
+            id.includes("/node_modules/scheduler/")
+          ) {
+            return "react";
+          }
+
+          if (id.includes("/node_modules/@supabase/")) return "supabase";
+
+          return undefined;
+        }
+      }
+    }
+  },
   test: {
     environment: "node",
     include: ["src/**/*.test.ts"],
