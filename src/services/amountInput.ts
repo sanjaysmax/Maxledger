@@ -1,6 +1,6 @@
 import { money } from "./format";
 import { fromPaise, round2, toPaise } from "./money";
-import { MAX_AMOUNT, parseMoney } from "./validation";
+import { MAX_AMOUNT, parseMoney, readPlainAmount } from "./validation";
 
 /**
  * Reads one member's share of an event. Zero is refused, and so is anything
@@ -12,9 +12,9 @@ export function parseAllocation(text: string): number | null {
 
   if (trimmed === "") return null;
 
-  const value = Number(trimmed);
+  const value = readPlainAmount(trimmed);
 
-  if (!Number.isFinite(value) || value < 0) return null;
+  if (value === null) return null;
 
   const rounded = round2(value);
 
