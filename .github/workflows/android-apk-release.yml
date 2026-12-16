@@ -56,6 +56,7 @@ jobs:
           mkdir -p "$DIR"
           cp native/android/DownloadsPlugin.java "$DIR/DownloadsPlugin.java"
           cp native/android/SecureClockPlugin.java "$DIR/SecureClockPlugin.java"
+          cp native/android/SecureStorePlugin.java "$DIR/SecureStorePlugin.java"
           cp native/android/MainActivity.java "$DIR/MainActivity.java"
           ls -la "$DIR"
 
