@@ -1,6 +1,7 @@
 import BrandMark from "./components/BrandMark";
 import BottomNav from "./components/BottomNav";
 import {
+  lazy,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -59,21 +60,15 @@ import type {
   RecurringEntry
 } from "./types";
 
-import PendingPayments from "./components/PendingPayments";
-import CategoryManager from "./components/CategoryManager";
-import BudgetManager, { type Budget } from "./components/BudgetManager";
-import RecurringEntries from "./components/RecurringEntries";
+import type { Budget } from "./components/BudgetManager";
 import {
   confirmOccurrence,
   dueForConfirmation,
   generateAutomatic,
   skipOccurrence
 } from "./services/recurringGenerate";
-import AnalyticsTab, { type AnalyticsView } from "./components/AnalyticsTab";
-import DistributionTab from "./components/DistributionTab";
+import type { AnalyticsView } from "./components/AnalyticsTab";
 import CustomDashboard from "./components/CustomDashboard";
-import SettingsScreen from "./components/SettingsScreen";
-import HelpCenter from "./components/HelpCenter";
 import { HELP_OPEN_EVENT, tutorialIdFromEvent } from "./services/helpLaunch";
 import BackupReminder from "./components/BackupReminder";
 import { presetForRange, rangeForPreset, type RangePreset } from "./services/dateRanges";
@@ -133,6 +128,18 @@ import {
   type TransactionFieldName
 } from "./services/transactionFormRules";
 import ErrorBoundary from "./components/ErrorBoundary";
+import ScreenFrame from "./components/ScreenFrame";
+
+// Each screen other than Home is loaded the first time it is opened, which
+// keeps the first download small. ScreenFrame shows a placeholder meanwhile.
+const PendingPayments = lazy(() => import("./components/PendingPayments"));
+const CategoryManager = lazy(() => import("./components/CategoryManager"));
+const BudgetManager = lazy(() => import("./components/BudgetManager"));
+const RecurringEntries = lazy(() => import("./components/RecurringEntries"));
+const AnalyticsTab = lazy(() => import("./components/AnalyticsTab"));
+const DistributionTab = lazy(() => import("./components/DistributionTab"));
+const SettingsScreen = lazy(() => import("./components/SettingsScreen"));
+const HelpCenter = lazy(() => import("./components/HelpCenter"));
 
 const EMPTY_DATA: AppData = {
   transactions: [],
@@ -1366,7 +1373,7 @@ export default function App() {
       />
 
       <ErrorBoundary scope="screen" resetKey={activeTab}>
-        <div key={activeTab} className="mx-screen">
+        <ScreenFrame key={activeTab}>
           {activeTab === "home" && (
             <>
               <BackupReminder data={data} onBackup={() => exportBackup(data)} />
@@ -1665,7 +1672,7 @@ export default function App() {
           {activeTab === "help" && (
             <HelpCenter key={helpStart.n} startTutorialId={helpStart.id} />
           )}
-        </div>
+        </ScreenFrame>
       </ErrorBoundary>
 
       <footer className="app-branding">
