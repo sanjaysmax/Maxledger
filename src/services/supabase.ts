@@ -95,7 +95,35 @@ function publish(user: User | null): void {
   listeners.forEach(listener => listener(next));
 }
 
-supabase.auth.onAuthStateChange((_event, session) => {
+/** A new account is one created in the last 10 minutes. */
+const NEW_ACCOUNT_MS = 10 * 60 * 1000;
+
+/**
+ * Asks the server to send the one-time welcome email. The server decides
+ * whether to send (only once per account, only for new Google accounts), so
+ * calling this on every sign-in is safe. It never blocks sign-in and never
+ * shows an error. It runs on the next tick because Supabase must not be called
+ * from inside its own auth listener.
+ */
+function requestWelcomeEmail(user: User): void {
+  if (!isRecentSignIn(user.created_at, Date.now(), NEW_ACCOUNT_MS)) return;
+
+  setTimeout(() => {
+    try {
+      void Promise.resolve(supabase.functions.invoke("welcome-email")).catch(
+        () => undefined
+      );
+    } catch {
+      // The welcome email is a nice extra. Never let it affect sign-in.
+    }
+  }, 0);
+}
+
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_IN" && session?.user) {
+    requestWelcomeEmail(session.user);
+  }
+
   if (holdEvents) return;
   publish(session?.user ?? null);
 });
