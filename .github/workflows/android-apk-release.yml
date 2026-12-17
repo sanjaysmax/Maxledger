@@ -1,8 +1,23 @@
 name: Build MaxLedger Android Release APK
 
 # Manual only: open the Actions tab, pick this workflow and tap "Run workflow".
+# Enter a version such as v1.0.0. The APK is built, checked, and then published
+# as a GitHub Release with that tag.
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version, for example v1.0.0 (must not exist yet)"
+        required: true
+        type: string
+      prerelease:
+        description: "Mark as a pre-release"
+        type: boolean
+        default: false
+      notes:
+        description: "Optional short notes shown at the top of the release"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -16,7 +31,30 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # Fail fast on a bad or already-used version, before the long build.
+      - name: Check the release version
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! echo "$VERSION" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$'; then
+            echo "::error::Version must look like v1.0.0 or v1.0.0-beta.1 (got: $VERSION)."
+            exit 1
+          fi
+          if [ "$GITHUB_REF_NAME" != "${{ github.event.repository.default_branch }}" ]; then
+            echo "::error::Run this workflow from the default branch ($GITHUB_REF_NAME is not it)."
+            exit 1
+          fi
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::A release named $VERSION already exists. Pick a new version."
+            exit 1
+          fi
+          echo "Releasing $VERSION from $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -113,6 +151,22 @@ jobs:
 
       - name: Sync Capacitor
         run: npx cap sync android
+
+      # Capacitor always generates versionCode 1 / versionName "1.0". Android
+      # only installs an update over an older build if versionCode goes up, so
+      # the run number is used (it increases on every run).
+      - name: Set the app version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          GRADLE=android/app/build.gradle
+          NAME="${VERSION#v}"
+          sed -i -E "s/versionCode [0-9]+/versionCode ${GITHUB_RUN_NUMBER}/" "$GRADLE"
+          sed -i -E "s/versionName \"[^\"]*\"/versionName \"${NAME}\"/" "$GRADLE"
+          grep -q "versionCode ${GITHUB_RUN_NUMBER}\$" "$GRADLE" || { echo "::error::Could not set versionCode."; exit 1; }
+          grep -q "versionName \"${NAME}\"" "$GRADLE" || { echo "::error::Could not set versionName."; exit 1; }
+          grep -nE "versionCode|versionName" "$GRADLE"
 
       # The Capacitor template turns Android backup on. That would copy the
       # ledger, the sign-in token and the app lock out of the phone into Google
@@ -231,6 +285,17 @@ jobs:
           fi
           echo "Release APK is not debuggable." >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Check the APK version matches the release
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          BT="$SDK/build-tools/$(ls "$SDK/build-tools" | sort -V | tail -n 1)"
+          BADGING=$("$BT/aapt2" dump badging android/app/build/outputs/apk/release/app-release.apk || true)
+          echo "$BADGING" | grep -m1 "package:"
+          echo "$BADGING" | grep -q "versionCode='${GITHUB_RUN_NUMBER}'" || { echo "::error::APK versionCode is not ${GITHUB_RUN_NUMBER}."; exit 1; }
+          echo "$BADGING" | grep -q "versionName='${VERSION#v}'" || { echo "::error::APK versionName is not ${VERSION#v}."; exit 1; }
+
       - name: Check the release APK has Android backup turned off
         run: |
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
@@ -249,18 +314,81 @@ jobs:
           ./gradlew signingReport
 
       - name: Rename APK
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/Maxledger.apk
+          OUT=android/app/build/outputs/apk/release
+          cp "$OUT/app-release.apk" "$OUT/Maxledger-${VERSION}.apk"
+          (cd "$OUT" && sha256sum "Maxledger-${VERSION}.apk" > "Maxledger-${VERSION}.apk.sha256")
+          cat "$OUT/Maxledger-${VERSION}.apk.sha256"
 
       # The release APK is the one to install and share.
       - name: Upload release APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: Maxledger-APK
-          path: android/app/build/outputs/apk/release/Maxledger.apk
+          path: |
+            android/app/build/outputs/apk/release/Maxledger-${{ inputs.version }}.apk
+            android/app/build/outputs/apk/release/Maxledger-${{ inputs.version }}.apk.sha256
           if-no-files-found: error
           retention-days: 30
 
       - name: Remove the key file from the runner
         if: always()
         run: rm -f "$RUNNER_TEMP/maxledger-release.keystore"
+
+  # Separate job: only this one gets permission to write to the repository,
+  # so the build above (npm packages, Gradle) never holds a write token.
+  publish-release:
+    needs: build-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download the built APK
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Maxledger-APK
+          path: release-files
+
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          PRERELEASE: ${{ inputs.prerelease }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          cd release-files
+          ls -la
+          test -s "Maxledger-${VERSION}.apk"
+          sha256sum --check "Maxledger-${VERSION}.apk.sha256"
+          SUM=$(cut -d' ' -f1 "Maxledger-${VERSION}.apk.sha256")
+
+          {
+            if [ -n "$NOTES" ]; then printf '%s\n\n' "$NOTES"; fi
+            echo "## Install"
+            echo "1. Download \`Maxledger-${VERSION}.apk\` below on your Android phone."
+            echo "2. Open it and allow installing from this source if Android asks."
+            echo "3. It installs over an older MaxLedger build signed with the same key."
+            echo
+            echo "SHA-256: \`${SUM}\`"
+            echo
+          } > ../notes.md
+
+          FLAGS=()
+          if [ "$PRERELEASE" = "true" ]; then FLAGS+=(--prerelease); fi
+
+          gh release create "$VERSION" \
+            "Maxledger-${VERSION}.apk" \
+            "Maxledger-${VERSION}.apk.sha256" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "MaxLedger ${VERSION}" \
+            --notes-file ../notes.md \
+            --generate-notes \
+            "${FLAGS[@]}"
+
+          echo "Release: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${VERSION}" >> "$GITHUB_STEP_SUMMARY"
