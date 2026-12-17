@@ -20,8 +20,7 @@ const FRESH_MS = 15 * 60 * 1000;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS"
 };
 
@@ -169,10 +168,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return reply(503, { sent: false, reason: "not_configured" });
   }
 
-  const token = (req.headers.get("Authorization") ?? "").replace(
-    /^Bearer\s+/i,
-    ""
-  );
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
 
   if (!token) return reply(401, { error: "Not signed in." });
 
