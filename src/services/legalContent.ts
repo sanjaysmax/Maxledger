@@ -13,7 +13,7 @@ export interface LegalDoc {
   sections: LegalSection[];
 }
 
-export const LEGAL_UPDATED = "15 December 2026";
+export const LEGAL_UPDATED = "18 December 2026";
 
 export const PRIVACY: LegalDoc = {
   id: "privacy",
@@ -31,6 +31,7 @@ export const PRIVACY: LegalDoc = {
       body: [
         "- Your ledger: transactions, categories, budgets, pending payments, recurring entries, events, clients, team members and cash distributions. You type this in. It is your data.",
         "- Your Google account name and email, only if you sign in with Google.",
+        "- A welcome email, only the first time a Google account signs in: one email to the address on your Google sign-in, using your first name. We keep a record that it was sent (your account id and the time) so it is not sent twice. It is never marketing and never goes to anyone else.",
         "- Problem reports you send: your email, the report type, your message and the platform (for example Android).",
         "- Crash reports, in the installed app only: a cleaned error message and the code location. They never contain your ledger data or your user id.",
         "- App settings on your phone: app lock, reminder times, motion and crash-report choices."
@@ -42,13 +43,14 @@ export const PRIVACY: LegalDoc = {
         "- Guest mode: your ledger stays on this device only. Nothing is sent to the cloud.",
         "- Signed in: your ledger is also saved to our cloud database (Supabase), together with your manual and automatic backups. Only your own account can read your rows.",
         "- Sign-in is handled by Google and Firebase Authentication. Crash reports go to Firebase Crashlytics (Google).",
+        "- The welcome email is sent through Gmail (Google) by a Supabase Edge Function, so Google handles the message, your address and your first name.",
         "- Your cloud ledger is protected in transit and by access rules. It is not end-to-end encrypted, so the developer, as the database administrator, could technically open it. The developer does not do this except to fix a fault you report."
       ]
     },
     {
       heading: "How we use it",
       body: [
-        "Only to run the app: show your ledger, sync and back it up, sign you in, fix bugs and answer problem reports. We do not sell your data, show ads, or build profiles. MaxLedger has no analytics or advertising tools."
+        "Only to run the app: show your ledger, sync and back it up, sign you in, send the one welcome email, fix bugs and answer problem reports. We do not sell your data, show ads, or build profiles. MaxLedger has no analytics or advertising tools."
       ]
     },
     {
