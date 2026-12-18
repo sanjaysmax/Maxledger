@@ -72,13 +72,15 @@ const SAMPLE: Array<{ label: string; amount: number }> = [
 
 const LOGO_CID = "maxledger-logo";
 
+const PAGE = "#090d0b";
+const CARD = "#131b17";
 const INK = "#0b120f";
 const GREEN = "#1db777";
-const GREEN_DARK = "#0f8f5a";
-const TEXT = "#14201a";
-const MUTED = "#5b6b63";
-const RULE = "#dbe5df";
-const RED = "#c2410c";
+const GREEN_BRIGHT = "#34d399";
+const TEXT = "#eef3f0";
+const MUTED = "#9fb0a7";
+const RULE = "#26332c";
+const RED = "#ff8f66";
 const SANS = "Arial,Helvetica,sans-serif";
 const MONO = "'Courier New',Courier,monospace";
 
@@ -97,14 +99,14 @@ function buildHtml(firstName: string | null): string {
     line => `
           <tr>
             <td style="padding:10px 0;border-bottom:1px solid ${RULE};font:400 15px ${SANS};color:${TEXT};">${escapeHtml(line.label)}</td>
-            <td align="right" style="padding:10px 0;border-bottom:1px solid ${RULE};font:700 15px ${MONO};color:${line.amount < 0 ? RED : GREEN_DARK};">${rupees(line.amount)}</td>
+            <td align="right" style="padding:10px 0;border-bottom:1px solid ${RULE};font:700 15px ${MONO};color:${line.amount < 0 ? RED : GREEN_BRIGHT};">${rupees(line.amount)}</td>
           </tr>`
   ).join("");
 
   const stepRows = STEPS.map(
     (step, index) => `
           <tr>
-            <td width="36" valign="top" style="padding:16px 0;border-top:1px solid ${RULE};font:700 18px ${MONO};color:${GREEN_DARK};">${index + 1}</td>
+            <td width="36" valign="top" style="padding:16px 0;border-top:1px solid ${RULE};font:700 18px ${MONO};color:${GREEN_BRIGHT};">${index + 1}</td>
             <td valign="top" style="padding:16px 0;border-top:1px solid ${RULE};">
               <div style="font:700 16px ${SANS};color:${TEXT};line-height:1.35;">${escapeHtml(step.title)}</div>
               <div style="font:400 14px ${SANS};color:${MUTED};line-height:1.55;margin-top:3px;">${escapeHtml(step.body)}</div>
@@ -117,16 +119,16 @@ function buildHtml(firstName: string | null): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light">
-<meta name="supported-color-schemes" content="light">
+<meta name="color-scheme" content="dark light">
+<meta name="supported-color-schemes" content="dark light">
 <title>Welcome to MaxLedger</title>
 </head>
-<body style="margin:0;padding:0;background:#edf2ef;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#edf2ef;">
+<body bgcolor="${PAGE}" style="margin:0;padding:0;background:${PAGE};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${PAGE}" style="background:${PAGE};">
   <tr><td align="center" style="padding:24px 12px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid ${RULE};">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${CARD}" style="max-width:560px;background:${CARD};border-radius:16px;overflow:hidden;border:1px solid ${RULE};">
 
-      <tr><td style="background:${INK};padding:28px 28px 30px 28px;">
+      <tr><td bgcolor="${INK}" style="background:${INK};padding:28px 28px 30px 28px;">
         <table role="presentation" cellpadding="0" cellspacing="0">
           <tr>
             <td valign="middle" style="padding-right:12px;">
@@ -143,7 +145,7 @@ function buildHtml(firstName: string | null): string {
       <tr><td style="padding:30px 28px 6px 28px;">
         <div style="font:700 18px ${SANS};color:${TEXT};">Here is how a ledger reads</div>
         <p style="margin:6px 0 14px 0;font:400 14px/1.5 ${SANS};color:${MUTED};">Example entries, so you know what to expect.</p>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:2px solid ${TEXT};">${sampleRows}
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:2px solid #3a4a41;">${sampleRows}
           <tr>
             <td style="padding:12px 0 0 0;font:700 15px ${SANS};color:${TEXT};">Balance</td>
             <td align="right" style="padding:12px 0 0 0;font:700 17px ${MONO};color:${TEXT};">&#8377;${balance.toLocaleString("en-IN")}</td>
