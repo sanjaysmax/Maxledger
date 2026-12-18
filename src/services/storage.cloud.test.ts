@@ -2,12 +2,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const store = new Map<string, string>();
 
-const { fakeAuth, getCloudData, saveCloudDataMerged, createAutomaticCloudBackup, toast } =
+const {
+  fakeAuth,
+  getCloudData,
+  saveCloudDataMerged,
+  createAutomaticCloudBackup,
+  createCloudBackup,
+  toast
+} =
   vi.hoisted(() => ({
     fakeAuth: { currentUser: null as { uid: string } | null },
     getCloudData: vi.fn(),
     saveCloudDataMerged: vi.fn(),
     createAutomaticCloudBackup: vi.fn(),
+    createCloudBackup: vi.fn(),
     toast: vi.fn()
   }));
 
@@ -25,7 +33,7 @@ vi.mock("./supabase", () => ({
   getCloudData,
   saveCloudDataMerged,
   createAutomaticCloudBackup,
-  createCloudBackup: vi.fn()
+  createCloudBackup
 }));
 
 vi.mock("./toast", () => ({ showToast: toast }));
@@ -77,6 +85,8 @@ beforeEach(() => {
   getCloudData.mockReset();
   saveCloudDataMerged.mockReset();
   createAutomaticCloudBackup.mockReset();
+  createCloudBackup.mockReset();
+  createCloudBackup.mockResolvedValue(undefined);
   toast.mockReset();
   fakeAuth.currentUser = { uid: "u1" };
 
@@ -255,5 +265,49 @@ describe("cloud sync through the real merge rules", () => {
     );
 
     expect(idsOf(merged)).toEqual(["later-restore"]);
+  });
+});
+
+describe("safety copies (audit 023 and 001)", () => {
+  it("saves the file-restore safety copy with the pre_restore kind", async () => {
+    const { saveCloudSafetyCopy } = await freshStorage();
+    const current = ledger(["keep-me"]);
+
+    await saveCloudSafetyCopy(current);
+
+    expect(createCloudBackup).toHaveBeenCalledWith("", current, "pre_restore");
+  });
+
+  it("keeps a copy of this phone's edits when another phone's restore wins a save", async () => {
+    saveCloudDataMerged.mockImplementation(
+      async (_u: string, local: AppData, merge: (a: AppData, b: unknown) => AppData) => ({
+        bytes: 10,
+        merged: merge(local, ledger(["restored"], { restoreEpoch: Date.now() }))
+      })
+    );
+    const { saveDataMerged } = await freshStorage();
+    const mine = ledger(["unsynced-edit"]);
+
+    await saveDataMerged(mine);
+
+    expect(createCloudBackup).toHaveBeenCalledTimes(1);
+    const [, saved, kind] = createCloudBackup.mock.calls[0];
+
+    expect(kind).toBe("pre_restore");
+    expect(idsOf(saved as AppData)).toEqual(["unsynced-edit"]);
+  });
+
+  it("makes no extra copy when nothing was discarded", async () => {
+    saveCloudDataMerged.mockImplementation(
+      async (_u: string, local: AppData, merge: (a: AppData, b: unknown) => AppData) => ({
+        bytes: 10,
+        merged: merge(local, ledger(["other"]))
+      })
+    );
+    const { saveDataMerged } = await freshStorage();
+
+    await saveDataMerged(ledger(["mine"]));
+
+    expect(createCloudBackup).not.toHaveBeenCalled();
   });
 });
