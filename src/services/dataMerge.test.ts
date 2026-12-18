@@ -17,7 +17,8 @@ import {
   mergeRecords,
   mergeWithCloud,
   migrateData,
-  nextRestoreEpoch
+  nextRestoreEpoch,
+  restoreLoser
 } from "./dataMerge";
 
 function tx(
@@ -570,10 +571,16 @@ describe("nextRestoreEpoch", () => {
     expect(nextRestoreEpoch([undefined, 500], 1000)).toBe(1000);
   });
 
-  it("goes above a restore from a clock that was far ahead", () => {
+  it("ignores a restore marker from a clock that was far ahead (audit 001)", () => {
     const future = 1000 + 30 * 24 * 60 * 60 * 1000;
 
-    expect(nextRestoreEpoch([future], 1000)).toBe(future + 1);
+    expect(nextRestoreEpoch([future], 1000)).toBe(1000);
+  });
+
+  it("still goes above a marker that is under a day ahead", () => {
+    const anHourAhead = 1000 + 60 * 60 * 1000;
+
+    expect(nextRestoreEpoch([anHourAhead], 1000)).toBe(anHourAhead + 1);
   });
 
   it("goes above a restore with the same time", () => {
@@ -591,5 +598,73 @@ describe("nextRestoreEpoch", () => {
     );
 
     expect(ids(merged.transactions)).toEqual(["restored"]);
+  });
+});
+
+describe("restore markers from a wrong clock (audit 001)", () => {
+  const NOW = 1_000_000;
+  const farFuture = NOW + 30 * 24 * 60 * 60 * 1000;
+
+  it("does not let a far-future marker wipe the other side", () => {
+    const merged = mergeData(
+      data({ transactions: [tx("mine", 1)] }),
+      data({ transactions: [tx("theirs", 1)], restoreEpoch: farFuture }),
+      NOW
+    );
+
+    expect(ids(merged.transactions)).toEqual(["mine", "theirs"]);
+  });
+
+  it("drops the far-future marker from the merged result", () => {
+    const merged = mergeData(
+      data({ transactions: [tx("a", 1)], restoreEpoch: farFuture }),
+      data({ transactions: [tx("b", 1)] }),
+      NOW
+    );
+
+    expect(merged.restoreEpoch).toBeUndefined();
+  });
+
+  it("still honours a marker under a day ahead", () => {
+    const soon = NOW + 60 * 60 * 1000;
+    const merged = mergeData(
+      data({ transactions: [tx("old", 1)] }),
+      data({ transactions: [tx("restored", 1)], restoreEpoch: soon }),
+      NOW
+    );
+
+    expect(ids(merged.transactions)).toEqual(["restored"]);
+    expect(merged.restoreEpoch).toBe(soon);
+  });
+});
+
+describe("restoreLoser (audit 001)", () => {
+  const NOW = 1_000_000;
+
+  it("returns the local copy when the cloud restore wins", () => {
+    const local = data({ transactions: [tx("local", 1)], restoreEpoch: 100 });
+    const cloud = data({ transactions: [tx("cloud", 1)], restoreEpoch: 200 });
+
+    expect(restoreLoser(local, cloud, NOW)).toBe(local);
+  });
+
+  it("returns the cloud copy when the local restore wins", () => {
+    const local = data({ restoreEpoch: 300 });
+    const cloud = data({ transactions: [tx("cloud", 1)], restoreEpoch: 200 });
+
+    expect(restoreLoser(local, cloud, NOW)).toBe(cloud);
+  });
+
+  it("returns nothing when both sides merge normally", () => {
+    expect(restoreLoser(data(), data(), NOW)).toBeUndefined();
+    expect(
+      restoreLoser(data({ restoreEpoch: 5 }), data({ restoreEpoch: 5 }), NOW)
+    ).toBeUndefined();
+  });
+
+  it("returns nothing for a far-future marker, because nothing is discarded", () => {
+    const cloud = data({ restoreEpoch: NOW + 30 * 24 * 60 * 60 * 1000 });
+
+    expect(restoreLoser(data(), cloud, NOW)).toBeUndefined();
   });
 });
