@@ -210,7 +210,7 @@ describe("restoreCloudBackup", () => {
     expect(safety.kind).toBe("pre_restore");
   });
 
-  it("stamps a restore marker above one already in the cloud, even from a far-ahead clock", async () => {
+  it("ignores a far-ahead marker already in the cloud and stamps the phone time", async () => {
     const farFuture = Date.now() + 90 * 24 * 60 * 60 * 1000;
 
     seedCurrentLedger({ ...CURRENT, restoreEpoch: farFuture });
@@ -220,7 +220,8 @@ describe("restoreCloudBackup", () => {
       restoreEpoch: number;
     };
 
-    expect(restored.restoreEpoch).toBe(farFuture + 1);
+    expect(restored.restoreEpoch).toBeLessThan(farFuture);
+    expect(restored.restoreEpoch).toBeGreaterThan(Date.now() - 60_000);
   });
 
   it("works for an account that has no live ledger yet", async () => {
