@@ -315,6 +315,13 @@ export async function getCloudData(_userId: string) {
   };
 }
 
+function sameContent(stored: unknown, cloud: unknown): boolean {
+  return (
+    stableStringify(JSON.parse(JSON.stringify(stored))) ===
+    stableStringify(JSON.parse(JSON.stringify(cloud)))
+  );
+}
+
 /**
  * Reads the cloud copy and merges it with the local copy. The write only goes
  * through if nobody saved in between (a version check); otherwise it reads and
@@ -344,7 +351,10 @@ export async function saveCloudDataMerged<T>(
 
     // Nothing new to upload: the merged copy is byte-for-byte what the cloud
     // already holds. Skip the write so the version is not bumped for no reason.
-    if (row && JSON.stringify(stored) === JSON.stringify(row.data)) {
+    // Keys are compared in sorted order, because Postgres jsonb does not keep
+    // the order they were written in. The round trip through JSON drops
+    // undefined values, as the database would.
+    if (row && sameContent(stored, row.data)) {
       return { bytes, merged };
     }
 
