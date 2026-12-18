@@ -404,6 +404,40 @@ export function settleDeletedIds(data: AppData, now: number = Date.now()): AppDa
 }
 
 /**
+ * A restore marker as it counts when comparing. A marker more than a day ahead
+ * of this clock can only come from a phone whose clock is wrong, so it counts
+ * as no marker. Otherwise it would beat every real restore from then on.
+ */
+function trustedRestoreEpoch(
+  epoch: number | undefined,
+  now: number = Date.now()
+): number {
+  return typeof epoch === "number" &&
+    Number.isFinite(epoch) &&
+    epoch <= now + MAX_CLOCK_AHEAD_MS
+    ? epoch
+    : 0;
+}
+
+/**
+ * The copy that a restore marker throws away when two copies are merged, or
+ * undefined when the merge keeps both. The caller saves it as a backup first.
+ */
+export function restoreLoser(
+  local: AppData,
+  cloud: AppData,
+  now: number = Date.now()
+): AppData | undefined {
+  const localEpoch = trustedRestoreEpoch(local.restoreEpoch, now);
+  const cloudEpoch = trustedRestoreEpoch(cloud.restoreEpoch, now);
+
+  if (cloudEpoch > localEpoch) return local;
+  if (localEpoch > cloudEpoch) return cloud;
+
+  return undefined;
+}
+
+/**
  * The marker for a new restore. It is the phone's time, but never lower than
  * (or equal to) a restore this device already knows about. A phone with a
  * clock that is behind therefore still wins over the older restore it has
@@ -417,8 +451,8 @@ export function nextRestoreEpoch(
   let epoch = now;
 
   for (const value of known) {
-    if (typeof value === "number" && Number.isFinite(value) && value >= epoch) {
-      epoch = value + 1;
+    if (trustedRestoreEpoch(value, now) >= epoch) {
+      epoch = trustedRestoreEpoch(value, now) + 1;
     }
   }
 
@@ -432,8 +466,8 @@ export function mergeData(
 ): AppData {
   // A restore on one device must win outright; merging would bring
   // deleted items back from the other device.
-  const localEpoch = local.restoreEpoch ?? 0;
-  const cloudEpoch = cloud.restoreEpoch ?? 0;
+  const localEpoch = trustedRestoreEpoch(local.restoreEpoch, now);
+  const cloudEpoch = trustedRestoreEpoch(cloud.restoreEpoch, now);
 
   if (cloudEpoch > localEpoch) return migrateData(cloud);
   if (localEpoch > cloudEpoch) return migrateData(local);
