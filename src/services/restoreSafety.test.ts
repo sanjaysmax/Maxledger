@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AppData } from "../types";
-import { saveSafetyCopy } from "./restoreSafety";
+import { hasUserData, saveSafetyCopy } from "./restoreSafety";
 
 const withRecords = {
   transactions: [{ id: "t1" }],
@@ -73,5 +73,53 @@ describe("saveSafetyCopy before a file restore", () => {
     });
 
     expect(await saveSafetyCopy(withRecords, a)).toBe("failed");
+  });
+});
+
+describe("hasUserData (audit 021)", () => {
+  const base = {
+    transactions: [],
+    pendingPayments: [],
+    categories: [],
+    accounts: [],
+    budgets: []
+  };
+
+  it("is false for a ledger with nothing the user made", () => {
+    expect(hasUserData(base as unknown as AppData)).toBe(false);
+  });
+
+  it.each([
+    ["events", { cashDistributions: [{ id: "e1" }] }],
+    ["budgets", { budgets: [{ id: "b1" }] }],
+    ["accounts", { accounts: [{ id: "a1" }] }],
+    ["team members", { teamMembers: [{ id: "m1" }] }],
+    ["recurring entries", { recurringEntries: [{ id: "r1" }] }],
+    ["event clients", { eventClients: [{ id: "c1" }] }],
+    ["a custom category", { categories: [{ id: "custom-1" }] }],
+    ["a custom event category", { eventCategories: [{ id: "x", name: "Gala" }] }]
+  ])("is true when the ledger holds only %s", (_label, extra) => {
+    expect(hasUserData({ ...base, ...extra } as unknown as AppData)).toBe(true);
+  });
+
+  it("ignores the starter categories", () => {
+    const starter = {
+      ...base,
+      categories: [{ id: "income-salary" }],
+      eventCategories: [{ id: "p", name: "Wedding" }]
+    };
+
+    expect(hasUserData(starter as unknown as AppData)).toBe(false);
+  });
+
+  it("makes a safety copy for a ledger with only events", async () => {
+    const onlyEvents = {
+      ...base,
+      cashDistributions: [{ id: "e1" }]
+    } as unknown as AppData;
+    const a = actions();
+
+    expect(await saveSafetyCopy(onlyEvents, a)).toBe("saved-cloud");
+    expect(a.saveToCloud).toHaveBeenCalledWith(onlyEvents);
   });
 });
