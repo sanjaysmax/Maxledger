@@ -31,7 +31,7 @@ npm run dev     # run in the browser at http://localhost:5173
 npm run build   # type check and build into dist/
 ```
 
-Android builds run in GitHub Actions (`android-apk-release.yml`).
+Android builds run in GitHub Actions. See "Releasing an Android build" below.
 
 ## Developer checks
 
@@ -95,13 +95,43 @@ numbers, a target.
 
 1. Create a Supabase project.
 2. In Supabase > SQL Editor, run the files in `supabase/migrations/` in order:
-   `0001_maxledger_init.sql`, then `0002_write_limits.sql`, then
-   `0003_drop_unused_source_id.sql`.
+   - `0001_maxledger_init.sql`
+   - `0002_write_limits.sql`
+   - `0003_drop_unused_source_id.sql`
+   - `0004_pre_restore_backup_kind.sql`: adds the `pre_restore` backup kind used
+     for copies saved before a restore. Run it before using a build that saves
+     those copies; until then the app saves them as manual backups.
+   - `0005` to `0008` (welcome email, see below): run them only if you want the
+     welcome email. `0005_welcome_emails.sql` creates the table,
+     `0006_welcome_email_config.sql` is replaced by
+     `0007_welcome_email_gmail.sql` (Resend to Gmail), and
+     `0008_welcome_emails_grant.sql` lets the function write the table.
 3. In Authentication > Providers, turn on Google. In Authentication > URL
    Configuration, add the web address the app runs on to the allowed redirect
    URLs. The web app signs in with `redirectTo: window.location.origin`.
 4. Put the project URL and publishable key in `src/services/supabaseConfig.ts`. Both
    are public by design. Never use a service-role key in this app.
+
+## Welcome email (optional)
+
+The app can send one welcome email to a person the first time their Google
+account signs in. The Edge Function is `supabase/functions/welcome-email/index.ts`.
+It sends only to the address on the sign-in token, only for accounts created in
+the last 15 minutes, and once per account (one row per person in
+`welcome_emails`). It sends through Gmail.
+
+To turn it on:
+
+1. Run migrations `0005` to `0008` (see Supabase setup).
+2. Create a Google app password for the sending Gmail account.
+3. Store `gmail_user` and `gmail_app_password` as Edge Function secrets, or in
+   Supabase Vault (the function reads Vault through `welcome_email_config()`).
+4. Deploy the function, for example with `supabase functions deploy welcome-email`.
+
+Without these steps the app still works; the email is simply not sent. Gmail has
+a daily sending limit, so one account suits a small number of new users. The
+privacy policy (`privacy.html` and `src/services/legalContent.ts`) describes this
+email. Keep it in step if the function changes.
 
 ## Firebase setup
 
@@ -150,6 +180,25 @@ Run **Build MaxLedger Android Release APK** whenever you want a new APK.
 
 This key is an Android debug-style key. It suits sideloading. Before any Play Store
 release, create a separate upload key and keep it out of the repository.
+
+## Releasing an Android build
+
+- `android-apk-release.yml` is run by hand from the Actions tab. Enter a version
+  such as `v1.0.0` (it must not exist yet) and optionally mark it a pre-release.
+  It builds and checks a signed release APK, sets the Android `versionCode` from
+  the run number, writes a SHA-256 file next to the APK, and publishes a GitHub
+  Release from a separate job. The repository must allow Actions to create
+  releases.
+- Try the first one as a pre-release: install it over your old build, check you
+  stay signed in, and check the SHA-256 matches.
+- `android-debug-check.yml` builds a debug APK weekly and on pull requests that
+  touch native files. It is the check that the Java plugins in `native/android/`
+  compile.
+- Other workflows: `ci.yml` (checks on every push), `dependency-audit.yml`
+  (weekly `npm audit`), `secret-scan.yml`, `update-lockfile.yml` (opens a pull
+  request), `diagnose-signing-key.yml` and `supabase-keepalive.yml`.
+- Decide the signing key before the first public release (see Android signing):
+  changing it later stops installed apps from updating.
 
 ## License
 
