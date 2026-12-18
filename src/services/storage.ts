@@ -7,8 +7,10 @@ import {
   isValidData,
   mergeData,
   mergeWithCloud,
-  migrateData
+  migrateData,
+  restoreLoser
 } from "./dataMerge";
+import { hasUserData } from "./restoreSafety";
 
 import {
   auth,
@@ -223,11 +225,13 @@ export async function loadData(): Promise<AppData> {
       return localData;
     }
 
+    const lost = restoreLoser(localData, cloudPayload);
     const merged = mergeData(localData, cloudPayload);
 
     const result = await saveCloudDataMerged(user.uid, merged, mergeWithCloud);
 
     await writeLocalData(result.merged);
+    await keepLosingSide(lost);
 
     return result.merged;
   } catch (error) {
@@ -264,7 +268,31 @@ export function hasCloudAccount(): boolean {
 export async function saveCloudSafetyCopy(data: AppData): Promise<void> {
   if (!hasCloudAccount()) throw new Error("No cloud account is signed in.");
 
-  await createCloudBackup("", data);
+  await createCloudBackup("", data, "pre_restore");
+}
+
+/**
+ * A restore marker threw one side of a merge away. Keep that side as a backup,
+ * so edits saved on only one phone can still be brought back. It never stops
+ * the sync: a failed copy is only logged.
+ */
+async function keepLosingSide(lost: AppData | undefined): Promise<void> {
+  if (!lost || !hasUserData(lost)) return;
+
+  try {
+    await saveCloudSafetyCopy(lost);
+  } catch (error) {
+    console.warn("Could not keep a copy of the replaced data:", error);
+  }
+}
+
+/** mergeWithCloud that also remembers the copy a restore marker discarded. */
+function mergeRememberingLoser(sink: { lost?: AppData }) {
+  return (local: AppData, cloud: unknown): AppData => {
+    sink.lost = isValidData(cloud) ? restoreLoser(local, cloud) : undefined;
+
+    return mergeWithCloud(local, cloud);
+  };
 }
 
 export interface SaveResult {
@@ -302,13 +330,18 @@ export async function saveDataMerged(
   if (!user || options.localOnly) return { status: "local-only" };
 
   try {
+    const sink: { lost?: AppData } = {};
     const run = saveQueue
       .catch(() => undefined)
-      .then(() => saveCloudDataMerged(user.uid, safeData, mergeWithCloud));
+      .then(() =>
+        saveCloudDataMerged(user.uid, safeData, mergeRememberingLoser(sink))
+      );
 
     saveQueue = run;
 
     const { bytes, merged } = await run;
+
+    await keepLosingSide(sink.lost);
 
     // Keep changes merged in from other devices, unless a newer
     // edit has already been saved on this device.
