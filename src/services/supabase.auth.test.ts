@@ -31,7 +31,7 @@ vi.mock("@supabase/supabase-js", () => ({
 }));
 
 vi.mock("@capacitor/core", () => ({
-  Capacitor: { isNativePlatform: () => h.native.value }
+  Capacitor: { isNativePlatform: () => h.native.value, isPluginAvailable: () => false }
 }));
 vi.mock("@capacitor/preferences", () => ({ Preferences: {} }));
 vi.mock("@capacitor-firebase/authentication", () => ({
