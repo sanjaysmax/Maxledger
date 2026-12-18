@@ -209,22 +209,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
     auth: { persistSession: false, autoRefreshToken: false }
   });
 
-  let gmailUser = Deno.env.get("GMAIL_USER");
-  let gmailPass = Deno.env.get("GMAIL_APP_PASSWORD");
-
-  if (!gmailUser || !gmailPass) {
-    const { data: config } = await admin.rpc("welcome_email_config");
-    const vault = (config ?? {}) as Record<string, string>;
-
-    gmailUser = gmailUser || vault.gmail_user;
-    gmailPass = gmailPass || vault.gmail_app_password;
-  }
-
-  // Not set up yet: do nothing and do NOT mark the person as emailed.
-  if (!gmailUser || !gmailPass) {
-    return reply(503, { sent: false, reason: "not_configured" });
-  }
-
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
 
   if (!token) return reply(401, { error: "Not signed in." });
@@ -250,6 +234,24 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   if (!Number.isFinite(created) || Date.now() - created > FRESH_MS) {
     return reply(200, { sent: false, reason: "not_new" });
+  }
+
+  // Only now, for a signed-in, new Google account, read the Gmail settings
+  // (and the Vault). An anonymous, non-Google or stale call never reaches it.
+  let gmailUser = Deno.env.get("GMAIL_USER");
+  let gmailPass = Deno.env.get("GMAIL_APP_PASSWORD");
+
+  if (!gmailUser || !gmailPass) {
+    const { data: config } = await admin.rpc("welcome_email_config");
+    const vault = (config ?? {}) as Record<string, string>;
+
+    gmailUser = gmailUser || vault.gmail_user;
+    gmailPass = gmailPass || vault.gmail_app_password;
+  }
+
+  // Not set up yet: do nothing and do NOT mark the person as emailed.
+  if (!gmailUser || !gmailPass) {
+    return reply(503, { sent: false, reason: "not_configured" });
   }
 
   // Claim the one welcome email for this person. A second call hits the
