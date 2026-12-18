@@ -97,6 +97,23 @@ describe("saveCloudDataMerged when another phone saves at the same time", () => 
     expect(log).toEqual([]);
   });
 
+  it("skips the write when the cloud copy only has its keys in another order (audit 022)", async () => {
+    script.push(
+      { data: { data: ledger("old"), version: 1 } },
+      { data: [{ version: 2 }] }
+    );
+    await saveCloudDataMerged("u1", ledger("same"), (l: object) => l);
+    const stored = sent[0] as Record<string, unknown>;
+    log.length = 0;
+
+    // Postgres jsonb does not keep key order: hand the same content back reversed.
+    const reordered = Object.fromEntries(Object.entries(stored).reverse());
+    script.push({ data: { data: reordered, version: 2 } });
+    await saveCloudDataMerged("u1", ledger("same"), (l: object) => l);
+
+    expect(log).toEqual([]);
+  });
+
   it("still writes when the merged copy differs from the cloud copy", async () => {
     script.push(
       { data: { data: ledger("old"), version: 7 } },
