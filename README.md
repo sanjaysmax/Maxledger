@@ -128,8 +128,21 @@ To turn it on:
    Supabase Vault (the function reads Vault through `welcome_email_config()`).
 4. Deploy the function, for example with `supabase functions deploy welcome-email`.
 
-Without these steps the app still works; the email is simply not sent. Gmail has
-a daily sending limit, so one account suits a small number of new users. The
+Without these steps the app still works; the email is simply not sent.
+
+**Sending limit.** One Gmail account sends every welcome email, and Gmail limits
+how many messages an account can send in a rolling 24 hours. Google's published
+limit for Google Workspace accounts is 2,000 messages a day, and an account that
+goes over is blocked from sending for up to 24 hours. A regular `@gmail.com`
+account has a lower limit that is not stated on that page, so check Google's
+current help page before a launch or an advert. If many people sign up on one
+day, the extra emails simply fail and are retried on that person's next sign-in
+only while their account is under 15 minutes old, so some people may never get
+one. That is acceptable for a welcome email. Signing in is never affected. Ways
+to cope if it matters: send from a Google Workspace address, or move the
+function to a mail service built for this (the function sends through one
+`nodemailer` call, so only that part changes). Watch for Google security emails
+about the sending account, because bulk sending can get an account suspended. The
 privacy policy (`privacy.html` and `src/services/legalContent.ts`) describes this
 email. Keep it in step if the function changes.
 
