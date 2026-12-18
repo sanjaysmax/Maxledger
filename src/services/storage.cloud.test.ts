@@ -9,15 +9,14 @@ const {
   createAutomaticCloudBackup,
   createCloudBackup,
   toast
-} =
-  vi.hoisted(() => ({
-    fakeAuth: { currentUser: null as { uid: string } | null },
-    getCloudData: vi.fn(),
-    saveCloudDataMerged: vi.fn(),
-    createAutomaticCloudBackup: vi.fn(),
-    createCloudBackup: vi.fn(),
-    toast: vi.fn()
-  }));
+} = vi.hoisted(() => ({
+  fakeAuth: { currentUser: null as { uid: string } | null },
+  getCloudData: vi.fn(),
+  saveCloudDataMerged: vi.fn(),
+  createAutomaticCloudBackup: vi.fn(),
+  createCloudBackup: vi.fn(),
+  toast: vi.fn()
+}));
 
 vi.mock("@capacitor/preferences", () => ({
   Preferences: {
