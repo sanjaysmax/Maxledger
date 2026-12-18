@@ -333,9 +333,7 @@ export async function saveDataMerged(
     const sink: { lost?: AppData } = {};
     const run = saveQueue
       .catch(() => undefined)
-      .then(() =>
-        saveCloudDataMerged(user.uid, safeData, mergeRememberingLoser(sink))
-      );
+      .then(() => saveCloudDataMerged(user.uid, safeData, mergeRememberingLoser(sink)));
 
     saveQueue = run;
 
