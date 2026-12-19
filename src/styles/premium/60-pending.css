@@ -323,8 +323,9 @@
   color: var(--red);
 }
 
-/* Narrow phones: two columns, with Remaining on its own row. */
-@media (max-width: 399px) {
+/* Phones up to 439 px wide (360 and 412 included): two columns, with Remaining
+   on its own row, so six-figure amounts with paise are never cut off. */
+@media (max-width: 439px) {
   .app-shell .pp .pp-amounts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: var(--space-3);
@@ -540,4 +541,33 @@
   color: var(--text-2);
   font-size: var(--text-body);
   font-weight: var(--weight-medium);
+}
+
+/* ---------- Phase: Pending tab Stage 4 (responsive) ---------- */
+
+/* Hero: the Add button keeps its size; the amount column may shrink. */
+.app-shell .pp .pp-hero-top > div {
+  min-width: 0;
+}
+
+.app-shell .pp .pp-add {
+  flex-shrink: 0;
+}
+
+/* Card actions: at 399 px and below, three buttons no longer fit on one row,
+   so they wrap and share the width instead of running past the card edge. */
+@media (max-width: 399px) {
+  /* Past due and Collected stack, so seven-figure amounts show every digit. */
+  .app-shell .pp .pp-hero-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-shell .pp .pp-secondary {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .app-shell .pp .pp-secondary button {
+    flex: 1 1 auto;
+  }
 }
