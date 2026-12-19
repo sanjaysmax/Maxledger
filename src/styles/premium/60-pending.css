@@ -510,3 +510,34 @@
   font-size: var(--text-money);
   font-weight: var(--weight-semibold);
 }
+
+/* ---------- Pending form sheets (mounted on <body>, so not under .app-shell) ---------- */
+
+.mx-sheet-layer .pp-sheet__sub {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--text-label);
+  line-height: var(--leading-tight);
+}
+
+.mx-sheet-layer .pp-sheet .form-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.mx-sheet-layer .pp-sheet__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.mx-sheet-layer .pp-sheet__cancel {
+  min-height: 48px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+}
