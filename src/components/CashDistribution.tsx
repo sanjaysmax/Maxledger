@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { CalendarDays, FileText, Tag, Users, X } from "lucide-react";
-import EmojiPicker from "./EmojiPicker";
+import { CalendarDays, FileText, X } from "lucide-react";
 import EmptyState from "./EmptyState";
+import CashCategoryManager from "./CashCategoryManager";
+import CashClientManager from "./CashClientManager";
+import CashTeamManager from "./CashTeamManager";
 import MoneyText from "./MoneyText";
 import { useBackClose } from "../hooks/useBackClose";
 import {
@@ -28,11 +30,7 @@ import {
 } from "../services/cashListEdits";
 import { joinClients, splitClients } from "../services/clientList";
 import ClientPicker from "./ClientPicker";
-import {
-  MAX_CLIENT_LENGTH,
-  countEventsByClient,
-  renameClientOnEvents
-} from "../services/eventClients";
+import { countEventsByClient, renameClientOnEvents } from "../services/eventClients";
 import {
   scopeEventsInPeriod,
   NO_CLIENT,
@@ -171,8 +169,6 @@ export default function CashDistribution({
 
   const [newMemberName, setNewMemberName] = useState("");
   const [memberSearch, setMemberSearch] = useState("");
-  const [editingTeamMemberId, setEditingTeamMemberId] = useState<string | null>(null);
-  const [teamMemberEditName, setTeamMemberEditName] = useState("");
 
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
   const [moreMenuEventId, setMoreMenuEventId] = useState<string | null>(null);
@@ -202,16 +198,6 @@ export default function CashDistribution({
   const [exportMemberId, setExportMemberId] = useState("");
   const [exportClients, setExportClients] = useState<string[]>([]);
 
-  const [newCategoryName, setNewCategoryName] = useState("");
-  const [newCategoryEmoji, setNewCategoryEmoji] = useState("");
-  const [categorySearch, setCategorySearch] = useState("");
-  const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
-  const [categoryEditName, setCategoryEditName] = useState("");
-  const [categoryEditEmoji, setCategoryEditEmoji] = useState("");
-  const [newClientName, setNewClientName] = useState("");
-  const [clientSearch, setClientSearch] = useState("");
-  const [editingClientId, setEditingClientId] = useState<string | null>(null);
-  const [clientEditName, setClientEditName] = useState("");
   const [eventSort, setEventSort] = useState("expectedDate");
 
   const [paymentEventId, setPaymentEventId] = useState<string | null>(null);
@@ -676,18 +662,16 @@ export default function CashDistribution({
     setNewMemberName("");
   }
 
-  function saveTeamMemberEdit(id: string) {
-    const plan = planRenameTeamMember(teamMembers, id, teamMemberEditName, Date.now());
+  function saveTeamMemberEdit(id: string, name: string): boolean {
+    const plan = planRenameTeamMember(teamMembers, id, name, Date.now());
 
     if (!plan.ok) {
       if (plan.message) showToast(plan.message);
-      return;
+      return false;
     }
 
     onTeamMembersChange(plan.members);
-
-    setEditingTeamMemberId(null);
-    setTeamMemberEditName("");
+    return true;
   }
 
   async function deleteTeamMember(id: string) {
@@ -707,25 +691,25 @@ export default function CashDistribution({
     setSelected(previous => previous.filter(item => item !== id));
   }
 
-  function addClient() {
-    const plan = planAddClient(eventClients, newClientName, Date.now(), makeId());
+  function addClient(name: string): boolean {
+    const plan = planAddClient(eventClients, name, Date.now(), makeId());
 
     if (!plan.ok) {
       if (plan.message) showToast(plan.message);
-      return;
+      return false;
     }
 
     onClientsChange(plan.clients, distributions);
-    setNewClientName("");
+    return true;
   }
 
-  function saveClientEdit(id: string) {
+  function saveClientEdit(id: string, name: string): boolean {
     const now = Date.now();
-    const plan = planRenameClient(eventClients, id, clientEditName, now);
+    const plan = planRenameClient(eventClients, id, name, now);
 
     if (!plan.ok) {
       if (plan.message) showToast(plan.message);
-      return;
+      return false;
     }
 
     onClientsChange(
@@ -740,8 +724,7 @@ export default function CashDistribution({
       )
     );
 
-    setEditingClientId(null);
-    setClientEditName("");
+    return true;
   }
 
   async function deleteClient(id: string) {
@@ -762,38 +745,25 @@ export default function CashDistribution({
     );
   }
 
-  function addCategory() {
-    const plan = planAddCategory(
-      eventCategories,
-      newCategoryName,
-      newCategoryEmoji,
-      Date.now(),
-      makeId()
-    );
+  function addCategory(name: string, emoji: string): boolean {
+    const plan = planAddCategory(eventCategories, name, emoji, Date.now(), makeId());
 
     if (!plan.ok) {
       if (plan.message) showToast(plan.message);
-      return;
+      return false;
     }
 
     onCategoriesChange(plan.categories, distributions);
-    setNewCategoryName("");
-    setNewCategoryEmoji("");
+    return true;
   }
 
-  function saveCategoryEdit(id: string) {
+  function saveCategoryEdit(id: string, name: string, emoji: string): boolean {
     const now = Date.now();
-    const plan = planRenameCategory(
-      eventCategories,
-      id,
-      categoryEditName,
-      categoryEditEmoji,
-      now
-    );
+    const plan = planRenameCategory(eventCategories, id, name, emoji, now);
 
     if (!plan.ok) {
       if (plan.message) showToast(plan.message);
-      return;
+      return false;
     }
 
     onCategoriesChange(
@@ -805,9 +775,7 @@ export default function CashDistribution({
       setCategoryFilter(plan.name);
     }
 
-    setEditingCategoryId(null);
-    setCategoryEditName("");
-    setCategoryEditEmoji("");
+    return true;
   }
 
   async function deleteCategory(id: string) {
@@ -2904,311 +2872,30 @@ export default function CashDistribution({
         </div>
       </section>
       {/* Team member management */}
-      <section className="cash-section" id="cash-team">
-        <h3>Team Management</h3>
-
-        <div className="cash-field" style={{ marginBottom: 12 }}>
-          <label htmlFor="cash-search-team-members">Search Team Members</label>
-          <input
-            id="cash-search-team-members"
-            value={memberSearch}
-            onChange={e => setMemberSearch(e.target.value)}
-            placeholder="Search members"
-          />
-        </div>
-
-        <div className="cash-team-list">
-          {teamMembers
-            .filter(member =>
-              member.name.toLowerCase().includes(memberSearch.toLowerCase())
-            )
-            .map(member => (
-              <div className="cash-team-row" key={member.id}>
-                {editingTeamMemberId === member.id ? (
-                  <>
-                    <input
-                      aria-label="Team member name"
-                      value={teamMemberEditName}
-                      onChange={e => setTeamMemberEditName(e.target.value)}
-                    />
-                    <div className="cash-actions">
-                      <button
-                        className="cash-button cash-button-primary"
-                        onClick={() => saveTeamMemberEdit(member.id)}
-                      >
-                        Save
-                      </button>
-                      <button
-                        className="cash-button"
-                        onClick={() => setEditingTeamMemberId(null)}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <strong>{member.name}</strong>
-                    <div className="cash-actions">
-                      <button
-                        className="cash-button cash-button-small"
-                        onClick={() => {
-                          setEditingTeamMemberId(member.id);
-                          setTeamMemberEditName(member.name);
-                        }}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        className="cash-button cash-button-small cash-button-danger"
-                        onClick={() => deleteTeamMember(member.id)}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-            ))}
-
-          {teamMembers.length === 0 && (
-            <EmptyState
-              compact
-              icon={<Users size={18} strokeWidth={1.5} />}
-              title="No team members yet"
-              hint="Add the people you share event money with."
-            />
-          )}
-        </div>
-      </section>
+      <CashTeamManager
+        teamMembers={teamMembers}
+        search={memberSearch}
+        onSearchChange={setMemberSearch}
+        onRename={saveTeamMemberEdit}
+        onDelete={deleteTeamMember}
+      />
       {/* Client management */}
-      <section className="cash-section" id="cash-clients">
-        <h3>Client Management</h3>
-
-        <div className="cash-field" style={{ marginBottom: 12 }}>
-          <label htmlFor="cash-new-client">Add Client</label>
-          <div className="cash-actions">
-            <input
-              id="cash-new-client"
-              value={newClientName}
-              maxLength={MAX_CLIENT_LENGTH}
-              onChange={e => setNewClientName(e.target.value)}
-              onKeyDown={e => {
-                if (e.key === "Enter") addClient();
-              }}
-              placeholder="e.g. Thejas Anna"
-            />
-            <button className="cash-button cash-button-primary" onClick={addClient}>
-              Add
-            </button>
-          </div>
-        </div>
-
-        <div className="cash-field" style={{ marginBottom: 12 }}>
-          <label htmlFor="cash-search-clients">Search Clients</label>
-          <input
-            id="cash-search-clients"
-            value={clientSearch}
-            onChange={e => setClientSearch(e.target.value)}
-            placeholder="Search clients"
-          />
-        </div>
-
-        <div className="cash-team-list">
-          {[...eventClients]
-            .sort((a, b) => a.name.localeCompare(b.name))
-            .filter(item =>
-              item.name.toLowerCase().includes(clientSearch.trim().toLowerCase())
-            )
-            .map(item => {
-              const used = clientCounts.get(item.name.toLowerCase()) || 0;
-
-              return (
-                <div className="cash-team-row" key={item.id}>
-                  {editingClientId === item.id ? (
-                    <>
-                      <input
-                        aria-label="Client name"
-                        value={clientEditName}
-                        maxLength={MAX_CLIENT_LENGTH}
-                        onChange={e => setClientEditName(e.target.value)}
-                      />
-                      <div className="cash-actions">
-                        <button
-                          className="cash-button cash-button-primary"
-                          onClick={() => saveClientEdit(item.id)}
-                        >
-                          Save
-                        </button>
-                        <button
-                          className="cash-button"
-                          onClick={() => setEditingClientId(null)}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <strong>
-                        {item.name}{" "}
-                        <span className="cash-muted">
-                          ({used} event{used === 1 ? "" : "s"})
-                        </span>
-                      </strong>
-                      <div className="cash-actions">
-                        <button
-                          className="cash-button cash-button-small"
-                          onClick={() => {
-                            setEditingClientId(item.id);
-                            setClientEditName(item.name);
-                          }}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          className="cash-button cash-button-small cash-button-danger"
-                          onClick={() => deleteClient(item.id)}
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              );
-            })}
-
-          {eventClients.length === 0 && (
-            <EmptyState
-              compact
-              icon={<Users size={18} strokeWidth={1.5} />}
-              title="No clients yet"
-              hint="Add the people who send or book your events."
-            />
-          )}
-        </div>
-      </section>
+      <CashClientManager
+        clients={eventClients}
+        counts={clientCounts}
+        onAdd={addClient}
+        onRename={saveClientEdit}
+        onDelete={deleteClient}
+      />
       {/* Category management */}
-      <section className="cash-section" id="cash-categories">
-        <h3>Category Management</h3>
-
-        <div className="cash-field" style={{ marginBottom: 12 }}>
-          <label htmlFor="cash-new-category">Add Category</label>
-          <div className="cash-actions">
-            <input
-              id="cash-new-category"
-              value={newCategoryName}
-              maxLength={MAX_CATEGORY_LENGTH}
-              onChange={e => setNewCategoryName(e.target.value)}
-              onKeyDown={e => {
-                if (e.key === "Enter") addCategory();
-              }}
-              placeholder="e.g. Birthday"
-            />
-            <button className="cash-button cash-button-primary" onClick={addCategory}>
-              Add
-            </button>
-          </div>
-
-          <EmojiPicker
-            value={newCategoryEmoji}
-            onChange={setNewCategoryEmoji}
-            label="Emoji (optional)"
-          />
-        </div>
-
-        <div className="cash-field" style={{ marginBottom: 12 }}>
-          <label htmlFor="cash-search-categories">Search Categories</label>
-          <input
-            id="cash-search-categories"
-            value={categorySearch}
-            onChange={e => setCategorySearch(e.target.value)}
-            placeholder="Search categories"
-          />
-        </div>
-
-        <div className="cash-team-list">
-          {[...eventCategories]
-            .sort((a, b) => a.name.localeCompare(b.name))
-            .filter(item =>
-              item.name.toLowerCase().includes(categorySearch.trim().toLowerCase())
-            )
-            .map(item => {
-              const used = categoryCounts.get(item.name.toLowerCase()) || 0;
-
-              return (
-                <div className="cash-team-row" key={item.id}>
-                  {editingCategoryId === item.id ? (
-                    <>
-                      <input
-                        aria-label="Category name"
-                        value={categoryEditName}
-                        maxLength={MAX_CATEGORY_LENGTH}
-                        onChange={e => setCategoryEditName(e.target.value)}
-                      />
-                      <EmojiPicker
-                        value={categoryEditEmoji}
-                        onChange={setCategoryEditEmoji}
-                        label="Emoji"
-                      />
-                      <div className="cash-actions">
-                        <button
-                          className="cash-button cash-button-primary"
-                          onClick={() => saveCategoryEdit(item.id)}
-                        >
-                          Save
-                        </button>
-                        <button
-                          className="cash-button"
-                          onClick={() => setEditingCategoryId(null)}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <strong>
-                        {categoryLabel(item.name)}{" "}
-                        <span className="cash-muted">
-                          ({used} event{used === 1 ? "" : "s"})
-                        </span>
-                      </strong>
-                      <div className="cash-actions">
-                        <button
-                          className="cash-button cash-button-small"
-                          onClick={() => {
-                            setEditingCategoryId(item.id);
-                            setCategoryEditName(item.name);
-                            setCategoryEditEmoji(item.emoji || "");
-                          }}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          className="cash-button cash-button-small cash-button-danger"
-                          onClick={() => deleteCategory(item.id)}
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              );
-            })}
-
-          {eventCategories.length === 0 && (
-            <EmptyState
-              compact
-              icon={<Tag size={18} strokeWidth={1.5} />}
-              title="No categories yet"
-              hint="Add categories to group your events."
-            />
-          )}
-        </div>
-      </section>
+      <CashCategoryManager
+        categories={eventCategories}
+        counts={categoryCounts}
+        labelFor={categoryLabel}
+        onAdd={addCategory}
+        onRename={saveCategoryEdit}
+        onDelete={deleteCategory}
+      />
 
       {/* Record Payment: a bottom sheet, the same as the add / edit transaction sheet */}
       {paymentOpen &&
