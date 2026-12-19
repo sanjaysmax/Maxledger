@@ -5,6 +5,7 @@ import {
 } from "../services/categoryTree";
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { useMotion } from "../services/motionPref";
+import { useAnalyticsEntrance } from "../hooks/useAnalyticsEntrance";
 import { BarChart3, CalendarDays, TrendingUp, Wallet } from "lucide-react";
 import type { CashDistribution, Category, PendingPayment, Transaction } from "../types";
 import { NO_CLIENT } from "../services/cashExportScope";
@@ -496,16 +497,26 @@ export default function Analytics({
   const { reduced } = useMotion();
   const trendSummary = describeTrend(trendData);
 
+  // First visit of the session only: the top of the screen rises in, one piece
+  // after another (existing mx-rise-in and mx-stagger). Never replays.
+  const entering = useAnalyticsEntrance();
+  const rise = entering ? "mx-rise-in" : "";
+
   return (
-    <section className="analytics-page">
-      <div className="welcome">
+    <section className={`analytics-page${entering ? " mx-stagger" : ""}`}>
+      <div className={`welcome ${rise}`.trim()}>
         <p>Financial insights</p>
         <h2>Your analytics.</h2>
         <span>Understand where your money goes.</span>
       </div>
 
       {transactions.length > 0 && (
-        <PeriodPicker period={period} years={years} onPeriodChange={onPeriodChange} />
+        <PeriodPicker
+          period={period}
+          years={years}
+          onPeriodChange={onPeriodChange}
+          className={rise}
+        />
       )}
 
       {transactions.length === 0 ? (
@@ -528,10 +539,11 @@ export default function Analytics({
             savingsRate={savingsRate}
             totalIncome={totalIncome}
             totalExpenses={totalExpenses}
+            className={rise}
           />
 
           <section
-            className="analytics-panel an-panel-main"
+            className={`analytics-panel an-panel-main ${rise}`.trim()}
             aria-label="Income versus expenses chart"
           >
             <div className="analytics-heading">
