@@ -23,7 +23,12 @@ import Skeleton from "./components/Skeleton";
 
 import { LocalDataUnreadableError, loadData } from "./services/storage";
 import DataUnreadable from "./components/DataUnreadable";
-import type { AppData, Transaction, TransactionType } from "./types";
+import type {
+  AppData,
+  DashboardPreferences,
+  Transaction,
+  TransactionType
+} from "./types";
 
 import { dueForConfirmation, generateAutomatic } from "./services/recurringGenerate";
 import type { AnalyticsView } from "./components/AnalyticsTab";
@@ -187,7 +192,11 @@ export default function App() {
   const openPending = useCallback(() => setActiveTab("pending"), []);
   useReminderSync(data, dataRef, loaded, openPending);
 
-  const { income, expenses, savings: balance } = calculateTotals(data.transactions);
+  const {
+    income,
+    expenses,
+    savings: balance
+  } = useMemo(() => calculateTotals(data.transactions), [data.transactions]);
 
   // Home list: the list's slide animation is armed through snapshotList.
   const listRef = useRef<HTMLElement>(null);
@@ -269,12 +278,17 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [loaded, listEntering]);
 
-  const money = (amount: number) =>
-    balanceVisible
-      ? `₹${amount.toLocaleString("en-IN", {
-          maximumFractionDigits: 2
-        })}`
-      : "₹••••••";
+  // Same output as before. Kept the same function between renders, so the
+  // dashboard and the list rows are not redrawn just because Home re-rendered.
+  const money = useCallback(
+    (amount: number) =>
+      balanceVisible
+        ? `₹${amount.toLocaleString("en-IN", {
+            maximumFractionDigits: 2
+          })}`
+        : "₹••••••",
+    [balanceVisible]
+  );
 
   function openAddFormOfType(type: TransactionType) {
     const firstCategory = entryCategories(data.categories, type)[0];
@@ -635,6 +649,52 @@ export default function App() {
   // Recurring entries waiting for the person to add or skip them.
   const recurringDueCount = dueForConfirmation(data.recurringEntries, today()).length;
 
+  // Stable versions of the Home handlers. They always call the latest function,
+  // but keep the same identity, so memoised parts of Home can skip redraws.
+  const latestHandlers = useRef({
+    openAddFormOfType,
+    openAddForm,
+    openEditForm,
+    deleteTransaction,
+    clearTransactionFilters,
+    handleDashboardPreferences
+  });
+  latestHandlers.current = {
+    openAddFormOfType,
+    openAddForm,
+    openEditForm,
+    deleteTransaction,
+    clearTransactionFilters,
+    handleDashboardPreferences
+  };
+
+  const onAddIncome = useCallback(
+    () => latestHandlers.current.openAddFormOfType("income"),
+    []
+  );
+  const onAddExpense = useCallback(
+    () => latestHandlers.current.openAddFormOfType("expense"),
+    []
+  );
+  const onAddAny = useCallback(() => latestHandlers.current.openAddForm(), []);
+  const onEditTransaction = useCallback(
+    (item: Transaction) => latestHandlers.current.openEditForm(item),
+    []
+  );
+  const onDeleteTransaction = useCallback(
+    (id: string) => latestHandlers.current.deleteTransaction(id),
+    []
+  );
+  const onClearTransactionFilters = useCallback(
+    () => latestHandlers.current.clearTransactionFilters(),
+    []
+  );
+  const onDashboardPreferences = useCallback(
+    (next: DashboardPreferences) =>
+      latestHandlers.current.handleDashboardPreferences(next),
+    []
+  );
+
   // The balance card carries the Income / Expense buttons (default: shown).
   const balanceCardShown = data.dashboardPreferences?.visible?.balance !== false;
 
@@ -689,9 +749,9 @@ export default function App() {
                 categories={data.categories}
                 money={money}
                 preferences={data.dashboardPreferences}
-                onPreferencesChange={handleDashboardPreferences}
-                onAddIncome={() => openAddFormOfType("income")}
-                onAddExpense={() => openAddFormOfType("expense")}
+                onPreferencesChange={onDashboardPreferences}
+                onAddIncome={onAddIncome}
+                onAddExpense={onAddExpense}
               />
 
               <section className="home-section-head">
@@ -815,10 +875,10 @@ export default function App() {
                   ].join("|")}
                   categories={data.categories}
                   newTransactionIds={newTransactionIds}
-                  onAdd={openAddForm}
-                  onClearFilters={clearTransactionFilters}
-                  onEdit={openEditForm}
-                  onDelete={deleteTransaction}
+                  onAdd={onAddAny}
+                  onClearFilters={onClearTransactionFilters}
+                  onEdit={onEditTransaction}
+                  onDelete={onDeleteTransaction}
                   money={money}
                 />
               </section>
