@@ -78,6 +78,13 @@ import { revertDelete, describeRemoval } from "./services/undo";
 import { showToast, dismissToast } from "./services/toast";
 import { exportPendingPaymentsPdf } from "./services/pendingReport";
 import { applyPendingEdit } from "./services/pendingEdit";
+import {
+  checkTransactionField,
+  fieldNameOf,
+  isTransactionFieldName
+} from "./services/transactionFieldCheck";
+import { trapTab } from "./services/sheetKeys";
+import { useSheetLifecycle } from "./hooks/useSheetLifecycle";
 import { useCloudSync } from "./hooks/useCloudSync";
 import { useReminderSync } from "./hooks/useReminderSync";
 import { EMPTY_DATA, NAV_TABS, SYNC_LABELS, type Filter, type Tab } from "./appConfig";
@@ -112,8 +119,7 @@ import {
   validateDate,
   validateOptionalDate,
   validateTitle,
-  type TransactionFieldErrors,
-  type TransactionFieldName
+  type TransactionFieldErrors
 } from "./services/transactionFormRules";
 import ErrorBoundary from "./components/ErrorBoundary";
 import ScreenFrame from "./components/ScreenFrame";
@@ -868,93 +874,19 @@ export default function App() {
     );
   }
 
-  // The add / edit form is a bottom sheet. While it is open: focus moves into
-  // it, the page behind does not scroll, and focus goes back to whatever
-  // opened it when it closes.
-  useEffect(() => {
-    if (!showForm) return;
-
-    const opener = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-
-    document.body.style.overflow = "hidden";
-
-    const amountField =
-      formRef.current?.querySelector<HTMLInputElement>('input[name="amount"]');
-
-    if (formRef.current?.dataset.mode === "add" && amountField && !amountField.disabled) {
-      amountField.focus({ preventScroll: true });
-    } else {
-      formRef.current?.focus({ preventScroll: true });
-    }
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-
-      if (opener && opener.isConnected) opener.focus({ preventScroll: true });
-    };
-  }, [showForm]);
-
-  // Never leave an exit timer behind if the app unmounts.
-  useEffect(() => {
-    return () => {
-      if (closeTimerRef.current !== undefined) {
-        window.clearTimeout(closeTimerRef.current);
-      }
-    };
-  }, []);
-
-  /** Validates one field. Disabled (payment-locked) fields are never checked. */
-  function fieldError(name: TransactionFieldName, form: HTMLFormElement): string {
-    const element = form.elements.namedItem(name);
-
-    if (
-      !(element instanceof HTMLInputElement || element instanceof HTMLSelectElement) ||
-      element.disabled
-    ) {
-      return "";
-    }
-
-    switch (name) {
-      case "amount":
-        return validateAmount(element.value);
-      case "title":
-        return validateTitle(element.value);
-      case "category":
-        return validateCategory(
-          Boolean(element.value) &&
-            (data.categories.some(
-              item => item.name === element.value && item.type === formType
-            ) ||
-              element.value === editingTransaction?.category)
-        );
-      case "date":
-        return validateDate(element.value);
-      case "eventAttendedDate":
-        return validateOptionalDate(element.value);
-    }
-  }
-
-  function isFieldName(name: string): name is TransactionFieldName {
-    return (TRANSACTION_FIELD_ORDER as string[]).includes(name);
-  }
-
-  /** The name of the form control an event came from, or "" for anything else. */
-  function fieldNameOf(target: EventTarget): string {
-    return target instanceof HTMLInputElement ||
-      target instanceof HTMLSelectElement ||
-      target instanceof HTMLTextAreaElement
-      ? target.name
-      : "";
-  }
+  useSheetLifecycle(showForm, formRef, closeTimerRef);
 
   // Check a field when the person leaves it, not while they are still typing.
   function handleFormBlur(event: FocusEvent<HTMLFormElement>) {
     const name = fieldNameOf(event.target);
 
-    if (!isFieldName(name)) return;
+    if (!isTransactionFieldName(name)) return;
 
-    const message = fieldError(name, event.currentTarget);
+    const message = checkTransactionField(name, event.currentTarget, {
+      categories: data.categories,
+      formType,
+      editingCategory: editingTransaction?.category
+    });
 
     setFieldErrors(current => ({ ...current, [name]: message || undefined }));
   }
@@ -966,14 +898,17 @@ export default function App() {
 
     const name = fieldNameOf(event.target);
 
-    if (!isFieldName(name) || !fieldErrors[name]) return;
+    if (!isTransactionFieldName(name) || !fieldErrors[name]) return;
 
-    const message = fieldError(name, event.currentTarget);
+    const message = checkTransactionField(name, event.currentTarget, {
+      categories: data.categories,
+      formType,
+      editingCategory: editingTransaction?.category
+    });
 
     setFieldErrors(current => ({ ...current, [name]: message || undefined }));
   }
 
-  /** The message under a field. The field points to it with aria-describedby. */
   // Escape closes the sheet. Tab stays inside it while it is open.
   function handleSheetKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === "Escape") {
@@ -984,25 +919,7 @@ export default function App() {
 
     if (event.key !== "Tab" || !formRef.current) return;
 
-    const focusable = Array.from(
-      formRef.current.querySelectorAll<HTMLElement>(
-        "button:not(:disabled), input:not(:disabled):not([type=hidden]), select:not(:disabled)"
-      )
-    );
-
-    if (focusable.length === 0) return;
-
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    const active = document.activeElement;
-
-    if (event.shiftKey && (active === first || active === formRef.current)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && active === last) {
-      event.preventDefault();
-      first.focus();
-    }
+    trapTab(event, formRef.current);
   }
 
   // Creates the transactions for automatic recurring entries that are due.
