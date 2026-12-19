@@ -93,18 +93,22 @@ describe("newPaymentFromFields", () => {
   });
 
   it("rejects impossible dates", () => {
-    expect(newPaymentFromFields(fields({ expectedDate: "2026-02-30" }), context)).toEqual({
+    expect(newPaymentFromFields(fields({ expectedDate: "2026-02-30" }), context)).toEqual(
+      {
+        error: "Enter valid dates."
+      }
+    );
+    expect(newPaymentFromFields(fields({ eventAttendedDate: "nope" }), context)).toEqual({
       error: "Enter valid dates."
     });
-    expect(
-      newPaymentFromFields(fields({ eventAttendedDate: "nope" }), context)
-    ).toEqual({ error: "Enter valid dates." });
   });
 });
 
 describe("editChangesFromFields", () => {
   it("turns an empty amount into 0 so the edit check can reject it", () => {
-    expect(editChangesFromFields(fields({ expectedAmount: null })).expectedAmount).toBe(0);
+    expect(editChangesFromFields(fields({ expectedAmount: null })).expectedAmount).toBe(
+      0
+    );
   });
 
   it("trims the category", () => {
