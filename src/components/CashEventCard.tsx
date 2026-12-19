@@ -1,0 +1,405 @@
+import EventProfit from "./EventProfit";
+import MoneyText from "./MoneyText";
+import {
+  exportEventReceipt,
+  exportEventTeamList,
+  exportPaymentReceipt
+} from "../services/cashFileExports";
+import {
+  eventAllocated,
+  eventPaid,
+  eventPending,
+  eventStatus,
+  memberPaid,
+  memberPending,
+  memberStatus,
+  statusLabel
+} from "../services/distributionMath";
+import { emojiFor } from "../services/emoji";
+import { formatDate, formatTime12, money } from "../services/format";
+import type {
+  CashDistribution,
+  DistributionMember,
+  EventCategory,
+  PendingPayment,
+  Transaction
+} from "../types";
+
+/** Chip tone per payment status. Each chip also has a word and a mark. */
+const CX_TONE = {
+  paid: "mx-badge--ok",
+  partial: "mx-badge--info",
+  unpaid: "mx-badge--warn",
+  all: ""
+} as const;
+
+interface MemberProps {
+  event: CashDistribution;
+  member: DistributionMember;
+  onPay: (member: DistributionMember) => void;
+  onDeletePayment: (memberId: string, paymentId: string) => void;
+}
+
+/** One team member inside an expanded event: figures, Pay button and payment history. */
+function EventMember({ event, member, onPay, onDeletePayment }: MemberProps) {
+  const paid = memberPaid(member);
+  const pending = memberPending(member);
+  const status = memberStatus(member);
+
+  return (
+    <div className="cx-member">
+      <div className="cx-member-head">
+        <strong className="cx-member-name">{member.memberName}</strong>
+        <span className={`cx-mark cx-mark-${status} mx-badge ${CX_TONE[status]}`}>
+          {statusLabel(status)}
+        </span>
+      </div>
+
+      <div className="cx-member-figures">
+        <span className="cx-figure">
+          <span className="cx-figure-label">Allocated</span>
+          <MoneyText text={money(member.allocatedAmount)} />
+        </span>
+        <span className="cx-figure cx-figure--paid">
+          <span className="cx-figure-label">Paid</span>
+          <MoneyText text={money(paid)} />
+        </span>
+        <span className="cx-figure cx-figure--owed">
+          <span className="cx-figure-label">Pending</span>
+          <MoneyText text={money(pending)} />
+        </span>
+      </div>
+
+      {pending > 0 && (
+        <button
+          type="button"
+          className="cx-pay"
+          aria-label={`Record payment for ${member.memberName}`}
+          onClick={() => onPay(member)}
+        >
+          Pay
+        </button>
+      )}
+
+      {member.payments?.length ? (
+        <ul className="cx-history" aria-label={`Payments for ${member.memberName}`}>
+          {member.payments.map(payment => (
+            <li className="cx-history-row" key={payment.id}>
+              <span className="cx-history-date">{formatDate(payment.paidDate)}</span>
+              <MoneyText className="cx-history-amount" text={money(payment.amount)} />
+              {payment.referenceNote && (
+                <span className="cx-history-note">{payment.referenceNote}</span>
+              )}
+              <div className="cx-history-actions">
+                <button
+                  type="button"
+                  className="cx-link"
+                  aria-label={`Receipt PDF for ${money(payment.amount)} paid on ${formatDate(payment.paidDate)}`}
+                  onClick={() => exportPaymentReceipt(event, member, payment)}
+                >
+                  Receipt PDF
+                </button>
+                <button
+                  type="button"
+                  className="cx-link cx-link--danger"
+                  aria-label={`Delete payment of ${money(payment.amount)} paid on ${formatDate(payment.paidDate)}`}
+                  onClick={() => onDeletePayment(member.id, payment.id)}
+                >
+                  Delete
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+interface Props {
+  event: CashDistribution;
+  eventCategories: EventCategory[];
+  /** True while this card shows its member list. */
+  expanded: boolean;
+  /** True while this card's More menu is open. */
+  menuOpen: boolean;
+  pendingPayments: PendingPayment[];
+  onPendingPaymentsChange: (items: PendingPayment[]) => void;
+  transactions: Transaction[];
+  expenseCategories: string[];
+  onAddEventExpense: (expense: Transaction) => void;
+  onToggleDetails: () => void;
+  onShowDetails: () => void;
+  onPay: (member: DistributionMember) => void;
+  onPayAll: () => void;
+  onDeletePayment: (memberId: string, paymentId: string) => void;
+  onToggleMenu: () => void;
+  onCloseMenu: () => void;
+  onEdit: () => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
+}
+
+/** One event in Event History. It keeps no state: the screen owns what is open. */
+export default function CashEventCard({
+  event,
+  eventCategories,
+  expanded,
+  menuOpen,
+  pendingPayments,
+  onPendingPaymentsChange,
+  transactions,
+  expenseCategories,
+  onAddEventExpense,
+  onToggleDetails,
+  onShowDetails,
+  onPay,
+  onPayAll,
+  onDeletePayment,
+  onToggleMenu,
+  onCloseMenu,
+  onEdit,
+  onDuplicate,
+  onDelete
+}: Props) {
+  const allocated = eventAllocated(event);
+  const paid = eventPaid(event);
+  const pending = eventPending(event);
+  const paidPercent = allocated > 0 ? Math.min((paid / allocated) * 100, 100) : 0;
+
+  return (
+    <article
+      className={`cx-event mx-card mx-card-press cx-event-${eventStatus(event)}`}
+      key={event.id}
+    >
+      <div className="cash-event-top">
+        <div>
+          <div className="cash-event-title-row">
+            <h3>{event.eventName}</h3>
+            <span
+              className={`cx-mark cx-mark-${eventStatus(event)} mx-badge ${CX_TONE[eventStatus(event)]}`}
+            >
+              {statusLabel(eventStatus(event))}
+            </span>
+          </div>
+
+          <div className="cash-event-meta">
+            <span>{formatDate(event.eventAttendedDate)}</span>
+            {event.expectedPaymentDate && pending > 0 && (
+              <span>💰 Expected {formatDate(event.expectedPaymentDate)}</span>
+            )}
+            {event.category && (
+              <span>
+                {emojiFor(event.category, eventCategories) || "🏷"} {event.category}
+              </span>
+            )}
+            {event.clientName && <span>👤 {event.clientName}</span>}
+            {event.location && <span>📍 {event.location}</span>}
+            {event.inTime && <span>In: {formatTime12(event.inTime)}</span>}
+            {event.outTime && <span>Out: {formatTime12(event.outTime)}</span>}
+          </div>
+        </div>
+
+        <button
+          className="cash-btn cash-btn-secondary"
+          type="button"
+          onClick={() => onToggleDetails()}
+        >
+          {expanded ? "Hide Details" : "View Details"}
+        </button>
+      </div>
+
+      <div className="cx-event-sum">
+        <div>
+          <span>Allocated</span>
+          <strong>
+            <MoneyText text={money(allocated)} className="mx-money--fit" />
+          </strong>
+        </div>
+        <div>
+          <span>Paid</span>
+          <strong className="cx-paid">
+            <MoneyText text={money(paid)} className="mx-money--fit" />
+          </strong>
+        </div>
+        <div>
+          <span>Pending</span>
+          <strong className="cx-owed">
+            <MoneyText text={money(pending)} className="mx-money--fit" />
+          </strong>
+        </div>
+        <div>
+          <span>Members</span>
+          <strong>{event.members.length}</strong>
+        </div>
+      </div>
+
+      <div
+        className="cx-bar"
+        role="progressbar"
+        aria-label={`${event.eventName} paid so far`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(paidPercent)}
+      >
+        <span className="cx-bar-fill mx-grow-x" style={{ width: `${paidPercent}%` }} />
+      </div>
+
+      <div className="cx-counts">
+        {(["paid", "partial", "unpaid"] as const).map(key => {
+          const count = event.members.filter(
+            member => memberStatus(member) === key
+          ).length;
+
+          return count > 0 ? (
+            <span key={key} className={`cx-mark cx-mark-${key} mx-badge ${CX_TONE[key]}`}>
+              {count} {statusLabel(key).toLowerCase()}
+            </span>
+          ) : null;
+        })}
+      </div>
+
+      {!expanded && pending > 0 && (
+        <div className="cx-owed">
+          {event.members
+            .filter(member => memberPending(member) > 0)
+            .slice(0, 3)
+            .map(member => (
+              <div className="cx-owed-row" key={member.id}>
+                <div className="cx-owed-who">
+                  <strong>{member.memberName}</strong>
+                  <span>
+                    Owed <MoneyText text={money(memberPending(member))} />
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="cx-pay"
+                  aria-label={`Record payment for ${member.memberName}`}
+                  onClick={() => onPay(member)}
+                >
+                  Pay
+                </button>
+              </div>
+            ))}
+          {event.members.filter(member => memberPending(member) > 0).length > 3 && (
+            <button type="button" className="cx-link" onClick={() => onShowDetails()}>
+              See everyone owed
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="cash-event-actions">
+        {pending > 0 && (
+          <button
+            className="cash-btn cash-btn-primary"
+            type="button"
+            onClick={() => onPayAll()}
+          >
+            Pay All Pending
+          </button>
+        )}
+
+        <div className="cash-more">
+          <button
+            className="cash-btn cash-btn-secondary"
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={onToggleMenu}
+          >
+            More ▾
+          </button>
+
+          {menuOpen && (
+            <div className="cash-more-menu" role="menu">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  onCloseMenu();
+                  onEdit();
+                }}
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  onCloseMenu();
+                  onDuplicate();
+                }}
+              >
+                Duplicate
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  onCloseMenu();
+                  exportEventReceipt(event);
+                }}
+              >
+                Event Receipt PDF
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  onCloseMenu();
+                  exportEventTeamList(event);
+                }}
+              >
+                Team List PDF
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="cash-more-danger"
+                onClick={() => {
+                  onCloseMenu();
+                  onDelete();
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {expanded && (
+        <div className="cash-event-details">
+          {event.notes && (
+            <div className="cash-notes">
+              <strong>Notes:</strong> {event.notes}
+            </div>
+          )}
+
+          <EventProfit
+            event={event}
+            payments={pendingPayments}
+            onChange={onPendingPaymentsChange}
+            transactions={transactions}
+            expenseCategories={expenseCategories}
+            onAddExpense={onAddEventExpense}
+          />
+
+          <div className="cash-member-list">
+            {event.members.map(member => (
+              <EventMember
+                key={member.id}
+                event={event}
+                member={member}
+                onPay={onPay}
+                onDeletePayment={onDeletePayment}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+    </article>
+  );
+}
