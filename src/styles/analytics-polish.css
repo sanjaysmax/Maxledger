@@ -158,8 +158,6 @@
   gap: 8px;
 }
 
-.analytics-page .analytics-summary { gap: 8px; }
-
 .analytics-page .an-delta {
   display: grid;
   gap: 5px;
@@ -176,7 +174,7 @@
   font-weight: var(--weight-medium);
 }
 
-.analytics-page .an-delta h3 {
+.analytics-page .an-delta > p {
   margin: 0;
   color: var(--text);
   font-size: var(--text-label);
@@ -184,13 +182,13 @@
   overflow-wrap: anywhere;
 }
 
-.analytics-page .an-delta h3.income,
+.analytics-page .an-delta > p.income,
 .analytics-page .an-tone-income { color: var(--green); }
-.analytics-page .an-delta h3.expense,
+.analytics-page .an-delta > p.expense,
 .analytics-page .an-tone-expense { color: var(--red); }
 .analytics-page .an-tone-flat { color: var(--muted); }
 
-.analytics-page .an-forecast h3 { font-size: 22px; letter-spacing: -0.5px; }
+.analytics-page .an-forecast > p { font-size: 22px; letter-spacing: -0.5px; }
 
 @media (max-width: 360px) {
   .analytics-page .an-deltas { grid-template-columns: 1fr; }
