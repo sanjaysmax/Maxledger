@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -29,6 +29,8 @@ interface Props {
   animate: boolean;
   formatMoney: (amount: number) => string;
   formatCompact: (amount: number) => string;
+  /** Open scrolled to the newest month (monthly and custom periods). */
+  startAtEnd?: boolean;
 }
 
 /**
@@ -43,9 +45,19 @@ export default function AnalyticsTrendChart({
   data,
   animate,
   formatMoney,
-  formatCompact
+  formatCompact,
+  startAtEnd = false
 }: Props) {
   const theme = useMemo(() => readChartTheme(), []);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // On a narrow screen the newest month is the one that matters, so show it.
+  // Runs again when the period (and so the months) change.
+  const monthsKey = `${data[0]?.month ?? ""}|${data.length}`;
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    if (box) box.scrollLeft = startAtEnd ? box.scrollWidth : 0;
+  }, [startAtEnd, monthsKey]);
 
   // Each month keeps a minimum width, so labels such as "Dec 26" never collide
   // or get skipped. On a wide panel this is narrower than the panel and has no
@@ -58,7 +70,7 @@ export default function AnalyticsTrendChart({
   const tick = { fontSize: 11, fill: theme.axis, fontFamily: theme.mono };
 
   return (
-    <div className="an-chart-scroll">
+    <div className="an-chart-scroll" ref={scrollRef}>
       <div style={{ minWidth }}>
         <ResponsiveContainer width="100%" height={300}>
           <BarChart
