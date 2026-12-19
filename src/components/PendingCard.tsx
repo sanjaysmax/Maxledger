@@ -81,8 +81,7 @@ function PendingCard({
           <h3 id={titleId}>{payment.customerName}</h3>
           {due && (
             <p className={`pp-due pp-due-${due.tone}`}>
-              <CalendarDays size={14} strokeWidth={1.5} aria-hidden="true" />{" "}
-              {due.text}
+              <CalendarDays size={14} strokeWidth={1.5} aria-hidden="true" /> {due.text}
             </p>
           )}
           {(payment.eventAttendedDate ||
@@ -127,7 +126,11 @@ function PendingCard({
       </div>
 
       <p className="pp-category">
-        {labelWithEmoji(payment.category || DEFAULT_INCOME_CATEGORY, categories, "income")}
+        {labelWithEmoji(
+          payment.category || DEFAULT_INCOME_CATEGORY,
+          categories,
+          "income"
+        )}
       </p>
 
       {payment.notes && <p className="pp-notes">{payment.notes}</p>}
