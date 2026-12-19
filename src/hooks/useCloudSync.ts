@@ -136,7 +136,7 @@ export function useCloudSync({
       window.clearTimeout(timer);
       if (pendingCloudRef.current === pushToCloud) pendingCloudRef.current = null;
     };
-  }, [data, loaded, retryTick]);
+  }, [data, loaded, retryTick, dataRef, holdCloudRef, setData, setStorageError]);
 
   // When the app comes back to the front, bring in changes made on another
   // phone. A phone left open for days would otherwise keep showing old records
@@ -175,7 +175,7 @@ export function useCloudSync({
     document.addEventListener("visibilitychange", refresh);
 
     return () => document.removeEventListener("visibilitychange", refresh);
-  }, [loaded]);
+  }, [loaded, dataRef, holdCloudRef, setData]);
 
   // Leaving the app makes a pending delete final, and sends any cloud save
   // that was still waiting, so neither is left unsynced.
@@ -196,7 +196,7 @@ export function useCloudSync({
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", onLeave);
     };
-  }, []);
+  }, [undoEntryRef]);
 
   useEffect(() => {
     const goOnline = () => retrySync();
@@ -209,7 +209,7 @@ export function useCloudSync({
       window.removeEventListener("online", goOnline);
       window.removeEventListener("offline", goOffline);
     };
-  }, []);
+  }, [retrySync]);
 
   return { syncState, retrySync };
 }
