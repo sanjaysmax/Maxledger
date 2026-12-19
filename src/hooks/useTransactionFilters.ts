@@ -1,7 +1,11 @@
 import { useMemo, useState } from "react";
 import type { Filter } from "../appConfig";
 import { presetForRange, rangeForPreset, type RangePreset } from "../services/dateRanges";
-import { addMoney } from "../services/money";
+import {
+  countActiveFilters,
+  hasActiveFilters as anyFilterActive,
+  totalsByType
+} from "../services/transactionFilterSummary";
 import {
   filterAndSortTransactions,
   groupTransactionsByDay
@@ -50,33 +54,28 @@ export function useTransactionFilters(
 
   const activePreset = presetForRange(dateFrom, dateTo);
 
-  const activeFilterCount =
-    (categoryFilter !== "all" ? 1 : 0) +
-    (dateFrom !== "" || dateTo !== "" ? 1 : 0) +
-    (amountMin !== "" || amountMax !== "" ? 1 : 0) +
-    (sortOrder !== "newest" ? 1 : 0);
+  const controls = {
+    search,
+    type: filter,
+    category: categoryFilter,
+    dateFrom,
+    dateTo,
+    amountMin,
+    amountMax,
+    sortOrder
+  };
+
+  const activeFilterCount = countActiveFilters(controls);
 
   const groupedTransactions = useMemo(
     () => groupTransactionsByDay(visibleTransactions),
     [visibleTransactions]
   );
 
-  const hasActiveFilters =
-    search.trim() !== "" ||
-    filter !== "all" ||
-    categoryFilter !== "all" ||
-    dateFrom !== "" ||
-    dateTo !== "" ||
-    amountMin !== "" ||
-    amountMax !== "";
+  const hasActiveFilters = anyFilterActive(controls);
 
-  const visibleIncome = visibleTransactions
-    .filter(item => item.type === "income")
-    .reduce((sum, item) => addMoney(sum, item.amount), 0);
-
-  const visibleExpenses = visibleTransactions
-    .filter(item => item.type === "expense")
-    .reduce((sum, item) => addMoney(sum, item.amount), 0);
+  const { income: visibleIncome, expenses: visibleExpenses } =
+    totalsByType(visibleTransactions);
 
   function clearTransactionFilters() {
     snapshotList();
