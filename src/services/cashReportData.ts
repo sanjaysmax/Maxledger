@@ -1,5 +1,6 @@
 import type { CashDistribution, TeamMember } from "../types";
 import { eventAllocated, eventPaid, eventPending } from "./distributionMath";
+import { sumMoney } from "./money";
 
 /** Money across a set of events. */
 export type EventTotals = { allocated: number; paid: number; pending: number };
@@ -7,9 +8,9 @@ export type EventTotals = { allocated: number; paid: number; pending: number };
 /** What was allocated, what has been paid and what is still pending. */
 export function totalsForEvents(events: CashDistribution[]): EventTotals {
   return {
-    allocated: events.reduce((sum, event) => sum + eventAllocated(event), 0),
-    paid: events.reduce((sum, event) => sum + eventPaid(event), 0),
-    pending: events.reduce((sum, event) => sum + eventPending(event), 0)
+    allocated: sumMoney(events.map(eventAllocated)),
+    paid: sumMoney(events.map(eventPaid)),
+    pending: sumMoney(events.map(eventPending))
   };
 }
 
