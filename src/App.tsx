@@ -36,9 +36,7 @@ import {
   LocalDataUnreadableError,
   hasCloudAccount,
   loadData,
-  saveCloudSafetyCopy,
-  saveData,
-  saveDataMerged
+  saveCloudSafetyCopy
 } from "./services/storage";
 import DataUnreadable from "./components/DataUnreadable";
 import { ensureEventClients } from "./services/eventClients";
@@ -75,26 +73,14 @@ import { withDeleted } from "./services/deletedIds";
 import { exportPendingPaymentsCSV } from "./services/export";
 import { exportBackup } from "./services/backup";
 import { saveSafetyCopy } from "./services/restoreSafety";
-import {
-  canShowMerged,
-  cloudPushDelay,
-  shouldRefreshFromCloud
-} from "./services/syncRules";
 import { readBackup, describeBackup } from "./services/restore";
 import { revertDelete, describeRemoval } from "./services/undo";
 import { showToast, dismissToast } from "./services/toast";
 import { exportPendingPaymentsPdf } from "./services/pendingReport";
 import { applyPendingEdit } from "./services/pendingEdit";
+import { useCloudSync } from "./hooks/useCloudSync";
 import { useReminderSync } from "./hooks/useReminderSync";
-import {
-  CLOUD_SAVE_QUIET_MS,
-  EMPTY_DATA,
-  NAV_TABS,
-  SYNC_LABELS,
-  type Filter,
-  type SyncState,
-  type Tab
-} from "./appConfig";
+import { EMPTY_DATA, NAV_TABS, SYNC_LABELS, type Filter, type Tab } from "./appConfig";
 import { today } from "./services/format";
 import { addMoney, round2 as roundMoney } from "./services/money";
 import {
@@ -205,9 +191,6 @@ export default function App() {
   // True once the person has changed anything in the sheet. A tap on the dim
   // area then does not close it, so half-typed work is not lost by accident.
   const sheetDirtyRef = useRef(false);
-  const [syncState, setSyncState] = useState<SyncState>("idle");
-  const [retryTick, setRetryTick] = useState(0);
-  const syncRunRef = useRef(0);
   const savingRef = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
   const [showFilters, setShowFilters] = useState(false);
@@ -221,10 +204,6 @@ export default function App() {
   // devices; once the toast is gone the delete is final and syncs normally.
   const holdCloudRef = useRef(false);
   const undoEntryRef = useRef<object | null>(null);
-  // The cloud save waiting for the quiet period to end, if any, and the last
-  // retry number seen (a new number means "upload now", not "wait").
-  const pendingCloudRef = useRef<(() => void) | null>(null);
-  const lastRetryTickRef = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -263,169 +242,19 @@ export default function App() {
     };
   }, []);
 
-  // Saving on the device is immediate. The upload to the cloud waits until
-  // edits have paused, then sends the ledger once.
-  useEffect(() => {
-    if (!loaded) return;
-
-    const run = ++syncRunRef.current;
-    const retried = retryTick !== lastRetryTickRef.current;
-    lastRetryTickRef.current = retryTick;
-    let timer: number | undefined;
-
-    const fail = (error: unknown) => {
-      if (run !== syncRunRef.current) return;
-
-      // Offline is expected, not an error. The data is safe on the device
-      // and syncs automatically when the connection returns.
-      if (!navigator.onLine) {
-        setStorageError("");
-        setSyncState("offline");
-        return;
-      }
-
-      setSyncState("error");
-      setStorageError(
-        error instanceof Error
-          ? error.message
-          : "Unable to save your data. Your local data may still be available."
-      );
-    };
-
-    const pushToCloud = () => {
-      window.clearTimeout(timer);
-      if (pendingCloudRef.current === pushToCloud) pendingCloudRef.current = null;
-      if (run !== syncRunRef.current) return;
-
-      // An Undo is showing: the cloud save is sent when it ends.
-      if (holdCloudRef.current) {
-        setSyncState("local");
-        return;
-      }
-
-      saveDataMerged(data, { skipLocalWrite: true })
-        .then(result => {
-          if (run !== syncRunRef.current) return;
-
-          // Changes made on another phone are shown now, so checks such as
-          // "how much is still owed" never use records that are out of date.
-          if (canShowMerged(result.merged, dataRef.current, data)) {
-            setData(settleDeletedIds(result.merged));
-          }
-
-          setStorageError("");
-          setSyncState(result.status === "synced" ? "synced" : "local");
-        })
-        .catch(fail);
-    };
-
-    setSyncState("syncing");
-
-    saveData(data, { localOnly: true })
-      .then(() => {
-        if (run !== syncRunRef.current) return;
-
-        setStorageError("");
-
-        if (holdCloudRef.current || !hasCloudAccount()) {
-          setSyncState("local");
-          return;
-        }
-
-        // Upload now after a retry or when the app is not on screen;
-        // otherwise wait for a pause in editing.
-        pendingCloudRef.current = pushToCloud;
-        const wait = cloudPushDelay(
-          retried,
-          document.visibilityState,
-          CLOUD_SAVE_QUIET_MS
-        );
-        timer = window.setTimeout(pushToCloud, wait);
-      })
-      .catch(fail);
-
-    return () => {
-      window.clearTimeout(timer);
-      if (pendingCloudRef.current === pushToCloud) pendingCloudRef.current = null;
-    };
-  }, [data, loaded, retryTick]);
-
-  // When the app comes back to the front, bring in changes made on another
-  // phone. A phone left open for days would otherwise keep showing old records
-  // and could accept a receipt that another phone already recorded.
-  useEffect(() => {
-    if (!loaded) return;
-
-    const refresh = () => {
-      // Skips while an edit is waiting to upload or an Undo is showing: those
-      // saves merge anyway.
-      if (
-        !shouldRefreshFromCloud({
-          visibility: document.visibilityState,
-          holdingForUndo: holdCloudRef.current,
-          uploadWaiting: Boolean(pendingCloudRef.current),
-          signedIn: hasCloudAccount()
-        })
-      ) {
-        return;
-      }
-
-      const snapshot = dataRef.current;
-
-      saveDataMerged(snapshot, { skipLocalWrite: true })
-        .then(result => {
-          if (canShowMerged(result.merged, dataRef.current, snapshot)) {
-            setData(settleDeletedIds(result.merged));
-          }
-        })
-        .catch(error => {
-          // Offline is normal. The next save or return to the app tries again.
-          console.warn("Could not bring in changes from the cloud:", error);
-        });
-    };
-
-    document.addEventListener("visibilitychange", refresh);
-
-    return () => document.removeEventListener("visibilitychange", refresh);
-  }, [loaded]);
+  const { syncState, retrySync } = useCloudSync({
+    data,
+    setData,
+    dataRef,
+    loaded,
+    setStorageError,
+    holdCloudRef,
+    undoEntryRef
+  });
 
   // Tapping a reminder opens the Pending tab.
   const openPending = useCallback(() => setActiveTab("pending"), []);
   useReminderSync(data, dataRef, loaded, openPending);
-
-  // Leaving the app makes a pending delete final, and sends any cloud save
-  // that was still waiting, so neither is left unsynced.
-  useEffect(() => {
-    const onLeave = () => {
-      if (undoEntryRef.current) dismissToast();
-      pendingCloudRef.current?.();
-    };
-
-    const onVisibility = () => {
-      if (document.visibilityState === "hidden") onLeave();
-    };
-
-    document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("pagehide", onLeave);
-
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("pagehide", onLeave);
-    };
-  }, []);
-
-  useEffect(() => {
-    const goOnline = () => setRetryTick(tick => tick + 1);
-    const goOffline = () => setSyncState("offline");
-
-    window.addEventListener("online", goOnline);
-    window.addEventListener("offline", goOffline);
-
-    return () => {
-      window.removeEventListener("online", goOnline);
-      window.removeEventListener("offline", goOffline);
-    };
-  }, []);
 
   const { income, expenses, savings: balance } = calculateTotals(data.transactions);
 
@@ -802,7 +631,7 @@ export default function App() {
 
     undoEntryRef.current = null;
     holdCloudRef.current = false;
-    setRetryTick(tick => tick + 1);
+    retrySync();
   }
 
   function undoDelete(entry: object, before: AppData, after: AppData) {
@@ -1246,7 +1075,7 @@ export default function App() {
             <button
               type="button"
               className={`sync-pill sync-${syncState}`}
-              onClick={() => setRetryTick(tick => tick + 1)}
+              onClick={() => retrySync()}
               disabled={syncState === "syncing" || syncState === "synced"}
               aria-label={SYNC_LABELS[syncState]}
               title={SYNC_LABELS[syncState]}
