@@ -1,5 +1,5 @@
-import { lazy, Suspense } from "react";
-import Analytics from "./Analytics";
+import { lazy, Suspense, useState } from "react";
+import Analytics, { defaultAnalyticsPeriod } from "./Analytics";
 import SmartInsights from "./SmartInsights";
 import Skeleton from "./Skeleton";
 import { exportTransactionsCSV } from "../services/export";
@@ -30,6 +30,9 @@ export default function AnalyticsTab({
 }: Props) {
   const analyticsView = view;
   const setAnalyticsView = onViewChange;
+
+  // Kept here so the chosen period is still there after a look at Insights or Planner.
+  const [period, setPeriod] = useState(defaultAnalyticsPeriod);
 
   return (
     <>
@@ -72,6 +75,8 @@ export default function AnalyticsTab({
           transactions={data.transactions}
           pendingPayments={data.pendingPayments}
           distributions={data.cashDistributions || []}
+          period={period}
+          onPeriodChange={setPeriod}
           onExportCSV={(rows, clients) =>
             void exportTransactionsCSV(rows, data.categories, clients)
           }
