@@ -325,12 +325,6 @@
   background: var(--surface);
 }
 
-.analytics-page button:focus-visible,
-.analytics-page summary:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
 /* ---------- Layout: period picker first, export last ---------- */
 
 /* The period picker is a compact strip above the hero, not a titled card. */
@@ -376,4 +370,32 @@
 .analytics-page .an-flow strong {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* ---------- Keyboard focus ---------- */
+
+/*
+  Buttons, summaries and the chart use the one global ring (00-base.css).
+  These need help:
+  - Date and select fields: premium-ui.css turns the outline off and leaves a
+    faint glow, so the ring is put back.
+  - Export chips sit in a row that scrolls, which would clip the ring, so the
+    row gets 4 px of room (and the same negative margin, so nothing moves).
+  - Inside the sideways-scrolling chart the ring is drawn inward, because the
+    scroll box would cut an outer ring off.
+*/
+.analytics-page .analytics-date-control input:focus-visible,
+.analytics-page .analytics-date-control select:focus-visible,
+.analytics-page .analytics-custom-range input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.analytics-page .chip-row.chip-row-wrap {
+  margin: -4px;
+  padding: 4px;
+}
+
+.analytics-page .an-chart-scroll :focus-visible {
+  outline-offset: -2px;
 }
