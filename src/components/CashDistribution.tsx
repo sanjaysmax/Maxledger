@@ -18,11 +18,18 @@ import {
 } from "../services/eventCategories";
 import { exportCashDistributionExcel, exportTeamListExcel } from "../services/excel";
 import { buildTeamList } from "../services/teamList";
+import {
+  planAddCategory,
+  planAddClient,
+  planAddTeamMember,
+  planRenameCategory,
+  planRenameClient,
+  planRenameTeamMember
+} from "../services/cashListEdits";
 import { joinClients, splitClients } from "../services/clientList";
 import ClientPicker from "./ClientPicker";
 import {
   MAX_CLIENT_LENGTH,
-  cleanClientName,
   countEventsByClient,
   renameClientOnEvents
 } from "../services/eventClients";
@@ -657,46 +664,27 @@ export default function CashDistribution({
   }
 
   function addTeamMember() {
-    const name = newMemberName.trim();
-    if (!name) return;
+    const plan = planAddTeamMember(teamMembers, newMemberName, Date.now(), makeId());
 
-    if (teamMembers.some(member => member.name.toLowerCase() === name.toLowerCase())) {
-      showToast("This team member already exists.");
+    if (!plan.ok) {
+      if (plan.message) showToast(plan.message);
       return;
     }
 
-    const now = Date.now();
-
-    const member: TeamMember = {
-      id: makeId(),
-      name,
-      createdAt: now,
-      updatedAt: now
-    };
-
-    onTeamMembersChange([...teamMembers, member]);
-    setSelected(previous => [...previous, member.id]);
+    onTeamMembersChange(plan.members);
+    setSelected(previous => [...previous, plan.member.id]);
     setNewMemberName("");
   }
 
   function saveTeamMemberEdit(id: string) {
-    const name = teamMemberEditName.trim();
-    if (!name) return;
+    const plan = planRenameTeamMember(teamMembers, id, teamMemberEditName, Date.now());
 
-    if (
-      teamMembers.some(
-        member => member.id !== id && member.name.toLowerCase() === name.toLowerCase()
-      )
-    ) {
-      showToast("Another team member already has that name.");
+    if (!plan.ok) {
+      if (plan.message) showToast(plan.message);
       return;
     }
 
-    onTeamMembersChange(
-      teamMembers.map(member =>
-        member.id === id ? { ...member, name, updatedAt: Date.now() } : member
-      )
-    );
+    onTeamMembersChange(plan.members);
 
     setEditingTeamMemberId(null);
     setTeamMemberEditName("");
@@ -720,50 +708,35 @@ export default function CashDistribution({
   }
 
   function addClient() {
-    const name = cleanClientName(newClientName);
-    if (!name) return;
+    const plan = planAddClient(eventClients, newClientName, Date.now(), makeId());
 
-    if (eventClients.some(item => item.name.toLowerCase() === name.toLowerCase())) {
-      showToast("This client already exists.");
+    if (!plan.ok) {
+      if (plan.message) showToast(plan.message);
       return;
     }
 
-    const now = Date.now();
-
-    onClientsChange(
-      [...eventClients, { id: makeId(), name, createdAt: now, updatedAt: now }],
-      distributions
-    );
+    onClientsChange(plan.clients, distributions);
     setNewClientName("");
   }
 
   function saveClientEdit(id: string) {
-    const name = cleanClientName(clientEditName);
-    const current = eventClients.find(item => item.id === id);
-    if (!name || !current) return;
+    const now = Date.now();
+    const plan = planRenameClient(eventClients, id, clientEditName, now);
 
-    if (
-      eventClients.some(
-        item => item.id !== id && item.name.toLowerCase() === name.toLowerCase()
-      )
-    ) {
-      showToast("Another client already has that name.");
+    if (!plan.ok) {
+      if (plan.message) showToast(plan.message);
       return;
     }
 
-    const now = Date.now();
-
     onClientsChange(
-      eventClients.map(item =>
-        item.id === id ? { ...item, name, updatedAt: now } : item
-      ),
-      renameClientOnEvents(distributions, current.name, name, now),
-      renameClientOnEvents(pendingPayments, current.name, name, now)
+      plan.clients,
+      renameClientOnEvents(distributions, plan.oldName, plan.name, now),
+      renameClientOnEvents(pendingPayments, plan.oldName, plan.name, now)
     );
 
     setSelectedClients(previous =>
       previous.map(item =>
-        item.toLowerCase() === current.name.toLowerCase() ? name : item
+        item.toLowerCase() === plan.oldName.toLowerCase() ? plan.name : item
       )
     );
 
@@ -790,70 +763,46 @@ export default function CashDistribution({
   }
 
   function addCategory() {
-    const name = newCategoryName.trim().replace(/\s+/g, " ");
-    if (!name) return;
-
-    if (name.length > MAX_CATEGORY_LENGTH) {
-      showToast(`Category names can be up to ${MAX_CATEGORY_LENGTH} characters.`);
-      return;
-    }
-
-    if (eventCategories.some(item => item.name.toLowerCase() === name.toLowerCase())) {
-      showToast("This category already exists.");
-      return;
-    }
-
-    const now = Date.now();
-
-    onCategoriesChange(
-      [
-        ...eventCategories,
-        {
-          id: makeId(),
-          name,
-          emoji: newCategoryEmoji || undefined,
-          createdAt: now,
-          updatedAt: now
-        }
-      ],
-      distributions
+    const plan = planAddCategory(
+      eventCategories,
+      newCategoryName,
+      newCategoryEmoji,
+      Date.now(),
+      makeId()
     );
+
+    if (!plan.ok) {
+      if (plan.message) showToast(plan.message);
+      return;
+    }
+
+    onCategoriesChange(plan.categories, distributions);
     setNewCategoryName("");
     setNewCategoryEmoji("");
   }
 
   function saveCategoryEdit(id: string) {
-    const name = categoryEditName.trim().replace(/\s+/g, " ");
-    const current = eventCategories.find(item => item.id === id);
-    if (!name || !current) return;
-
-    if (name.length > MAX_CATEGORY_LENGTH) {
-      showToast(`Category names can be up to ${MAX_CATEGORY_LENGTH} characters.`);
-      return;
-    }
-
-    if (
-      eventCategories.some(
-        item => item.id !== id && item.name.toLowerCase() === name.toLowerCase()
-      )
-    ) {
-      showToast("Another category already has that name.");
-      return;
-    }
-
     const now = Date.now();
-
-    onCategoriesChange(
-      eventCategories.map(item =>
-        item.id === id
-          ? { ...item, name, emoji: categoryEditEmoji, updatedAt: now }
-          : item
-      ),
-      renameCategoryOnEvents(distributions, current.name, name, now)
+    const plan = planRenameCategory(
+      eventCategories,
+      id,
+      categoryEditName,
+      categoryEditEmoji,
+      now
     );
 
-    if (categoryFilter.toLowerCase() === current.name.toLowerCase()) {
-      setCategoryFilter(name);
+    if (!plan.ok) {
+      if (plan.message) showToast(plan.message);
+      return;
+    }
+
+    onCategoriesChange(
+      plan.categories,
+      renameCategoryOnEvents(distributions, plan.oldName, plan.name, now)
+    );
+
+    if (categoryFilter.toLowerCase() === plan.oldName.toLowerCase()) {
+      setCategoryFilter(plan.name);
     }
 
     setEditingCategoryId(null);
