@@ -1,7 +1,7 @@
 import AppHeader from "./components/AppHeader";
+import AppScreens from "./components/AppScreens";
 import BottomNav from "./components/BottomNav";
 import {
-  lazy,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -23,10 +23,8 @@ import Skeleton from "./components/Skeleton";
 
 import { LocalDataUnreadableError, loadData } from "./services/storage";
 import DataUnreadable from "./components/DataUnreadable";
-import { ensureEventClients } from "./services/eventClients";
 import type { AppData, Transaction, TransactionType } from "./types";
 
-import type { Budget } from "./components/BudgetManager";
 import { dueForConfirmation, generateAutomatic } from "./services/recurringGenerate";
 import type { AnalyticsView } from "./components/AnalyticsTab";
 import CustomDashboard from "./components/CustomDashboard";
@@ -34,11 +32,8 @@ import { HELP_OPEN_EVENT, tutorialIdFromEvent } from "./services/helpLaunch";
 import BackupReminder from "./components/BackupReminder";
 import { settleDeletedIds } from "./services/dataMerge";
 
-import { exportPendingPaymentsCSV } from "./services/export";
 import { exportBackup } from "./services/backup";
 import { showToast } from "./services/toast";
-import { exportPendingPaymentsPdf } from "./services/pendingReport";
-import { applyPendingEdit } from "./services/pendingEdit";
 import {
   checkTransactionField,
   fieldNameOf,
@@ -55,11 +50,6 @@ import { EMPTY_DATA, NAV_TABS, type Tab } from "./appConfig";
 import { today } from "./services/format";
 import { round2 as roundMoney } from "./services/money";
 import { calculateTotals } from "./services/totals";
-import {
-  exportPendingPaymentsExcel,
-  exportBudgetsExcel,
-  exportFullDataExcel
-} from "./services/excel";
 import { useBackClose } from "./hooks/useBackClose";
 import { useFlip } from "./hooks/useFlip";
 import SuccessCheck from "./components/SuccessCheck";
@@ -77,17 +67,6 @@ import {
 } from "./services/transactionFormRules";
 import ErrorBoundary from "./components/ErrorBoundary";
 import ScreenFrame from "./components/ScreenFrame";
-
-// Each screen other than Home is loaded the first time it is opened, which
-// keeps the first download small. ScreenFrame shows a placeholder meanwhile.
-const PendingPayments = lazy(() => import("./components/PendingPayments"));
-const CategoryManager = lazy(() => import("./components/CategoryManager"));
-const BudgetManager = lazy(() => import("./components/BudgetManager"));
-const RecurringEntries = lazy(() => import("./components/RecurringEntries"));
-const AnalyticsTab = lazy(() => import("./components/AnalyticsTab"));
-const DistributionTab = lazy(() => import("./components/DistributionTab"));
-const SettingsScreen = lazy(() => import("./components/SettingsScreen"));
-const HelpCenter = lazy(() => import("./components/HelpCenter"));
 
 // The Home list entrance plays once per app session, not on every tab visit.
 let homeListPlayed = false;
@@ -543,6 +522,13 @@ export default function App() {
     retrySync
   });
 
+  // After a restore: back to Home with no search or filter.
+  const resetHomeView = () => {
+    setActiveTab("home");
+    setSearch("");
+    setFilter("all");
+  };
+
   const {
     handleDistributionsChange,
     handleRestore,
@@ -558,11 +544,7 @@ export default function App() {
     setData,
     dataRef,
     applyUndoable,
-    onRestored: () => {
-      setActiveTab("home");
-      setSearch("");
-      setFilter("all");
-    }
+    onRestored: resetHomeView
   });
 
   useSheetLifecycle(showForm, formRef, closeTimerRef);
@@ -831,149 +813,28 @@ export default function App() {
             </>
           )}
 
-          {activeTab === "pending" && (
-            <section className="pending-page">
-              <section className="welcome">
-                <p>Payments</p>
-                <h2>Pending payments</h2>
-              </section>
-
-              <PendingPayments
-                payments={data.pendingPayments}
-                categories={data.categories}
-                eventClients={ensureEventClients(data)}
-                onCreateClient={name =>
-                  setData(current => {
-                    const now = Date.now();
-                    return {
-                      ...current,
-                      eventClients: [
-                        ...ensureEventClients(current),
-                        { id: crypto.randomUUID(), name, createdAt: now, updatedAt: now }
-                      ]
-                    };
-                  })
-                }
-                onChange={handlePendingChange}
-                onReceive={handleReceive}
-                onEdit={(paymentId, changes) =>
-                  setData(current =>
-                    applyPendingEdit(current, paymentId, changes, Date.now())
-                  )
-                }
-                onDelete={deletePendingPayment}
-                onExportExcel={() =>
-                  void exportPendingPaymentsExcel(data.pendingPayments)
-                }
-                onExportPdf={(items, label) =>
-                  void exportPendingPaymentsPdf({ payments: items, label })
-                }
-                onExportCsv={items => void exportPendingPaymentsCSV(items)}
-              />
-            </section>
-          )}
-
-          {activeTab === "categories" && (
-            <section className="pending-page">
-              <section className="welcome">
-                <p>Settings</p>
-                <h2>Categories</h2>
-              </section>
-
-              <CategoryManager
-                categories={data.categories}
-                transactions={data.transactions}
-                budgets={data.budgets as Budget[]}
-                recurringEntries={data.recurringEntries ?? []}
-                pendingPayments={data.pendingPayments}
-                onChange={handleCategoriesChange}
-              />
-            </section>
-          )}
-
-          {activeTab === "budgets" && (
-            <section className="pending-page">
-              <section className="welcome">
-                <p>Financial planning</p>
-                <h2>Budgets</h2>
-              </section>
-
-              <BudgetManager
-                budgets={data.budgets as Budget[]}
-                categories={data.categories}
-                transactions={data.transactions}
-                onChange={handleBudgetsChange}
-                onExportExcel={() =>
-                  void exportBudgetsExcel(data.budgets as Budget[], data.transactions)
-                }
-              />
-
-              <RecurringEntries
-                entries={data.recurringEntries ?? []}
-                categories={data.categories}
-                accounts={data.accounts}
-                onChange={handleRecurringChange}
-                onConfirm={handleRecurringConfirm}
-                onSkip={handleRecurringSkip}
-              />
-            </section>
-          )}
-
-          {activeTab === "analytics" && (
-            <AnalyticsTab
-              data={data}
-              view={analyticsView}
-              onViewChange={setAnalyticsView}
-              onReceive={handleReceive}
-              onOpenTransaction={openTransactionFromPlanner}
-              onOpenSettings={() => setActiveTab("settings")}
-            />
-          )}
-
-          {activeTab === "distribution" && (
-            <DistributionTab
-              data={data}
-              setData={setData}
-              onDistributionsChange={handleDistributionsChange}
-              onPendingPaymentsChange={handlePendingChange}
-            />
-          )}
-
-          {activeTab === "settings" && (
-            <section className="pending-page">
-              <section className="welcome">
-                <p>Settings</p>
-                <h2>Settings</h2>
-              </section>
-
-              <SettingsScreen
-                data={data}
-                onOpenHelp={() => openHelp()}
-                onExportExcel={() => void exportFullDataExcel(data)}
-                onBackupFile={() => exportBackup(data)}
-                onRestoreFile={() => backupInputRef.current?.click()}
-                onRestore={restoredData => {
-                  setData({
-                    ...restoredData,
-                    budgets: restoredData.budgets || [],
-                    teamMembers: restoredData.teamMembers || [],
-                    eventCategories: restoredData.eventCategories,
-                    eventClients: restoredData.eventClients,
-                    cashDistributions: restoredData.cashDistributions || [],
-                    deletedTransactionIds: restoredData.deletedTransactionIds || []
-                  });
-
-                  setSearch("");
-                  setFilter("all");
-                  setActiveTab("home");
-                }}
-              />
-            </section>
-          )}
-
-          {activeTab === "help" && (
-            <HelpCenter key={helpStart.n} startTutorialId={helpStart.id} />
-          )}
+          <AppScreens
+            activeTab={activeTab}
+            data={data}
+            setData={setData}
+            analyticsView={analyticsView}
+            onAnalyticsViewChange={setAnalyticsView}
+            helpStart={helpStart}
+            handlePendingChange={handlePendingChange}
+            handleReceive={handleReceive}
+            handleCategoriesChange={handleCategoriesChange}
+            handleBudgetsChange={handleBudgetsChange}
+            handleRecurringChange={handleRecurringChange}
+            handleRecurringConfirm={handleRecurringConfirm}
+            handleRecurringSkip={handleRecurringSkip}
+            handleDistributionsChange={handleDistributionsChange}
+            deletePendingPayment={deletePendingPayment}
+            openTransactionFromPlanner={openTransactionFromPlanner}
+            onOpenSettings={() => setActiveTab("settings")}
+            onOpenHelp={() => openHelp()}
+            onRestoreFile={() => backupInputRef.current?.click()}
+            onRestored={resetHomeView}
+          />
         </ScreenFrame>
       </ErrorBoundary>
 
