@@ -64,10 +64,9 @@ export function BalanceWidget({
         </div>
       </div>
 
-      <h2
-        className={`premium-balance-amount${monthNet < 0 ? " negative" : ""}`}
-        aria-label={signedMoney(money, monthNet)}
-      >
+      {/* A figure, not a heading: the page outline stays Dashboard > widgets. */}
+      <p className={`premium-balance-amount${monthNet < 0 ? " negative" : ""}`}>
+        <span className="mx-sr-only">{signedMoney(money, monthNet)}</span>
         <span aria-hidden="true">
           <CountUp value={monthNet} id="home-balance">
             {shown => (
@@ -79,7 +78,7 @@ export function BalanceWidget({
             )}
           </CountUp>
         </span>
-      </h2>
+      </p>
 
       <span className={`double-rule${entering ? " mx-grow-x" : ""}`} aria-hidden="true" />
 
@@ -250,9 +249,9 @@ export function PendingWidget({
         </span>
       </div>
 
-      <h2 className="premium-pending-amount">
+      <p className="premium-pending-amount">
         <MoneyText text={money(outstanding)} />
-      </h2>
+      </p>
 
       <div className="premium-pending-meta">
         <span className="premium-pending-dot" />
