@@ -5,16 +5,7 @@ import {
 } from "../services/categoryTree";
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { useMotion } from "../services/motionPref";
-import {
-  BarChart3,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  TrendingDown,
-  TrendingUp,
-  Wallet
-} from "lucide-react";
+import { BarChart3, CalendarDays, TrendingUp, Wallet } from "lucide-react";
 import type { CashDistribution, Category, PendingPayment, Transaction } from "../types";
 import { NO_CLIENT } from "../services/cashExportScope";
 import { splitClients } from "../services/clientList";
@@ -28,7 +19,10 @@ import {
 import EmptyState from "./EmptyState";
 import ChartSkeleton from "./ChartSkeleton";
 import ChartBoundary from "./ChartBoundary";
-import CountUp from "./CountUp";
+import AnalyticsHero from "./AnalyticsHero";
+import DeltaCard from "./DeltaCard";
+import ExportPanel from "./ExportPanel";
+import PeriodPicker from "./PeriodPicker";
 import { spendingColor, incomeColor, OTHER_COLOR } from "../services/chartTheme";
 import { printPeriodFinancialReport } from "../services/report";
 import { exportFinancialReportExcel } from "../services/excel";
@@ -44,13 +38,26 @@ import {
   monthOverMonth,
   monthsBetween,
   previousMonthKey,
-  type Change,
   type TrendPoint
 } from "../services/insights";
 import { addMoney, sumMoney } from "../services/money";
 import { computePeriodRange } from "../services/periodRange";
 import { calculateTotals } from "../services/totals";
-import { localToday } from "../services/pendingMath";
+import {
+  compactCurrency,
+  changeTone,
+  currency,
+  dateLabel,
+  describeChange,
+  describeTrend,
+  monthName,
+  signedCurrency
+} from "../services/analyticsFormat";
+import { yearOptions, type AnalyticsPeriod } from "../services/analyticsPeriod";
+
+// Kept so the Analytics tab and tests can keep importing these from here.
+export { defaultAnalyticsPeriod } from "../services/analyticsPeriod";
+export type { AnalyticsPeriod, ReportMode } from "../services/analyticsPeriod";
 
 interface Props {
   /** Used to roll sub categories up into their main category. */
@@ -66,128 +73,10 @@ interface Props {
   onExportCSV: (transactions: Transaction[], clients: ClientLabels) => void;
 }
 
-export type ReportMode = "monthly" | "yearly" | "custom";
-
-/** The chosen report period. The Analytics tab keeps it, so it survives a switch to Insights or Planner. */
-export interface AnalyticsPeriod {
-  mode: ReportMode;
-  /** "YYYY-MM" */
-  month: string;
-  /** "YYYY" */
-  year: string;
-  /** Custom range start, "YYYY-MM-DD" */
-  from: string;
-  /** Custom range end, "YYYY-MM-DD" */
-  to: string;
-}
-
 // The chart library is large and only this one chart needs it, so it loads on
 // demand. A skeleton of the same height holds its place meanwhile.
 const AnalyticsTrendChart = lazy(() => import("./AnalyticsTrendChart"));
 const SpendingPieChart = lazy(() => import("./SpendingPieChart"));
-
-const currency = (amount: number) =>
-  `₹${amount.toLocaleString("en-IN", {
-    maximumFractionDigits: 0
-  })}`;
-
-/** Rupees with the minus sign in front: -₹3,000. */
-const signedCurrency = (amount: number) =>
-  amount < 0 ? `-${currency(-amount)}` : currency(amount);
-
-const monthName = (month: string) => {
-  const [year, mon] = month.split("-").map(Number);
-
-  return new Date(year, mon - 1, 1).toLocaleDateString("en-IN", {
-    month: "long",
-    year: "numeric"
-  });
-};
-
-/** "▲ ₹200 (20%)", "▼ ₹250 (25%)", "▲ ₹300 (new)" or "No change". */
-function describeChange(item: Change): string {
-  if (item.change === 0) return "No change";
-
-  const arrow = item.change > 0 ? "▲" : "▼";
-  const size = currency(Math.abs(item.change));
-  const percent = item.percent === null ? "new" : `${Math.abs(item.percent).toFixed(0)}%`;
-
-  return `${arrow} ${size} (${percent})`;
-}
-
-/** Colour for a change. For expenses, going up is the bad direction. */
-function changeTone(item: Change, upIsGood: boolean): string {
-  if (item.change === 0) return "";
-
-  return item.change > 0 === upIsGood ? "income" : "expense";
-}
-
-/** "12 Nov 2026" for a "YYYY-MM-DD" date. */
-const dateLabel = (date: string) => {
-  const [year, month, day] = date.split("-").map(Number);
-
-  return new Date(year, month - 1, day).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric"
-  });
-};
-
-const compactCurrency = (amount: number) => {
-  if (amount >= 10000000) return `₹${+(amount / 10000000).toFixed(1)}Cr`;
-  if (amount >= 100000) return `₹${+(amount / 100000).toFixed(1)}L`;
-  if (amount >= 1000) return `₹${+(amount / 1000).toFixed(1)}K`;
-  return `₹${amount}`;
-};
-
-/**
- * One or two plain sentences that say what the main chart shows, for people
- * who cannot see it. Counts and a maximum only; it adds no new figures.
- */
-function describeTrend(
-  data: { month: string; income: number; expenses: number }[]
-): string {
-  const active = data.filter(point => point.income > 0 || point.expenses > 0);
-
-  if (active.length === 0) return "";
-
-  const covered = active.filter(point => point.income >= point.expenses).length;
-  const highest = active.reduce((best, point) =>
-    point.expenses > best.expenses ? point : best
-  );
-
-  const sentences = [
-    `Income covered spending in ${covered} of ${active.length} ${
-      active.length === 1 ? "month" : "months"
-    }.`
-  ];
-
-  if (highest.expenses > 0) {
-    sentences.push(
-      `Spending was highest in ${highest.month} at ${currency(highest.expenses)}.`
-    );
-  }
-
-  return sentences.join(" ");
-}
-
-const monthKey = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-
-const currentDate = new Date();
-
-/** This month, this year, and the year so far as the custom range. */
-export function defaultAnalyticsPeriod(): AnalyticsPeriod {
-  const now = new Date();
-
-  return {
-    mode: "monthly",
-    month: monthKey(now),
-    year: String(now.getFullYear()),
-    from: `${now.getFullYear()}-01-01`,
-    to: localToday()
-  };
-}
 
 /** Key for entries that have no sub category. Cannot clash with a typed name. */
 const NO_SUB = "\u0000none";
@@ -208,26 +97,18 @@ export default function Analytics({
     from: startDate,
     to: endDate
   } = period;
-  const setMode = (next: ReportMode) => onPeriodChange({ ...period, mode: next });
-  const setSelectedMonth = (next: string) => onPeriodChange({ ...period, month: next });
-  const setSelectedYear = (next: string) => onPeriodChange({ ...period, year: next });
-  const setStartDate = (next: string) => onPeriodChange({ ...period, from: next });
-  const setEndDate = (next: string) => onPeriodChange({ ...period, to: next });
 
   // Chosen export categories. An empty list means every category.
   const [exportSelected, setExportSelected] = useState<string[]>([]);
   // Chosen export clients. An empty list means every client.
   const [exportClientsSelected, setExportClientsSelected] = useState<string[]>([]);
 
-  const years = useMemo(() => {
-    const available = transactions
-      .map(item => Number(item.date.slice(0, 4)))
-      .filter(year => Number.isFinite(year) && year > 0);
-
-    const allYears = [currentDate.getFullYear(), ...available];
-
-    return [...new Set(allYears)].sort((a, b) => b - a);
-  }, [transactions]);
+  // Read each render so the list gains the new year when the year changes.
+  const thisYear = new Date().getFullYear();
+  const years = useMemo(
+    () => yearOptions(transactions, thisYear),
+    [transactions, thisYear]
+  );
 
   const filteredTransactions = useMemo(() => {
     return transactions.filter(item => {
@@ -611,17 +492,6 @@ export default function Analytics({
     );
   };
 
-  // Step the chosen month back or forward. A cleared month input is ignored.
-  const shiftMonth = (delta: number) => {
-    const [year, month] = selectedMonth.split("-").map(Number);
-
-    if (!year || !month) return;
-
-    setSelectedMonth(monthKey(new Date(year, month - 1 + delta, 1)));
-  };
-
-  const isCurrentMonth = selectedMonth >= monthKey(currentDate);
-
   // Display only: the exact figures are what the screen shows when it stops.
   const { reduced } = useMotion();
   const trendSummary = describeTrend(trendData);
@@ -635,106 +505,7 @@ export default function Analytics({
       </div>
 
       {transactions.length > 0 && (
-        <section className="analytics-panel an-period" aria-label="Report period">
-          <div className="filter-tabs" role="group" aria-label="Period type">
-            <button
-              type="button"
-              className={mode === "monthly" ? "filter-active" : ""}
-              aria-pressed={mode === "monthly"}
-              onClick={() => setMode("monthly")}
-            >
-              Monthly
-            </button>
-
-            <button
-              type="button"
-              className={mode === "yearly" ? "filter-active" : ""}
-              aria-pressed={mode === "yearly"}
-              onClick={() => setMode("yearly")}
-            >
-              Yearly
-            </button>
-
-            <button
-              type="button"
-              className={mode === "custom" ? "filter-active" : ""}
-              aria-pressed={mode === "custom"}
-              onClick={() => setMode("custom")}
-            >
-              Custom
-            </button>
-          </div>
-
-          {mode === "monthly" && (
-            <div className="an-month-nav">
-              <button
-                type="button"
-                aria-label="Previous month"
-                onClick={() => shiftMonth(-1)}
-              >
-                <ChevronLeft size={18} strokeWidth={1.5} />
-              </button>
-
-              <label className="analytics-date-control">
-                Select month
-                <input
-                  type="month"
-                  value={selectedMonth}
-                  onChange={event => setSelectedMonth(event.target.value)}
-                />
-              </label>
-
-              <button
-                type="button"
-                aria-label="Next month"
-                disabled={isCurrentMonth}
-                onClick={() => shiftMonth(1)}
-              >
-                <ChevronRight size={18} strokeWidth={1.5} />
-              </button>
-            </div>
-          )}
-
-          {mode === "yearly" && (
-            <label className="analytics-date-control">
-              Select year
-              <select
-                value={selectedYear}
-                onChange={event => setSelectedYear(event.target.value)}
-              >
-                {years.map(year => (
-                  <option key={year} value={year}>
-                    {year}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-
-          {mode === "custom" && (
-            <div className="analytics-custom-range">
-              <label>
-                From
-                <input
-                  type="date"
-                  value={startDate}
-                  max={endDate || undefined}
-                  onChange={event => setStartDate(event.target.value)}
-                />
-              </label>
-
-              <label>
-                To
-                <input
-                  type="date"
-                  value={endDate}
-                  min={startDate || undefined}
-                  onChange={event => setEndDate(event.target.value)}
-                />
-              </label>
-            </div>
-          )}
-        </section>
+        <PeriodPicker period={period} years={years} onPeriodChange={onPeriodChange} />
       )}
 
       {transactions.length === 0 ? (
@@ -751,64 +522,13 @@ export default function Analytics({
         />
       ) : (
         <>
-          <section
-            className="an-hero mx-card mx-card--hero"
-            aria-label="Financial summary"
-          >
-            <span className="an-eyebrow">{periodLabel} · Net savings</span>
-            <p className={savings < 0 ? "an-hero-amount an-negative" : "an-hero-amount"}>
-              <CountUp value={savings} id="analytics-savings">
-                {shown => signedCurrency(shown)}
-              </CountUp>
-            </p>
-            <span className="double-rule mx-grow-x" aria-hidden="true" />
-
-            <div
-              className="an-rate"
-              role="progressbar"
-              aria-label="Savings rate"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(Math.min(100, Math.max(0, savingsRate)))}
-            >
-              <span
-                className="mx-grow-x"
-                style={{ width: `${Math.min(100, Math.max(0, savingsRate))}%` }}
-              />
-            </div>
-
-            <p className="an-rate-text">
-              {totalIncome <= 0
-                ? totalExpenses > 0
-                  ? "No income in this period"
-                  : "No activity in this period"
-                : savingsRate >= 0
-                  ? `Saving ${savingsRate.toFixed(1)}% of income`
-                  : `Spent ${(100 - savingsRate).toFixed(1)}% of income`}
-            </p>
-
-            <div className="an-flows">
-              <div className="an-flow an-flow-in mx-card-inner">
-                <TrendingUp size={18} strokeWidth={1.5} aria-hidden="true" />
-                <span>Income</span>
-                <strong>
-                  <CountUp value={totalIncome} id="analytics-income">
-                    {shown => currency(shown)}
-                  </CountUp>
-                </strong>
-              </div>
-
-              <div className="an-flow an-flow-out mx-card-inner">
-                <TrendingDown size={18} strokeWidth={1.5} aria-hidden="true" />
-                <span>Expenses</span>
-                <strong>
-                  <CountUp value={totalExpenses} id="analytics-expenses">
-                    {shown => currency(shown)}
-                  </CountUp>
-                </strong>
-              </div>
-            </div>
-          </section>
+          <AnalyticsHero
+            periodLabel={periodLabel}
+            savings={savings}
+            savingsRate={savingsRate}
+            totalIncome={totalIncome}
+            totalExpenses={totalExpenses}
+          />
 
           <section
             className="analytics-panel an-panel-main"
@@ -904,32 +624,23 @@ export default function Analytics({
               </div>
 
               <div className="an-deltas">
-                <article className="an-delta">
-                  <span>Income</span>
-                  <p
-                    className={`an-tone-${changeTone(insights.change.income, true) || "flat"}`}
-                  >
-                    {describeChange(insights.change.income)}
-                  </p>
-                </article>
+                <DeltaCard
+                  label="Income"
+                  className={`an-tone-${changeTone(insights.change.income, true) || "flat"}`}
+                  value={describeChange(insights.change.income)}
+                />
 
-                <article className="an-delta">
-                  <span>Expenses</span>
-                  <p
-                    className={`an-tone-${changeTone(insights.change.expenses, false) || "flat"}`}
-                  >
-                    {describeChange(insights.change.expenses)}
-                  </p>
-                </article>
+                <DeltaCard
+                  label="Expenses"
+                  className={`an-tone-${changeTone(insights.change.expenses, false) || "flat"}`}
+                  value={describeChange(insights.change.expenses)}
+                />
 
-                <article className="an-delta">
-                  <span>Net savings</span>
-                  <p
-                    className={`an-tone-${changeTone(insights.change.savings, true) || "flat"}`}
-                  >
-                    {describeChange(insights.change.savings)}
-                  </p>
-                </article>
+                <DeltaCard
+                  label="Net savings"
+                  className={`an-tone-${changeTone(insights.change.savings, true) || "flat"}`}
+                  value={describeChange(insights.change.savings)}
+                />
               </div>
 
               <div className="insight-block">
@@ -993,20 +704,19 @@ export default function Analytics({
             ) : (
               <>
                 <div className="an-deltas">
-                  <article className="an-delta">
-                    <span>Entries</span>
-                    <p>{incomeStats.count}</p>
-                  </article>
+                  <DeltaCard label="Entries" value={incomeStats.count} />
 
-                  <article className="an-delta">
-                    <span>Average</span>
-                    <p className="income">{currency(incomeStats.average)}</p>
-                  </article>
+                  <DeltaCard
+                    label="Average"
+                    className="income"
+                    value={currency(incomeStats.average)}
+                  />
 
-                  <article className="an-delta">
-                    <span>Largest</span>
-                    <p className="income">{currency(incomeStats.largest?.amount ?? 0)}</p>
-                  </article>
+                  <DeltaCard
+                    label="Largest"
+                    className="income"
+                    value={currency(incomeStats.largest?.amount ?? 0)}
+                  />
                 </div>
 
                 {incomeStats.largest && (
@@ -1177,131 +887,26 @@ export default function Analytics({
       )}
 
       {transactions.length > 0 && (
-        <section className="analytics-panel an-export-panel" aria-label="Export report">
-          <details className="an-export">
-            <summary>
-              <Download size={18} strokeWidth={1.5} aria-hidden="true" /> Export report
-              <span>{canExport ? `${exportRows.length} rows` : "Nothing to export"}</span>
-            </summary>
-
-            <div className="analytics-export">
-              <div
-                className="analytics-export-categories"
-                role="group"
-                aria-label="Categories to export"
-              >
-                <span className="analytics-export-categories-title">Categories</span>
-                <div className="chip-row chip-row-wrap">
-                  <button
-                    type="button"
-                    className={`filter-chip${allCategories ? " filter-chip-active" : ""}`}
-                    aria-pressed={allCategories}
-                    onClick={() => setExportSelected([])}
-                    disabled={invalidRange}
-                  >
-                    All categories
-                  </button>
-                  {exportCategories.map(option => {
-                    const selected = activeCategories.includes(option.key);
-                    return (
-                      <button
-                        key={option.key}
-                        type="button"
-                        className={`filter-chip${selected ? " filter-chip-active" : ""}`}
-                        aria-pressed={selected}
-                        onClick={() => toggleExportCategory(option.key)}
-                        disabled={invalidRange}
-                      >
-                        {option.key}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div
-                className="analytics-export-categories"
-                role="group"
-                aria-label="Clients to export"
-              >
-                <span className="analytics-export-categories-title">Clients</span>
-                {exportClientOptions.length === 0 ? (
-                  <p className="analytics-export-categories-title" role="status">
-                    {unusedClients.length > 0
-                      ? `${unusedClients.join(", ")} ${
-                          unusedClients.length === 1 ? "is" : "are"
-                        } saved on a payment or event, but no money has been received for ${
-                          unusedClients.length === 1 ? "it" : "them"
-                        } in this period. Receive the payment and the client will show here.`
-                      : "No clients on these transactions yet. Add a client to an event or pending payment and it will show here."}
-                  </p>
-                ) : (
-                  <div className="chip-row chip-row-wrap">
-                    <button
-                      type="button"
-                      className={`filter-chip${allClients ? " filter-chip-active" : ""}`}
-                      aria-pressed={allClients}
-                      onClick={() => setExportClientsSelected([])}
-                      disabled={invalidRange}
-                    >
-                      All clients
-                    </button>
-                    {exportClientOptions.map(name => {
-                      const selected = activeClients.includes(name);
-                      return (
-                        <button
-                          key={name}
-                          type="button"
-                          className={`filter-chip${selected ? " filter-chip-active" : ""}`}
-                          aria-pressed={selected}
-                          onClick={() => toggleExportClient(name)}
-                          disabled={invalidRange}
-                        >
-                          {name === NO_CLIENT ? "No client" : name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              <p className="analytics-export-count" aria-live="polite">
-                {invalidRange
-                  ? "Fix the date range to export."
-                  : `${exportRows.length} transaction${
-                      exportRows.length === 1 ? "" : "s"
-                    } · ${exportLabel}`}
-              </p>
-
-              <div className="analytics-export-buttons">
-                <button
-                  type="button"
-                  className="add-button analytics-export-primary"
-                  onClick={exportPDF}
-                  disabled={!canExport}
-                >
-                  <Download size={18} strokeWidth={1.5} aria-hidden="true" /> PDF
-                </button>
-                <button
-                  type="button"
-                  className="add-button"
-                  onClick={exportExcel}
-                  disabled={!canExport}
-                >
-                  <Download size={18} strokeWidth={1.5} aria-hidden="true" /> Excel
-                </button>
-                <button
-                  type="button"
-                  className="add-button"
-                  onClick={() => onExportCSV(exportRows, exportClientLabels)}
-                  disabled={!canExport}
-                >
-                  <Download size={18} strokeWidth={1.5} aria-hidden="true" /> CSV
-                </button>
-              </div>
-            </div>
-          </details>
-        </section>
+        <ExportPanel
+          invalidRange={invalidRange}
+          canExport={canExport}
+          rowCount={exportRows.length}
+          exportLabel={exportLabel}
+          categoryKeys={exportCategories.map(option => option.key)}
+          activeCategories={activeCategories}
+          allCategories={allCategories}
+          onToggleCategory={toggleExportCategory}
+          onClearCategories={() => setExportSelected([])}
+          clientOptions={exportClientOptions}
+          activeClients={activeClients}
+          allClients={allClients}
+          unusedClients={unusedClients}
+          onToggleClient={toggleExportClient}
+          onClearClients={() => setExportClientsSelected([])}
+          onExportPDF={exportPDF}
+          onExportExcel={exportExcel}
+          onExportCSV={() => onExportCSV(exportRows, exportClientLabels)}
+        />
       )}
     </section>
   );
