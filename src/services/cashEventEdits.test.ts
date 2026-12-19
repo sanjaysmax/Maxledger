@@ -76,9 +76,9 @@ describe("planSaveEvent: checks before saving", () => {
   });
 
   it("refuses a custom category with no name", () => {
-    expect(
-      invalidMessage(run({ category: CUSTOM_OPTION, customCategory: "  " }))
-    ).toBe("Enter a name for the custom category, or pick another one.");
+    expect(invalidMessage(run({ category: CUSTOM_OPTION, customCategory: "  " }))).toBe(
+      "Enter a name for the custom category, or pick another one."
+    );
   });
 
   it("needs at least one team member", () => {
