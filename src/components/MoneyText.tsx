@@ -16,14 +16,19 @@ export default function MoneyText({
    */
   sizeFrom?: string;
 }) {
-  const hasSign = text.startsWith("₹");
+  // A negative figure arrives as "−₹1,200": the minus stays full size, the
+  // rupee sign after it is the small muted one.
+  const minus = text.startsWith("−") ? "−" : "";
+  const rest = minus ? text.slice(1) : text;
+  const hasSign = rest.startsWith("₹");
 
   return (
     <span
       className={`mx-money${(sizeFrom ?? text).length > 11 ? " mx-money--long" : ""} ${className}`.trim()}
     >
+      {minus}
       {hasSign && <span className="mx-money-sym">{"₹"}</span>}
-      {hasSign ? text.slice(1) : text}
+      {hasSign ? rest.slice(1) : rest}
     </span>
   );
 }
