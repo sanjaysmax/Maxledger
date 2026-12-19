@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CashDistribution, DistributionMember, TeamMember } from "../types";
 import { CUSTOM_OPTION } from "./eventCategories";
-import {
-  eventToFormValues,
-  planSaveEvent,
-  type EventFormValues
-} from "./cashEventEdits";
+import { eventToFormValues, planSaveEvent, type EventFormValues } from "./cashEventEdits";
 
 const team = (id: string, name: string): TeamMember => ({
   id,
