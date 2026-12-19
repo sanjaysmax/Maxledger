@@ -122,9 +122,7 @@ export default function CashReports({
               <div className="cash-report-kpi amber">
                 <div className="cash-report-kpi-label">◷ OUTSTANDING</div>
                 <strong>
-                  {money(
-                    filteredMemberReports.reduce((sum, person) => sum + person.pending, 0)
-                  )}
+                  {money(sumMoney(filteredMemberReports.map(person => person.pending)))}
                 </strong>
                 <small>Amount still to be paid</small>
               </div>
