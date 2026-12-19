@@ -174,12 +174,16 @@ export default function TransactionFilters({
       </div>
 
       {!showFilters && activeChips.length > 0 && (
-        <div className="home-active-filters" role="group" aria-label="Active filters">
+        <div
+          className="home-active-filters mx-fade-in"
+          role="group"
+          aria-label="Active filters"
+        >
           {activeChips.map(chip => (
             <button
               key={chip.key}
               type="button"
-              className="home-active-chip"
+              className="home-active-chip mx-card-press"
               aria-label={`Remove filter: ${chip.label}`}
               onClick={chip.remove}
             >
@@ -191,7 +195,7 @@ export default function TransactionFilters({
           {activeChips.length > 1 && (
             <button
               type="button"
-              className="home-active-chip home-active-clear"
+              className="home-active-chip home-active-clear mx-card-press"
               onClick={onClearFilters}
             >
               Clear all
