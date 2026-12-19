@@ -7,7 +7,15 @@ import {
   useRef,
   useState
 } from "react";
-import { Plus, Wallet, CheckCircle, X, Search, Download, AlertTriangle } from "lucide-react";
+import {
+  Plus,
+  Wallet,
+  CheckCircle,
+  X,
+  Search,
+  Download,
+  AlertTriangle
+} from "lucide-react";
 import type { Category, EventClient, PendingPayment, PaymentReceipt } from "../types";
 import { splitClients } from "../services/clientList";
 import { confirmAction } from "../services/confirm";
