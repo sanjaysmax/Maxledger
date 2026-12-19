@@ -37,6 +37,24 @@ describe("totalsForEvents", () => {
     expect(totalsForEvents([])).toEqual({ allocated: 0, paid: 0, pending: 0 });
   });
 
+  it("adds amounts across events without float dust", () => {
+    const first = event("First", [member("a", "Asha", 0.1, [pay(0.1)])]);
+    const second = event("Second", [member("b", "Bala", 0.2, [pay(0.2)])]);
+    const third = event("Third", [member("c", "Chitra", 10.1), member("d", "Dev", 20.2)]);
+
+    expect(totalsForEvents([first, second])).toEqual({
+      allocated: 0.3,
+      paid: 0.3,
+      pending: 0
+    });
+    expect(totalsForEvents([third])).toEqual({
+      allocated: 30.3,
+      paid: 0,
+      pending: 30.3
+    });
+    expect(totalsForEvents([first, second, third]).allocated).toBe(30.6);
+  });
+
   it("adds what is allocated, paid and still pending for one event", () => {
     const wedding = event("Wedding", [
       member("a", "Asha", 1000, [pay(400)]),
