@@ -15,8 +15,7 @@ import {
   matchesCategoryFilter,
   MAX_CATEGORY_LENGTH,
   NO_CATEGORY,
-  renameCategoryOnEvents,
-  resolveCategory
+  renameCategoryOnEvents
 } from "../services/eventCategories";
 import { exportCashDistributionExcel, exportTeamListExcel } from "../services/excel";
 import { buildTeamList } from "../services/teamList";
@@ -28,7 +27,11 @@ import {
   planRenameClient,
   planRenameTeamMember
 } from "../services/cashListEdits";
-import { joinClients, splitClients } from "../services/clientList";
+import {
+  eventToFormValues,
+  planSaveEvent,
+  type SplitMode
+} from "../services/cashEventEdits";
 import ClientPicker from "./ClientPicker";
 import { countEventsByClient, renameClientOnEvents } from "../services/eventClients";
 import {
@@ -65,8 +68,6 @@ import {
 import { emojiFor, labelWithEmoji } from "../services/emoji";
 import { formatDate, formatTime12, money, today } from "../services/format";
 import { round2, sumMoney } from "../services/money";
-import { isValidIsoDate, parseMoney } from "../services/validation";
-import { parseAllocation, splitEqually } from "../services/amountInput";
 import {
   computePeriodRange,
   eventsInRange,
@@ -115,7 +116,6 @@ interface Props {
   onAddEventExpense: (expense: Transaction) => void;
 }
 
-type SplitMode = "equal" | "custom";
 type ReportTab = "events" | "members";
 
 /** Which person's payment the Record Payment sheet is for (see CashPaymentSheet). */
@@ -702,28 +702,23 @@ export default function CashDistribution({
   }
 
   function openEditEvent(event: CashDistribution) {
+    const values = eventToFormValues(event, today());
+
     setEditingId(event.id);
-    setEventName(event.eventName);
-    setEventDate(event.eventAttendedDate || today());
-    setExpectedDate(event.expectedPaymentDate || "");
-    setSelectedClients(splitClients(event.clientName));
-    setLocation(event.location || "");
-    setCategory(event.category || "");
-    setCustomCategory("");
-    setInTime(event.inTime || "");
-    setOutTime(event.outTime || "");
-    setNotes(event.notes || "");
-
-    setSelected(event.members.map(member => member.teamMemberId));
-
-    setAmounts(
-      Object.fromEntries(
-        event.members.map(member => [member.teamMemberId, String(member.allocatedAmount)])
-      )
-    );
-
-    setTotal(String(eventAllocated(event)));
-    setSplit("custom");
+    setEventName(values.eventName);
+    setEventDate(values.eventDate);
+    setExpectedDate(values.expectedDate);
+    setSelectedClients(values.selectedClients);
+    setLocation(values.location);
+    setCategory(values.category);
+    setCustomCategory(values.customCategory);
+    setInTime(values.inTime);
+    setOutTime(values.outTime);
+    setNotes(values.notes);
+    setSelected(values.selected);
+    setAmounts(values.amounts);
+    setTotal(values.total);
+    setSplit(values.split);
     setFormOpen(true);
   }
 
@@ -737,108 +732,37 @@ export default function CashDistribution({
   function saveEvent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!eventName.trim()) {
-      showToast("Enter an event name.");
-      return;
-    }
-
-    if (!eventDate) {
-      showToast("Choose the event date.");
-      return;
-    }
-
-    if (expectedDate && !isValidIsoDate(expectedDate)) {
-      showToast("Enter a valid expected payment date, or clear it.");
-      return;
-    }
-
-    if (category === CUSTOM_OPTION && !customCategory.trim()) {
-      showToast("Enter a name for the custom category, or pick another one.");
-      return;
-    }
-
-    if (selected.length === 0) {
-      showToast("Select at least one team member.");
-      return;
-    }
-
-    const allocationAmounts: Record<string, number> = {};
-
-    if (split === "equal") {
-      const totalValue = parseMoney(total);
-
-      if (totalValue === null) {
-        showToast("Enter a valid total amount for equal split.");
-        return;
-      }
-
-      const shares = splitEqually(totalValue, selected.length);
-
-      if (!shares) {
-        showToast("That total is too small to split between everyone selected.");
-        return;
-      }
-
-      selected.forEach((id, index) => {
-        allocationAmounts[id] = shares[index];
-      });
-    } else {
-      for (const id of selected) {
-        const value = parseAllocation(amounts[id] ?? "");
-
-        if (value === null) {
-          showToast("Enter an allocation above 0 for each selected member.");
-          return;
-        }
-
-        allocationAmounts[id] = value;
-      }
-    }
-
-    const existing = editingId
-      ? distributions.find(item => item.id === editingId)
-      : undefined;
-
-    const members: DistributionMember[] = selected.map(id => {
-      const oldMember = existing?.members.find(member => member.teamMemberId === id);
-
-      const person = teamMembers.find(member => member.id === id);
-
-      return {
-        id: oldMember?.id || makeId(),
-        teamMemberId: id,
-        memberName: person?.name || oldMember?.memberName || "Unknown member",
-        allocatedAmount: round2(allocationAmounts[id] || 0),
-        payments: oldMember?.payments || []
-      };
+    const plan = planSaveEvent({
+      form: {
+        eventName,
+        eventDate,
+        expectedDate,
+        selectedClients,
+        location,
+        category,
+        customCategory,
+        inTime,
+        outTime,
+        notes,
+        split,
+        total,
+        selected,
+        amounts
+      },
+      editingId,
+      distributions,
+      teamMembers,
+      categoryChoices,
+      now: Date.now(),
+      makeId
     });
 
-    const now = Date.now();
-
-    const savedEvent: CashDistribution = {
-      id: editingId || makeId(),
-      eventName: eventName.trim(),
-      eventAttendedDate: eventDate,
-      expectedPaymentDate: expectedDate || undefined,
-      clientName: joinClients(selectedClients) || undefined,
-      location: location.trim() || undefined,
-      category: resolveCategory(category, customCategory, categoryChoices),
-      inTime: inTime || undefined,
-      outTime: outTime || undefined,
-      members,
-      notes: notes.trim() || undefined,
-      createdAt: existing?.createdAt || now,
-      updatedAt: now
-    };
-
-    if (existing) {
-      onDistributionsChange(
-        distributions.map(item => (item.id === existing.id ? savedEvent : item))
-      );
-    } else {
-      onDistributionsChange([savedEvent, ...distributions]);
+    if (plan.kind === "invalid") {
+      showToast(plan.message);
+      return;
     }
 
+    onDistributionsChange(plan.distributions);
     resetForm();
   }
 
