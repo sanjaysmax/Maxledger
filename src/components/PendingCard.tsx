@@ -41,7 +41,7 @@ const STATUS_BADGE: Record<PendingStatusKey, string> = {
 interface Props {
   payment: PendingPayment;
   categories: Category[];
-  /** Plays the card entrance (first visit of the session, first cards only). */
+  /** Plays the card entrance and the progress fill (first visit of the session, first cards only). */
   rise: boolean;
   onReceive: (id: string) => void;
   onEdit: (id: string) => void;
@@ -139,7 +139,10 @@ function PendingCard({
           aria-valuemax={100}
           aria-valuenow={percent}
         >
-          <span className="mx-grow-x" style={{ width: `${percent}%` }} />
+          <span
+            className={rise ? "mx-grow-x" : undefined}
+            style={{ width: `${percent}%` }}
+          />
         </div>
       </div>
 
