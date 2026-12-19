@@ -591,6 +591,7 @@ export default function Analytics({
                         animate={!reduced}
                         formatMoney={currency}
                         formatCompact={compactCurrency}
+                        startAtEnd={mode !== "yearly"}
                       />
                     </Suspense>
                   </ChartBoundary>
