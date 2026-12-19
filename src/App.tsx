@@ -635,6 +635,9 @@ export default function App() {
   // Recurring entries waiting for the person to add or skip them.
   const recurringDueCount = dueForConfirmation(data.recurringEntries, today()).length;
 
+  // The balance card carries the Income / Expense buttons (default: shown).
+  const balanceCardShown = data.dashboardPreferences?.visible?.balance !== false;
+
   if (dataUnreadable) return <DataUnreadable />;
 
   if (!loaded) {
@@ -657,7 +660,11 @@ export default function App() {
         onToggleBalance={() => setBalanceVisible(value => !value)}
       />
 
-      {storageError && <p role="alert">{storageError}</p>}
+      {storageError && (
+        <p role="alert" className="app-error-banner">
+          {storageError}
+        </p>
+      )}
 
       <input
         ref={backupInputRef}
@@ -696,9 +703,13 @@ export default function App() {
                   </p>
                 </div>
 
-                <button type="button" className="home-add-button" onClick={openAddForm}>
-                  <Plus size={18} strokeWidth={1.5} /> Add
-                </button>
+                {/* The balance card already has Income / Expense buttons. This one
+                    only appears when that card is hidden, so there is one add path. */}
+                {!balanceCardShown && (
+                  <button type="button" className="home-add-button" onClick={openAddForm}>
+                    <Plus size={18} strokeWidth={1.5} /> Add
+                  </button>
+                )}
               </section>
 
               {showForm && (
