@@ -32,7 +32,6 @@ import type { AnalyticsView } from "./components/AnalyticsTab";
 import CustomDashboard from "./components/CustomDashboard";
 import { HELP_OPEN_EVENT, tutorialIdFromEvent } from "./services/helpLaunch";
 import BackupReminder from "./components/BackupReminder";
-import { presetForRange, rangeForPreset, type RangePreset } from "./services/dateRanges";
 import { settleDeletedIds } from "./services/dataMerge";
 
 import { exportPendingPaymentsCSV } from "./services/export";
@@ -47,17 +46,14 @@ import {
 } from "./services/transactionFieldCheck";
 import { trapTab } from "./services/sheetKeys";
 import { useSheetLifecycle } from "./hooks/useSheetLifecycle";
+import { useTransactionFilters } from "./hooks/useTransactionFilters";
 import { useDataHandlers } from "./hooks/useDataHandlers";
 import { useUndoDelete } from "./hooks/useUndoDelete";
 import { useCloudSync } from "./hooks/useCloudSync";
 import { useReminderSync } from "./hooks/useReminderSync";
-import { EMPTY_DATA, NAV_TABS, type Filter, type Tab } from "./appConfig";
+import { EMPTY_DATA, NAV_TABS, type Tab } from "./appConfig";
 import { today } from "./services/format";
-import { addMoney, round2 as roundMoney } from "./services/money";
-import {
-  filterAndSortTransactions,
-  groupTransactionsByDay
-} from "./services/transactionList";
+import { round2 as roundMoney } from "./services/money";
 import { calculateTotals } from "./services/totals";
 import {
   exportPendingPaymentsExcel,
@@ -102,14 +98,6 @@ export default function App() {
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
-  const [categoryFilter, setCategoryFilter] = useState("all");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [amountMin, setAmountMin] = useState("");
-  const [amountMax, setAmountMax] = useState("");
-  const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
   const [activeTab, setActiveTab] = useState<Tab>("home");
   const [analyticsView, setAnalyticsView] = useState<AnalyticsView>("analytics");
   // Opening Help always remounts it, so it starts fresh at the right place.
@@ -222,6 +210,38 @@ export default function App() {
 
   const { income, expenses, savings: balance } = calculateTotals(data.transactions);
 
+  // Home list: the list's slide animation is armed through snapshotList.
+  const listRef = useRef<HTMLElement>(null);
+  const snapshotList = useFlip(listRef);
+
+  const {
+    search,
+    setSearch,
+    filter,
+    setFilter,
+    categoryFilter,
+    setCategoryFilter,
+    dateFrom,
+    setDateFrom,
+    dateTo,
+    setDateTo,
+    amountMin,
+    setAmountMin,
+    amountMax,
+    setAmountMax,
+    sortOrder,
+    setSortOrder,
+    visibleTransactions,
+    groupedTransactions,
+    activePreset,
+    activeFilterCount,
+    hasActiveFilters,
+    visibleIncome,
+    visibleExpenses,
+    clearTransactionFilters,
+    applyDatePreset
+  } = useTransactionFilters(data.transactions, snapshotList);
+
   // Sub categories of the chosen category. A sub category an old entry still
   // has, but that was removed from the category, stays selectable so saving
   // the entry never silently drops it.
@@ -236,44 +256,6 @@ export default function App() {
 
   // A main category that has sub categories is a heading: entries use its sub categories.
   const availableCategories = entryCategories(data.categories, formType);
-
-  const visibleTransactions = useMemo(
-    () =>
-      filterAndSortTransactions(data.transactions, {
-        search,
-        type: filter,
-        category: categoryFilter,
-        dateFrom,
-        dateTo,
-        amountMin,
-        amountMax,
-        sortOrder
-      }),
-    [
-      data.transactions,
-      search,
-      filter,
-      categoryFilter,
-      dateFrom,
-      dateTo,
-      amountMin,
-      amountMax,
-      sortOrder
-    ]
-  );
-
-  const activePreset = presetForRange(dateFrom, dateTo);
-
-  const activeFilterCount =
-    (categoryFilter !== "all" ? 1 : 0) +
-    (dateFrom !== "" || dateTo !== "" ? 1 : 0) +
-    (amountMin !== "" || amountMax !== "" ? 1 : 0) +
-    (sortOrder !== "newest" ? 1 : 0);
-
-  const groupedTransactions = useMemo(
-    () => groupTransactionsByDay(visibleTransactions),
-    [visibleTransactions]
-  );
 
   // Rows that were not in the list a moment ago (a new entry, or a delete that
   // was undone) slide in once. Nothing animates while the data first loads.
@@ -295,8 +277,6 @@ export default function App() {
 
   // Home list: rows rise in once (first 6), then slide when the sort or the
   // type filter changes. A saved check shows after a save has committed.
-  const listRef = useRef<HTMLElement>(null);
-  const snapshotList = useFlip(listRef);
   const [listEntering, setListEntering] = useState(
     () => !homeListPlayed && !isReducedMotion()
   );
@@ -309,42 +289,6 @@ export default function App() {
     const timer = window.setTimeout(() => setListEntering(false), 900);
     return () => window.clearTimeout(timer);
   }, [loaded, listEntering]);
-
-  const hasActiveFilters =
-    search.trim() !== "" ||
-    filter !== "all" ||
-    categoryFilter !== "all" ||
-    dateFrom !== "" ||
-    dateTo !== "" ||
-    amountMin !== "" ||
-    amountMax !== "";
-
-  const visibleIncome = visibleTransactions
-    .filter(item => item.type === "income")
-    .reduce((sum, item) => addMoney(sum, item.amount), 0);
-
-  const visibleExpenses = visibleTransactions
-    .filter(item => item.type === "expense")
-    .reduce((sum, item) => addMoney(sum, item.amount), 0);
-
-  function clearTransactionFilters() {
-    snapshotList();
-    setSearch("");
-    setFilter("all");
-    setCategoryFilter("all");
-    setDateFrom("");
-    setDateTo("");
-    setAmountMin("");
-    setAmountMax("");
-    setSortOrder("newest");
-  }
-
-  function applyDatePreset(preset: RangePreset) {
-    const range = rangeForPreset(preset);
-    snapshotList();
-    setDateFrom(range.from);
-    setDateTo(range.to);
-  }
 
   const money = (amount: number) =>
     balanceVisible
