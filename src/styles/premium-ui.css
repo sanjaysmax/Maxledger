@@ -1026,7 +1026,6 @@ textarea:focus-visible {
 }
 
 .analytics-page .filter-tabs button {
-  min-height: 40px;
   padding: 8px;
   border: 1px solid transparent;
   border-radius: 9px;
