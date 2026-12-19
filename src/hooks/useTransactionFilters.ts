@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import type { Filter } from "../appConfig";
 import { presetForRange, rangeForPreset, type RangePreset } from "../services/dateRanges";
 import {
@@ -27,10 +27,14 @@ export function useTransactionFilters(
   const [amountMax, setAmountMax] = useState("");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
 
+  // The box updates at once; the filtering of a long list follows a moment
+  // later, so typing stays smooth on a slower phone.
+  const deferredSearch = useDeferredValue(search);
+
   const visibleTransactions = useMemo(
     () =>
       filterAndSortTransactions(transactions, {
-        search,
+        search: deferredSearch,
         type: filter,
         category: categoryFilter,
         dateFrom,
@@ -41,7 +45,7 @@ export function useTransactionFilters(
       }),
     [
       transactions,
-      search,
+      deferredSearch,
       filter,
       categoryFilter,
       dateFrom,
