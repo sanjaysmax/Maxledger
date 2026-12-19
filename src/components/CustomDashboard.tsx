@@ -2,20 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useBackClose } from "../hooks/useBackClose";
 import {
   Settings2,
-  GripVertical,
   Eye,
   EyeOff,
   RotateCcw,
-  ArrowDownLeft,
-  ArrowUpRight,
   ChevronDown,
-  Wallet,
-  TrendingUp,
-  TrendingDown,
-  Clock3,
-  CircleDollarSign,
-  Plus,
-  Minus
+  ChevronUp,
+  GripVertical
 } from "lucide-react";
 import type {
   Category,
@@ -23,12 +15,10 @@ import type {
   PendingPayment,
   DashboardPreferences
 } from "../types";
-import { labelWithEmoji } from "../services/emoji";
 import { isReducedMotion } from "../services/motionPref";
-import MoneyText from "./MoneyText";
 import { calculateTotals } from "../services/totals";
 import { subMoney, sumMoney } from "../services/money";
-import CountUp from "./CountUp";
+import { BalanceWidget, PendingWidget, RecentWidget } from "./DashboardWidgets";
 
 type WidgetId = "balance" | "recent" | "pending";
 type WidgetSize = "compact" | "expanded";
@@ -231,6 +221,18 @@ export default function CustomDashboard({
     setDragged(null);
   }
 
+  // Up / down buttons: reordering that works by touch, keyboard and screen reader.
+  function moveBy(id: WidgetId, step: -1 | 1) {
+    const order = [...preferences.order];
+    const from = order.indexOf(id);
+    const to = from + step;
+
+    if (from < 0 || to < 0 || to >= order.length) return;
+
+    [order[from], order[to]] = [order[to], order[from]];
+    update({ ...preferences, order });
+  }
+
   function reset() {
     update({
       order: [...DEFAULTS.order],
@@ -287,226 +289,42 @@ export default function CustomDashboard({
           <div className="premium-widget-edit-bar">
             <GripVertical size={18} strokeWidth={1.5} />
             <span>Drag to reorder</span>
-            <button type="button" onClick={() => toggleSize(id)}>
-              {size === "compact" ? "Expand" : "Compact"}
-            </button>
           </div>
         )}
 
         {id === "balance" && (
-          <div className="premium-balance-card">
-            <div className="premium-balance-top">
-              <div className="premium-balance-label">
-                <span className="premium-icon-box">
-                  <Wallet size={18} strokeWidth={1.5} />
-                </span>
-                <span className="premium-label">{monthName} balance</span>
-              </div>
-            </div>
-
-            <h2
-              className={`premium-balance-amount${monthNet < 0 ? " negative" : ""}`}
-              aria-label={money(monthNet)}
-            >
-              <span aria-hidden="true">
-                <CountUp value={monthNet} id="home-balance">
-                  {shown => (
-                    <MoneyText
-                      text={money(shown)}
-                      sizeFrom={money(monthNet)}
-                      className="mx-money--display"
-                    />
-                  )}
-                </CountUp>
-              </span>
-            </h2>
-
-            <span
-              className={`double-rule${entering ? " mx-grow-x" : ""}`}
-              aria-hidden="true"
-            />
-
-            <span className={`premium-month-chip ${balance >= 0 ? "up" : "down"}`}>
-              {balance >= 0 ? (
-                <TrendingUp size={14} strokeWidth={1.5} />
-              ) : (
-                <TrendingDown size={14} strokeWidth={1.5} />
-              )}
-              Overall balance {balance < 0 ? "−" : ""}
-              {money(Math.abs(balance))}
-            </span>
-
-            <div className="premium-balance-stats">
-              <div className="premium-stat">
-                <div>
-                  <span className="premium-stat-label">{monthName} income</span>
-                  <strong>
-                    <MoneyText text={money(monthIncome)} className="mx-money--fit" />
-                  </strong>
-                </div>
-              </div>
-
-              <div className="premium-stat">
-                <div>
-                  <span className="premium-stat-label">{monthName} expenses</span>
-                  <strong>
-                    <MoneyText text={money(monthExpenses)} className="mx-money--fit" />
-                  </strong>
-                </div>
-              </div>
-            </div>
-
-            {size === "expanded" && (
-              <div className="premium-month-card">
-                <div className="premium-month-head">
-                  <span>{monthName} so far</span>
-                  <strong>{spentShare}% spent</strong>
-                </div>
-
-                <div
-                  className="premium-month-bar"
-                  role="img"
-                  aria-label={`${spentShare}% of this month's income spent`}
-                >
-                  <span
-                    className={[
-                      spentShare >= 90 ? "hot" : spentShare >= 75 ? "warn" : "",
-                      entering ? "mx-grow-x" : ""
-                    ]
-                      .join(" ")
-                      .trim()}
-                    style={{ width: `${spentShare}%` }}
-                  />
-                </div>
-              </div>
-            )}
-
-            {!editing && (onAddIncome || onAddExpense) && (
-              <div className="premium-quick-actions">
-                {onAddIncome && (
-                  <button
-                    type="button"
-                    className="quick-income"
-                    aria-label="Add income"
-                    onClick={onAddIncome}
-                  >
-                    <Plus size={18} strokeWidth={1.5} /> Income
-                  </button>
-                )}
-                {onAddExpense && (
-                  <button
-                    type="button"
-                    className="quick-expense"
-                    aria-label="Add expense"
-                    onClick={onAddExpense}
-                  >
-                    <Minus size={18} strokeWidth={1.5} /> Expense
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
+          <BalanceWidget
+            balance={balance}
+            monthName={monthName}
+            monthIncome={monthIncome}
+            monthExpenses={monthExpenses}
+            monthNet={monthNet}
+            spentShare={spentShare}
+            size={size}
+            entering={entering}
+            editing={editing}
+            money={money}
+            onAddIncome={onAddIncome}
+            onAddExpense={onAddExpense}
+          />
         )}
 
         {id === "recent" && (
-          <div className="premium-widget-content">
-            <div className="premium-section-header">
-              <div>
-                <span className="premium-label">Activity</span>
-                <h3>Recent transactions</h3>
-              </div>
-              <span className="premium-count">{recent.length}</span>
-            </div>
-
-            {recent.length === 0 ? (
-              <div className="premium-empty-state">
-                <CircleDollarSign size={25} strokeWidth={1.5} />
-                <p>No transactions yet</p>
-                <span>Your activity will appear here.</span>
-              </div>
-            ) : (
-              <div className="premium-transaction-list">
-                {recent.slice(0, size === "compact" ? 3 : 5).map(item => (
-                  <div className="premium-transaction-row" key={item.id}>
-                    <div className={`premium-transaction-symbol ${item.type}`}>
-                      {item.type === "income" ? (
-                        <ArrowDownLeft size={18} strokeWidth={1.5} />
-                      ) : (
-                        <ArrowUpRight size={18} strokeWidth={1.5} />
-                      )}
-                    </div>
-
-                    <div className="premium-transaction-details">
-                      <strong>{item.title}</strong>
-                      <span>
-                        {labelWithEmoji(item.category, categories, item.type)} ·{" "}
-                        {item.date}
-                      </span>
-                    </div>
-
-                    <div className={`premium-transaction-amount ${item.type}`}>
-                      <strong>
-                        {item.type === "income" ? "+" : "−"}
-                        <MoneyText text={money(item.amount)} className="mx-money--row" />
-                      </strong>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <RecentWidget
+            recent={recent}
+            size={size}
+            categories={categories}
+            money={money}
+          />
         )}
 
         {id === "pending" && (
-          <div className="premium-widget-content">
-            <div className="premium-section-header">
-              <div>
-                <span className="premium-label">To be collected</span>
-                <h3>Pending payments</h3>
-              </div>
-              <span className="premium-pending-icon">
-                <Clock3 size={18} strokeWidth={1.5} />
-              </span>
-            </div>
-
-            <h2 className="premium-pending-amount">
-              <MoneyText text={money(outstanding)} />
-            </h2>
-
-            <div className="premium-pending-meta">
-              <span className="premium-pending-dot" />
-              {activePayments.length} active payment
-              {activePayments.length === 1 ? "" : "s"}
-            </div>
-
-            {size === "expanded" && (
-              <div className="premium-pending-list">
-                {activePayments.length === 0 ? (
-                  <p className="premium-muted">No pending payments.</p>
-                ) : (
-                  activePayments.slice(0, 5).map(payment => {
-                    const received = sumMoney(
-                      payment.receipts.map(receipt => receipt.amount)
-                    );
-
-                    return (
-                      <div className="premium-pending-row" key={payment.id}>
-                        <span>{payment.customerName}</span>
-                        <strong>
-                          <MoneyText
-                            text={money(
-                              Math.max(0, subMoney(payment.expectedAmount, received))
-                            )}
-                            className="mx-money--row"
-                          />
-                        </strong>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            )}
-          </div>
+          <PendingWidget
+            activePayments={activePayments}
+            outstanding={outstanding}
+            size={size}
+            money={money}
+          />
         )}
       </section>
     );
@@ -541,9 +359,8 @@ export default function CustomDashboard({
             </button>
           </div>
 
-          {preferences.order.map(id => (
+          {preferences.order.map((id, index) => (
             <div className="premium-editor-row" key={id}>
-              <GripVertical size={18} strokeWidth={1.5} />
               <span>
                 {LABELS[id]}
                 {HINTS[id] && <small className="premium-editor-hint">{HINTS[id]}</small>}
@@ -551,8 +368,27 @@ export default function CustomDashboard({
 
               <button
                 type="button"
+                onClick={() => moveBy(id, -1)}
+                disabled={index === 0}
+                aria-label={`Move ${LABELS[id]} up`}
+              >
+                <ChevronUp size={18} strokeWidth={1.5} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => moveBy(id, 1)}
+                disabled={index === preferences.order.length - 1}
+                aria-label={`Move ${LABELS[id]} down`}
+              >
+                <ChevronDown size={18} strokeWidth={1.5} />
+              </button>
+
+              <button
+                type="button"
                 onClick={() => toggleVisibility(id)}
-                aria-label={`Toggle ${LABELS[id]}`}
+                aria-label={`${preferences.visible[id] ? "Hide" : "Show"} ${LABELS[id]}`}
+                aria-pressed={preferences.visible[id]}
               >
                 {preferences.visible[id] ? (
                   <Eye size={18} strokeWidth={1.5} />
@@ -563,10 +399,11 @@ export default function CustomDashboard({
 
               <button
                 type="button"
+                className="premium-editor-size"
                 onClick={() => toggleSize(id)}
-                aria-label={`Change ${LABELS[id]} size`}
+                aria-label={`${LABELS[id]} size: ${preferences.sizes[id]}. Change to ${preferences.sizes[id] === "compact" ? "expanded" : "compact"}`}
               >
-                <ChevronDown size={18} strokeWidth={1.5} />
+                {preferences.sizes[id] === "compact" ? "Compact" : "Expanded"}
               </button>
             </div>
           ))}
