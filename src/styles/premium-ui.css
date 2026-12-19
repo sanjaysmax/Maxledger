@@ -166,7 +166,6 @@ textarea:focus-visible {
 
 .transaction-form,
 .dashboard-editor,
-.analytics-panel,
 .export-panel,
 .category-editor,
 .backup-hero,
@@ -310,7 +309,6 @@ textarea:focus-visible {
 /* EMPTY STATES */
 
 .empty-state,
-.analytics-empty,
 .category-empty,
 .backup-empty {
   border: 1px dashed rgba(151, 177, 160, 0.2);
@@ -321,14 +319,12 @@ textarea:focus-visible {
 /* SUMMARY CARDS */
 
 .pending-summary,
-.analytics-summary,
 .category-quick-stats,
 .backup-stats {
   gap: 10px;
 }
 
 .pending-summary > div,
-.analytics-card,
 .category-total,
 .category-quick-stats > div,
 .backup-stat {
@@ -358,7 +354,6 @@ textarea:focus-visible {
 
 .pending-card-top,
 .pending-heading,
-.analytics-heading,
 .category-editor-heading,
 .backup-list-heading {
   gap: 12px;
@@ -370,31 +365,6 @@ textarea:focus-visible {
 
 .payment-history {
   border-top: 1px solid rgba(151, 177, 160, 0.12);
-}
-
-/* ANALYTICS */
-
-.analytics-page {
-  display: grid;
-  gap: 15px;
-}
-
-.analytics-panel {
-  padding: 17px;
-}
-
-.analytics-heading h2 {
-  letter-spacing: -0.6px;
-}
-
-.analytics-chart {
-  border-radius: 16px;
-  overflow: hidden;
-}
-
-.analytics-category-row {
-  padding: 10px 0;
-  border-bottom: 1px solid rgba(151, 177, 160, 0.09);
 }
 
 /* CATEGORIES */
@@ -547,7 +517,6 @@ textarea:focus-visible {
   }
 
   .pending-summary,
-  .analytics-summary,
   .category-quick-stats,
   .backup-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -955,204 +924,6 @@ textarea:focus-visible {
 
 .premium-editor-row span {
   flex: 1;
-}
-/* ==========================================
-   MAXLEDGER — PREMIUM REPORTS & ANALYTICS
-========================================== */
-
-.analytics-page {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.analytics-page .welcome {
-  margin: 28px 0 10px;
-}
-
-.analytics-page .welcome > p {
-  color: #55dfa0;
-  letter-spacing: 2px;
-  font-size: 10px;
-}
-
-.analytics-page .welcome h2 {
-  font-size: 29px;
-  font-weight: 800;
-  letter-spacing: -1.1px;
-}
-
-.analytics-page .welcome span {
-  color: var(--text-subtle);
-  font-size: 13px;
-}
-
-.analytics-panel {
-  padding: 20px;
-  margin-bottom: 0;
-  border: 1px solid #202e25;
-  border-radius: 19px;
-  background:
-    linear-gradient(145deg, rgba(23, 35, 27, 0.95), rgba(13, 18, 15, 0.98));
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-}
-
-.analytics-heading {
-  margin-bottom: 16px;
-}
-
-.analytics-heading h3 {
-  margin: 0;
-  color: var(--text);
-  font-size: 16px;
-  font-weight: 750;
-  letter-spacing: -0.4px;
-}
-
-.analytics-heading p {
-  margin: 6px 0 0;
-  color: var(--text-subtle);
-  font-size: 11px;
-}
-
-.analytics-page .filter-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  padding: 5px;
-  border: 1px solid #243128;
-  border-radius: 13px;
-  background: var(--bg);
-}
-
-.analytics-page .filter-tabs button {
-  padding: 8px;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  color: var(--text-subtle);
-  background: transparent;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.analytics-page .filter-tabs button.filter-active {
-  color: var(--on-green);
-  border-color: #55dfa0;
-  background: linear-gradient(135deg, #55dfa0, #2bbf7a);
-  box-shadow: 0 3px 12px rgba(53, 209, 138, 0.15);
-}
-
-.analytics-date-control,
-.analytics-custom-range label {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  color: #a5b4aa;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.analytics-date-control {
-  margin-top: 15px;
-}
-
-.analytics-date-control input,
-.analytics-date-control select,
-.analytics-custom-range input {
-  width: 100%;
-  min-height: 45px;
-  padding: 11px 13px;
-  border: 1px solid #29382e;
-  border-radius: 11px;
-  outline: none;
-  color: var(--text);
-  background: var(--bg);
-  color-scheme: dark;
-  font-size: 12px;
-}
-
-.analytics-date-control input:focus,
-.analytics-date-control select:focus,
-.analytics-custom-range input:focus {
-  border-color: var(--green);
-  box-shadow: 0 0 0 3px rgba(66, 217, 145, 0.08);
-}
-
-.analytics-custom-range {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 15px;
-}
-
-.analytics-summary {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.analytics-chart {
-  width: 100%;
-  min-width: 0;
-  margin-top: 5px;
-}
-
-.analytics-chart .recharts-legend-item-text {
-  color: #a5b4aa !important;
-  font-size: 11px;
-}
-
-.analytics-chart .recharts-tooltip-label {
-  color: var(--text);
-}
-
-.analytics-category-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  margin-top: 10px;
-}
-
-.analytics-category-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 0;
-  border-bottom: 1px solid rgba(150, 170, 155, 0.09);
-  color: var(--text-mid);
-  font-size: 11px;
-}
-
-.analytics-category-row:last-child {
-  border-bottom: none;
-}
-
-.analytics-category-row span:nth-child(2) {
-  flex: 1;
-  min-width: 0;
-}
-
-.analytics-category-row strong {
-  color: var(--text);
-  font-size: 12px;
-}
-
-.analytics-page > button {
-  min-height: 48px;
-  border-radius: 13px !important;
-  font-size: 12px;
-  font-weight: 750;
-  box-shadow: 0 5px 16px rgba(53, 209, 138, 0.08);
-}
-
-@media (max-width: 360px) {
-  .analytics-panel {
-    padding: 15px;
-  }
-
-  .analytics-custom-range {
-    grid-template-columns: 1fr;
-  }
 }
 /* =========================================
    MAXLEDGER — PREMIUM EVENT FORM MODAL
