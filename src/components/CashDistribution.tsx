@@ -1,10 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { CalendarDays } from "lucide-react";
-import EmptyState from "./EmptyState";
 import CashCategoryManager from "./CashCategoryManager";
 import CashClientManager from "./CashClientManager";
-import CashEventCard from "./CashEventCard";
-import CashEventFilters from "./CashEventFilters";
+import CashEventHistory from "./CashEventHistory";
 import CashEventForm from "./CashEventForm";
 import CashExportCard from "./CashExportCard";
 import CashPaymentSheet from "./CashPaymentSheet";
@@ -78,7 +75,6 @@ import type {
   Transaction
 } from "../types";
 import { isReducedMotion } from "../services/motionPref";
-import EventCompare from "./EventCompare";
 import { confirmAction } from "../services/confirm";
 import { showToast } from "../services/toast";
 
@@ -1351,95 +1347,54 @@ export default function CashDistribution({
       )}
 
       {/* EVENT HISTORY */}
-      <section className="cash-section" id="cash-history">
-        <CashEventFilters
-          eventCount={filteredEvents.length}
-          eventSearch={eventSearch}
-          setEventSearch={setEventSearch}
-          showFilters={showFilters}
-          setShowFilters={setShowFilters}
-          activeFilters={activeFilters}
-          clearAllFilters={clearAllFilters}
-          filterDate={filterDate}
-          setFilterDate={setFilterDate}
-          paymentFilter={paymentFilter}
-          setPaymentFilter={setPaymentFilter}
-          eventSort={eventSort}
-          setEventSort={setEventSort}
-          teamFilter={teamFilter}
-          setTeamFilter={setTeamFilter}
-          teamMembers={teamMembers}
-          categoryFilter={categoryFilter}
-          setCategoryFilter={setCategoryFilter}
-          categoryChoices={categoryChoices}
-          categoryLabel={categoryLabel}
-        />
-
-        {filteredEvents.length === 0 ? (
-          distributions.length === 0 ? (
-            <EmptyState
-              icon={<CalendarDays />}
-              title="No events yet"
-              hint="Create an event to split and track team payments."
-              actionLabel="Create event"
-              onAction={startNew}
-            />
-          ) : (
-            <EmptyState
-              icon={<CalendarDays />}
-              title="No events match"
-              hint="Try changing your filters."
-              actionLabel="Clear filters"
-              onAction={() => {
-                setEventSearch("");
-                setFilterDate("");
-                setPaymentFilter("all");
-                setTeamFilter("all");
-                setCategoryFilter("all");
-              }}
-            />
-          )
-        ) : (
-          <div className="cash-event-list">
-            <EventCompare
-              events={distributions}
-              payments={pendingPayments}
-              transactions={transactions}
-            />
-
-            {sortedEvents.map(event => (
-              <CashEventCard
-                key={event.id}
-                event={event}
-                eventCategories={eventCategories}
-                expanded={expandedEventId === event.id}
-                menuOpen={moreMenuEventId === event.id}
-                pendingPayments={pendingPayments}
-                onPendingPaymentsChange={onPendingPaymentsChange}
-                transactions={transactions}
-                expenseCategories={expenseCategories}
-                onAddEventExpense={onAddEventExpense}
-                onToggleDetails={() =>
-                  setExpandedEventId(expandedEventId === event.id ? null : event.id)
-                }
-                onShowDetails={() => setExpandedEventId(event.id)}
-                onPay={member => openPayment(event, member)}
-                onPayAll={() => payAllPendingMembers(event)}
-                onDeletePayment={(memberId, paymentId) =>
-                  deletePayment(event.id, memberId, paymentId)
-                }
-                onToggleMenu={() =>
-                  setMoreMenuEventId(moreMenuEventId === event.id ? null : event.id)
-                }
-                onCloseMenu={() => setMoreMenuEventId(null)}
-                onEdit={() => openEditEvent(event)}
-                onDuplicate={() => duplicateEvent(event)}
-                onDelete={() => deleteEvent(event.id)}
-              />
-            ))}
-          </div>
-        )}
-      </section>
+      <CashEventHistory
+        eventSearch={eventSearch}
+        setEventSearch={setEventSearch}
+        showFilters={showFilters}
+        setShowFilters={setShowFilters}
+        activeFilters={activeFilters}
+        clearAllFilters={clearAllFilters}
+        filterDate={filterDate}
+        setFilterDate={setFilterDate}
+        paymentFilter={paymentFilter}
+        setPaymentFilter={setPaymentFilter}
+        eventSort={eventSort}
+        setEventSort={setEventSort}
+        teamFilter={teamFilter}
+        setTeamFilter={setTeamFilter}
+        teamMembers={teamMembers}
+        categoryFilter={categoryFilter}
+        setCategoryFilter={setCategoryFilter}
+        categoryChoices={categoryChoices}
+        categoryLabel={categoryLabel}
+        distributions={distributions}
+        sortedEvents={sortedEvents}
+        eventCategories={eventCategories}
+        pendingPayments={pendingPayments}
+        onPendingPaymentsChange={onPendingPaymentsChange}
+        transactions={transactions}
+        expenseCategories={expenseCategories}
+        onAddEventExpense={onAddEventExpense}
+        expandedEventId={expandedEventId}
+        setExpandedEventId={setExpandedEventId}
+        moreMenuEventId={moreMenuEventId}
+        setMoreMenuEventId={setMoreMenuEventId}
+        startNew={startNew}
+        openPayment={openPayment}
+        payAllPendingMembers={payAllPendingMembers}
+        deletePayment={deletePayment}
+        openEditEvent={openEditEvent}
+        duplicateEvent={duplicateEvent}
+        deleteEvent={deleteEvent}
+        filteredEventCount={filteredEvents.length}
+        onClearFilters={() => {
+          setEventSearch("");
+          setFilterDate("");
+          setPaymentFilter("all");
+          setTeamFilter("all");
+          setCategoryFilter("all");
+        }}
+      />
       {/* EXPORT (bottom of page) */}
       <CashExportCard
         exportContent={exportContent}
