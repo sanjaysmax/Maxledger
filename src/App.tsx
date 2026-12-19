@@ -13,11 +13,10 @@ import {
   type KeyboardEvent
 } from "react";
 import { entryCategories, hasChildren } from "./services/categoryTree";
-import { createPortal } from "react-dom";
 
 import { Plus } from "lucide-react";
 
-import TransactionForm from "./components/TransactionForm";
+import TransactionSheet from "./components/TransactionSheet";
 import TransactionFilters from "./components/TransactionFilters";
 import TransactionList from "./components/TransactionList";
 import Skeleton from "./components/Skeleton";
@@ -776,45 +775,34 @@ export default function App() {
                 </button>
               </section>
 
-              {showForm &&
-                createPortal(
-                  <div
-                    className="mx-sheet-layer"
-                    data-closing={sheetClosing ? "true" : undefined}
-                    onKeyDown={handleSheetKeyDown}
-                  >
-                    <div
-                      className="mx-scrim"
-                      onClick={handleScrimClick}
-                      aria-hidden="true"
-                    />
-
-                    <TransactionForm
-                      formRef={formRef}
-                      formType={formType}
-                      isEditing={Boolean(editingId)}
-                      editingTransaction={editingTransaction}
-                      linkedLock={linkedLock}
-                      fieldErrors={fieldErrors}
-                      categories={data.categories}
-                      availableCategories={availableCategories}
-                      subOptions={formSubOptions}
-                      selectedCategory={selectedCategory}
-                      selectedSub={selectedSub}
-                      onCategoryChange={name => {
-                        setSelectedCategory(name);
-                        setSelectedSub("");
-                      }}
-                      onSubChange={setSelectedSub}
-                      onTypeChange={changeFormType}
-                      onSubmit={saveTransaction}
-                      onBlur={handleFormBlur}
-                      onChange={handleFormChange}
-                      onClose={closeForm}
-                    />
-                  </div>,
-                  document.body
-                )}
+              {showForm && (
+                <TransactionSheet
+                  closing={sheetClosing}
+                  onKeyDown={handleSheetKeyDown}
+                  onScrimClick={handleScrimClick}
+                  formRef={formRef}
+                  formType={formType}
+                  isEditing={Boolean(editingId)}
+                  editingTransaction={editingTransaction}
+                  linkedLock={linkedLock}
+                  fieldErrors={fieldErrors}
+                  categories={data.categories}
+                  availableCategories={availableCategories}
+                  subOptions={formSubOptions}
+                  selectedCategory={selectedCategory}
+                  selectedSub={selectedSub}
+                  onCategoryChange={name => {
+                    setSelectedCategory(name);
+                    setSelectedSub("");
+                  }}
+                  onSubChange={setSelectedSub}
+                  onTypeChange={changeFormType}
+                  onSubmit={saveTransaction}
+                  onBlur={handleFormBlur}
+                  onChange={handleFormChange}
+                  onClose={closeForm}
+                />
+              )}
 
               <TransactionFilters
                 search={search}
