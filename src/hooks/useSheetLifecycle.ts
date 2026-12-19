@@ -35,6 +35,9 @@ export function useSheetLifecycle(
 
   useEffect(() => {
     return () => {
+      // The timer id is set after this effect runs, so the cleanup must read
+      // the latest value. Copying it now would always be undefined.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       if (closeTimerRef.current !== undefined) {
         window.clearTimeout(closeTimerRef.current);
       }
