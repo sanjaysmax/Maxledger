@@ -549,8 +549,6 @@ button:disabled {
 /* Categories, analytics and shared component controls */
 
 .category-manager,
-.analytics-page,
-.analytics-container,
 .category-page {
   display: flex;
   flex-direction: column;
@@ -576,19 +574,12 @@ button:disabled {
   cursor: pointer;
 }
 
-.analytics-page h2,
-.analytics-container h2 {
-  font-size: 20px;
-}
-
-.analytics-page p,
-.analytics-container p {
+.analytics-page p {
   color: var(--muted);
   font-size: 12px;
 }
 
-.analytics-page .pending-card,
-.analytics-container .pending-card {
+.analytics-page .pending-card {
   margin-bottom: 12px;
 }
 
@@ -2184,7 +2175,6 @@ select:focus-visible {
 }
 
 .analytics-export-buttons .add-button {
-  justify-content: center;
   width: 100%;
 }
 
