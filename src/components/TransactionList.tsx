@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Search, Trash2, Wallet } from "lucide-react";
 import EmptyState from "./EmptyState";
 import { labelWithEmoji } from "../services/emoji";
-import { money } from "../services/format";
+import { money as formatMoney } from "../services/format";
 import { addMoney, subMoney } from "../services/money";
 import {
   TRANSACTION_PAGE_SIZE,
@@ -27,6 +27,8 @@ type Props = {
   onClearFilters: () => void;
   onEdit: (item: Transaction) => void;
   onDelete: (id: string) => void;
+  /** The screen's formatter, so the hide-balance eye also hides these amounts. */
+  money?: (amount: number) => string;
 };
 
 /**
@@ -44,7 +46,8 @@ export default function TransactionList({
   onAdd,
   onClearFilters,
   onEdit,
-  onDelete
+  onDelete,
+  money = formatMoney
 }: Props) {
   const [limit, setLimit] = useState(TRANSACTION_PAGE_SIZE);
 
