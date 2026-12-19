@@ -69,14 +69,16 @@ function PendingCard({
   const percent = progressPercent(payment.expectedAmount, received);
   const due = dueInfo(payment, status);
   const canReceive = status !== "paid" && status !== "cancelled";
+  const titleId = `pending-title-${payment.id}`;
 
   return (
     <article
+      aria-labelledby={titleId}
       className={`pending-card pp-card mx-card pp-${status}${rise ? " mx-rise-in" : ""}`}
     >
       <div className="pp-card-top">
         <div className="pp-card-title">
-          <h3>{payment.customerName}</h3>
+          <h3 id={titleId}>{payment.customerName}</h3>
           {due && (
             <p className={`pp-due pp-due-${due.tone}`}>
               <CalendarDays size={14} strokeWidth={1.5} aria-hidden="true" />{" "}
@@ -134,7 +136,8 @@ function PendingCard({
         <div
           className="pp-progress"
           role="progressbar"
-          aria-label={`${percent}% received`}
+          aria-label={`Amount received from ${payment.customerName}`}
+          aria-valuetext={`${percent}% received`}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
