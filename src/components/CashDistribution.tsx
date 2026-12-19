@@ -41,6 +41,11 @@ import {
   exportTeamListPdf
 } from "../services/cashFileExports";
 import {
+  memberOptionsFor,
+  paymentsInEvents,
+  totalsForEvents
+} from "../services/cashReportData";
+import {
   eventAllocated,
   eventPaid,
   eventPending,
@@ -328,14 +333,7 @@ export default function CashDistribution({
   const [customTo, setCustomTo] = useState(today());
   const [reportSearch, setReportSearch] = useState("");
 
-  const stats = useMemo(
-    () => ({
-      allocated: distributions.reduce((sum, event) => sum + eventAllocated(event), 0),
-      paid: distributions.reduce((sum, event) => sum + eventPaid(event), 0),
-      pending: distributions.reduce((sum, event) => sum + eventPending(event), 0)
-    }),
-    [distributions]
-  );
+  const stats = useMemo(() => totalsForEvents(distributions), [distributions]);
 
   const periodRange = useMemo(
     () =>
@@ -354,29 +352,10 @@ export default function CashDistribution({
     [distributions, periodRange]
   );
 
-  const periodPayments = useMemo(
-    () =>
-      periodEvents.flatMap(event =>
-        event.members.flatMap(member =>
-          (member.payments || []).map(payment => ({
-            eventName: event.eventName,
-            memberName: member.memberName,
-            amount: payment.amount,
-            paidDate: payment.paidDate,
-            referenceNote: payment.referenceNote || ""
-          }))
-        )
-      ),
-    [periodEvents]
-  );
+  const periodPayments = useMemo(() => paymentsInEvents(periodEvents), [periodEvents]);
 
   const periodSummary = useMemo(
-    () => ({
-      allocated: periodEvents.reduce((sum, event) => sum + eventAllocated(event), 0),
-      pending: periodEvents.reduce((sum, event) => sum + eventPending(event), 0),
-      paid: periodEvents.reduce((sum, event) => sum + eventPaid(event), 0),
-      eventCount: periodEvents.length
-    }),
+    () => ({ ...totalsForEvents(periodEvents), eventCount: periodEvents.length }),
     [periodEvents]
   );
 
@@ -441,23 +420,10 @@ export default function CashDistribution({
 
   // People who can be picked for a member export: the current team plus
   // anyone who still appears in event history after being removed.
-  const exportMemberOptions = useMemo(() => {
-    const people = new Map<string, string>();
-
-    teamMembers.forEach(person => people.set(person.id, person.name));
-
-    distributions.forEach(event =>
-      event.members.forEach(member => {
-        if (!people.has(member.teamMemberId)) {
-          people.set(member.teamMemberId, member.memberName);
-        }
-      })
-    );
-
-    return Array.from(people, ([id, name]) => ({ id, name })).sort((a, b) =>
-      a.name.localeCompare(b.name)
-    );
-  }, [teamMembers, distributions]);
+  const exportMemberOptions = useMemo(
+    () => memberOptionsFor(teamMembers, distributions),
+    [teamMembers, distributions]
+  );
 
   const exportPeriodValues = useMemo<PeriodValues>(
     () => ({
