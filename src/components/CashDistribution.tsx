@@ -834,10 +834,7 @@ export default function CashDistribution({
       return;
     }
 
-    const totalPending = pendingMembers.reduce(
-      (sum, member) => sum + memberPending(member),
-      0
-    );
+    const totalPending = eventPending(event);
 
     if (
       !(await confirmAction(
