@@ -257,8 +257,21 @@
   outline-offset: 2px;
 }
 
+/*
+  On a narrow phone the name gets its own line and the four 44px controls sit
+  under it, so "Recent transactions" no longer wraps into five short lines.
+*/
+.app-shell .premium-editor-row {
+  flex-wrap: wrap;
+}
+
+.app-shell .premium-editor-row > span {
+  flex: 1 1 100%;
+}
+
 /* Shows the current size, so the button is not a bare arrow. */
 .app-shell .premium-editor-row .premium-editor-size {
+  margin-left: auto;
   padding: 0 var(--space-3);
 }
 
@@ -364,6 +377,13 @@
 
 .home-search:focus-within {
   border-color: var(--green);
+  box-shadow: 0 0 0 1px var(--green);
+}
+
+/* The whole search pill shows the focus ring, so the input adds no second box. */
+.app-shell .home-search input:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .home-search input {
