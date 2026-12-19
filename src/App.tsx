@@ -17,16 +17,9 @@ import { entryCategories, hasChildren } from "./services/categoryTree";
 import { createPortal } from "react-dom";
 
 import {
-  Wallet,
-  Clock,
   Plus,
   Eye,
   EyeOff,
-  LayoutDashboard,
-  Tags,
-  BarChart3,
-  Settings,
-  Users,
   Cloud,
   CloudOff,
   RefreshCw,
@@ -92,7 +85,16 @@ import { revertDelete, describeRemoval } from "./services/undo";
 import { showToast, dismissToast } from "./services/toast";
 import { exportPendingPaymentsPdf } from "./services/pendingReport";
 import { applyPendingEdit } from "./services/pendingEdit";
-import { onReminderTapped, syncPaymentReminders } from "./services/paymentReminders";
+import { useReminderSync } from "./hooks/useReminderSync";
+import {
+  CLOUD_SAVE_QUIET_MS,
+  EMPTY_DATA,
+  NAV_TABS,
+  SYNC_LABELS,
+  type Filter,
+  type SyncState,
+  type Tab
+} from "./appConfig";
 import { today } from "./services/format";
 import { addMoney, round2 as roundMoney } from "./services/money";
 import {
@@ -141,55 +143,8 @@ const DistributionTab = lazy(() => import("./components/DistributionTab"));
 const SettingsScreen = lazy(() => import("./components/SettingsScreen"));
 const HelpCenter = lazy(() => import("./components/HelpCenter"));
 
-const EMPTY_DATA: AppData = {
-  transactions: [],
-  pendingPayments: [],
-  categories: [],
-  accounts: [],
-  budgets: [],
-  teamMembers: [],
-  cashDistributions: []
-};
-
-type Filter = "all" | "income" | "expense";
-
-type Tab =
-  | "home"
-  | "pending"
-  | "analytics"
-  | "distribution"
-  | "budgets"
-  | "categories"
-  | "settings"
-  | "help";
-
-const NAV_TABS: { id: Tab; label: string; Icon: typeof Wallet }[] = [
-  { id: "home", label: "Home", Icon: LayoutDashboard },
-  { id: "pending", label: "Pending", Icon: Clock },
-  { id: "analytics", label: "Analytics", Icon: BarChart3 },
-  { id: "distribution", label: "Distribution", Icon: Users },
-  { id: "budgets", label: "Budgets", Icon: Wallet },
-  { id: "categories", label: "Categories", Icon: Tags },
-  { id: "settings", label: "Settings", Icon: Settings }
-];
-
 // The Home list entrance plays once per app session, not on every tab visit.
 let homeListPlayed = false;
-
-// A change is saved on the device at once. The cloud copy is uploaded once
-// edits have paused for this long, so a burst of edits is one upload.
-const CLOUD_SAVE_QUIET_MS = 1500;
-
-type SyncState = "idle" | "syncing" | "synced" | "local" | "offline" | "error";
-
-const SYNC_LABELS: Record<SyncState, string> = {
-  idle: "",
-  syncing: "Syncing…",
-  synced: "Saved to cloud",
-  local: "Saved on device",
-  offline: "Offline · saved on device",
-  error: "Sync failed · tap to retry"
-};
 
 export default function App() {
   const [data, setData] = useState<AppData>(EMPTY_DATA);
@@ -434,46 +389,9 @@ export default function App() {
     return () => document.removeEventListener("visibilitychange", refresh);
   }, [loaded]);
 
-  // Keeps phone reminders in step with the saved payments. A reminder is
-  // re-planned whenever payments change, and again when the app comes back to
-  // the front, so a new day's "overdue" list is never stale.
-  useEffect(() => {
-    if (!loaded) return;
-
-    void syncPaymentReminders(data.pendingPayments, data.recurringEntries ?? [], {
-      cashDistributions: data.cashDistributions,
-      budgets: data.budgets,
-      transactions: data.transactions
-    });
-
-    const onVisible = () => {
-      if (document.visibilityState === "visible") {
-        void syncPaymentReminders(
-          dataRef.current.pendingPayments,
-          dataRef.current.recurringEntries ?? [],
-          {
-            cashDistributions: dataRef.current.cashDistributions,
-            budgets: dataRef.current.budgets,
-            transactions: dataRef.current.transactions
-          }
-        );
-      }
-    };
-
-    document.addEventListener("visibilitychange", onVisible);
-
-    return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [
-    data.pendingPayments,
-    data.recurringEntries,
-    data.cashDistributions,
-    data.budgets,
-    data.transactions,
-    loaded
-  ]);
-
   // Tapping a reminder opens the Pending tab.
-  useEffect(() => onReminderTapped(() => setActiveTab("pending")), []);
+  const openPending = useCallback(() => setActiveTab("pending"), []);
+  useReminderSync(data, dataRef, loaded, openPending);
 
   // Leaving the app makes a pending delete final, and sends any cloud save
   // that was still waiting, so neither is left unsynced.
