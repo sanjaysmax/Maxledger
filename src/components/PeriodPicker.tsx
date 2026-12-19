@@ -11,6 +11,8 @@ interface Props {
   /** Years offered in the yearly picker, newest first. */
   years: number[];
   onPeriodChange: (period: AnalyticsPeriod) => void;
+  /** Extra classes, such as the entrance animation. */
+  className?: string;
 }
 
 const MODES: { mode: ReportMode; label: string }[] = [
@@ -20,7 +22,12 @@ const MODES: { mode: ReportMode; label: string }[] = [
 ];
 
 /** Period type switch plus the month, year or date-range controls for it. */
-export default function PeriodPicker({ period, years, onPeriodChange }: Props) {
+export default function PeriodPicker({
+  period,
+  years,
+  onPeriodChange,
+  className = ""
+}: Props) {
   const { mode, month: selectedMonth, year: selectedYear, from, to } = period;
 
   // Read fresh on every render, so a screen left open past midnight still
@@ -35,7 +42,10 @@ export default function PeriodPicker({ period, years, onPeriodChange }: Props) {
   };
 
   return (
-    <section className="analytics-panel an-period" aria-label="Report period">
+    <section
+      className={`analytics-panel an-period${className ? ` ${className}` : ""}`}
+      aria-label="Report period"
+    >
       <div className="filter-tabs" role="group" aria-label="Period type">
         {MODES.map(item => (
           <button
