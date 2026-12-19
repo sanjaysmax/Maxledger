@@ -13,6 +13,8 @@ interface Props {
   savingsRate: number;
   totalIncome: number;
   totalExpenses: number;
+  /** Extra classes, such as the entrance animation. */
+  className?: string;
 }
 
 /** Net savings for the period, the savings rate meter, and income against expenses. */
@@ -21,12 +23,16 @@ export default function AnalyticsHero({
   savings,
   savingsRate,
   totalIncome,
-  totalExpenses
+  totalExpenses,
+  className = ""
 }: Props) {
   const rateText = savingsRateText(totalIncome, totalExpenses, savingsRate);
 
   return (
-    <section className="an-hero mx-card mx-card--hero" aria-label="Financial summary">
+    <section
+      className={`an-hero mx-card mx-card--hero${className ? ` ${className}` : ""}`}
+      aria-label="Financial summary"
+    >
       <span className="an-eyebrow">{periodLabel} · Net savings</span>
       <p className={savings < 0 ? "an-hero-amount an-negative" : "an-hero-amount"}>
         <CountUp value={savings} id="analytics-savings">
