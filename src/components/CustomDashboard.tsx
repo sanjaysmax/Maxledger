@@ -378,28 +378,7 @@ export default function CustomDashboard({
                     style={{ width: `${spentShare}%` }}
                   />
                 </div>
-
-                <div className="premium-month-foot">
-                  <span>
-                    In{" "}
-                    <strong>
-                      <MoneyText text={money(monthIncome)} />
-                    </strong>
-                  </span>
-                  <span>
-                    Out{" "}
-                    <strong>
-                      <MoneyText text={money(monthExpenses)} />
-                    </strong>
-                  </span>
-                </div>
               </div>
-            )}
-
-            {!editing && transactions.length === 0 && (
-              <p className="premium-hero-hint">
-                Add your first income or expense to start your ledger.
-              </p>
             )}
 
             {!editing && (onAddIncome || onAddExpense) && (
@@ -536,10 +515,7 @@ export default function CustomDashboard({
   return (
     <div className="custom-dashboard premium-dashboard">
       <div className="premium-dashboard-heading">
-        <div>
-          <span className="premium-label">Your finances</span>
-          <h2>Dashboard</h2>
-        </div>
+        <h2>Dashboard</h2>
 
         <button
           type="button"
