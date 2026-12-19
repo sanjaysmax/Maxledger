@@ -358,3 +358,22 @@
 .analytics-page .an-export-panel .an-export .analytics-export {
   padding: var(--space-2) 0 var(--space-3);
 }
+
+/* ---------- Small screens and dense charts ---------- */
+
+/* Twelve months scroll sideways inside the chart panel instead of squeezing. */
+.analytics-page .an-chart-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+/* A long amount wraps inside its half of the row instead of widening it. */
+.analytics-page .an-flows {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.analytics-page .an-flow strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
