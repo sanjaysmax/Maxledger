@@ -524,7 +524,8 @@ export default function PendingPayments({
         <div className="pp-hero-top">
           <div>
             <span className="pp-eyebrow">Outstanding amount</span>
-            <h2 className="pp-hero-amount" aria-label={money(outstanding)}>
+            <p className="pp-hero-amount">
+              <span className="mx-sr-only">{money(outstanding)}</span>
               <span aria-hidden="true">
                 <CountUp value={outstanding} id="pending-outstanding">
                   {shown => (
@@ -536,7 +537,7 @@ export default function PendingPayments({
                   )}
                 </CountUp>
               </span>
-            </h2>
+            </p>
             <span
               className={`double-rule${entering ? " mx-grow-x" : ""}`}
               aria-hidden="true"
@@ -560,12 +561,12 @@ export default function PendingPayments({
               {lateCount > 0 && (
                 <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />
               )}
-              Overdue
+              Past due
             </span>
             <strong>
               <MoneyText text={money(lateTotal)} className="mx-money--fit" />
             </strong>
-            <em>{lateCount === 0 ? "Nothing overdue" : plural(lateCount, "payment")}</em>
+            <em>{lateCount === 0 ? "Nothing past due" : plural(lateCount, "payment")}</em>
           </div>
 
           <div className="pp-stat mx-card-inner">
@@ -700,14 +701,6 @@ export default function PendingPayments({
         )}
       </div>
 
-      <p className="filter-caption pp-caption">Month (by expected date)</p>
-      <FilterChips
-        label="Month"
-        chips={RANGE_PRESETS.filter(preset => preset.id !== "last-30")}
-        value={datePreset}
-        onChange={setDatePreset}
-      />
-
       <FilterChips
         label="Payment status"
         chips={statusChips}
@@ -722,6 +715,22 @@ export default function PendingPayments({
             : `${filteredPayments.length} of ${payments.length} payments`}
         </p>
 
+        <label className="pp-month">
+          <span className="mx-sr-only">Month (by expected date)</span>
+          <select
+            value={datePreset}
+            onChange={event => setDatePreset(event.target.value as RangePreset)}
+          >
+            {RANGE_PRESETS.filter(preset => preset.id !== "last-30").map(preset => (
+              <option key={preset.id} value={preset.id}>
+                {preset.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <div className="pp-listbar">
         <div className="pp-export" role="group" aria-label="Export">
           {onExportExcel && (
             <button
@@ -812,30 +821,36 @@ export default function PendingPayments({
                         {due.text}
                       </p>
                     )}
-                    {payment.eventAttendedDate && (
-                      <p className="pp-meta">
-                        Event: {formatDate(payment.eventAttendedDate)}
-                      </p>
-                    )}
-                    {payment.clientName && (
-                      <p className="pp-meta">Client: {payment.clientName}</p>
-                    )}
-                    {payment.location && (
-                      <p className="pp-meta">
-                        <MapPin size={14} strokeWidth={1.5} aria-hidden="true" />{" "}
-                        {payment.location}
-                      </p>
-                    )}
-                    {(payment.inTime || payment.outTime) && (
-                      <p className="pp-meta">
-                        <Clock size={14} strokeWidth={1.5} aria-hidden="true" />{" "}
-                        {[
-                          payment.inTime ? `In ${formatTime12(payment.inTime)}` : "",
-                          payment.outTime ? `Out ${formatTime12(payment.outTime)}` : ""
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
+                    {(payment.eventAttendedDate ||
+                      payment.clientName ||
+                      payment.location ||
+                      payment.inTime ||
+                      payment.outTime) && (
+                      <ul className="pp-meta-list">
+                        {payment.eventAttendedDate && (
+                          <li>Event {formatDate(payment.eventAttendedDate)}</li>
+                        )}
+                        {payment.clientName && <li>Client: {payment.clientName}</li>}
+                        {payment.location && (
+                          <li>
+                            <MapPin size={14} strokeWidth={1.5} aria-hidden="true" />{" "}
+                            {payment.location}
+                          </li>
+                        )}
+                        {(payment.inTime || payment.outTime) && (
+                          <li>
+                            <Clock size={14} strokeWidth={1.5} aria-hidden="true" />{" "}
+                            {[
+                              payment.inTime ? `In ${formatTime12(payment.inTime)}` : "",
+                              payment.outTime
+                                ? `Out ${formatTime12(payment.outTime)}`
+                                : ""
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </li>
+                        )}
+                      </ul>
                     )}
                   </div>
                   <span
@@ -868,9 +883,6 @@ export default function PendingPayments({
                   >
                     <span className="mx-grow-x" style={{ width: `${percent}%` }} />
                   </div>
-                  <span className="pp-progress-label" aria-hidden="true">
-                    {percent}%
-                  </span>
                 </div>
 
                 <div className="pending-amounts pp-amounts">
