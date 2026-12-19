@@ -18,6 +18,7 @@ import type {
 import { isReducedMotion } from "../services/motionPref";
 import { calculateTotals } from "../services/totals";
 import { subMoney, sumMoney } from "../services/money";
+import { moveInOrder } from "../services/dashboardOrder";
 import { BalanceWidget, PendingWidget, RecentWidget } from "./DashboardWidgets";
 
 type WidgetId = "balance" | "recent" | "pending";
@@ -223,14 +224,11 @@ function CustomDashboard({
 
   // Up / down buttons: reordering that works by touch, keyboard and screen reader.
   function moveBy(id: WidgetId, step: -1 | 1) {
-    const order = [...preferences.order];
-    const from = order.indexOf(id);
-    const to = from + step;
+    const order = moveInOrder(preferences.order, id, step);
 
-    if (from < 0 || to < 0 || to >= order.length) return;
+    if (order === preferences.order) return;
 
-    [order[from], order[to]] = [order[to], order[from]];
-    update({ ...preferences, order });
+    update({ ...preferences, order: [...order] });
   }
 
   function reset() {
