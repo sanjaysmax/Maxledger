@@ -16,12 +16,8 @@ import {
   renameCategoryOnEvents,
   resolveCategory
 } from "../services/eventCategories";
-import {
-  exportCashDistributionExcel,
-  exportTeamListExcel,
-  fileSafe
-} from "../services/excel";
-import { buildEventTeamListCsv, buildTeamList } from "../services/teamList";
+import { exportCashDistributionExcel, exportTeamListExcel } from "../services/excel";
+import { buildTeamList } from "../services/teamList";
 import { joinClients, splitClients } from "../services/clientList";
 import ClientPicker from "./ClientPicker";
 import {
@@ -35,24 +31,15 @@ import {
   NO_CLIENT,
   type ExportScopeMode
 } from "../services/cashExportScope";
-import { saveFileToDevice } from "../services/files";
-import { savePdfDocument } from "../services/pdf";
 import {
-  drawCashDistributionReport,
-  drawEventReceipt,
-  drawEventTeamList,
-  drawPaymentReceipt,
-  drawTeamListReport
-} from "../services/pdfDocuments";
-import {
-  buildCashDistributionReportHtml,
-  buildEventReceiptHtml,
-  buildEventTeamListHtml,
-  buildPaymentReceiptHtml,
-  buildTeamListReportHtml,
-  eventReceiptReference,
-  paymentReceiptReference
-} from "../services/cashDocuments";
+  exportCSV,
+  exportEventReceipt,
+  exportEventTeamList,
+  exportPDF,
+  exportPaymentReceipt,
+  exportTeamListCsv,
+  exportTeamListPdf
+} from "../services/cashFileExports";
 import {
   eventAllocated,
   eventPaid,
@@ -1277,216 +1264,6 @@ export default function CashDistribution({
       `${money(totalPending)} recorded as paid for ${pendingMembers.length} team members.`
     );
   }
-  // CSV export
-  async function exportCSV(
-    source: CashDistribution[] = distributions,
-    label = "All events"
-  ) {
-    if (source.length === 0) {
-      showToast("No cash distribution events to export for this selection.");
-      return;
-    }
-
-    const headers = [
-      "Event",
-      "Event Date",
-      "Expected Payment Date",
-      "Location",
-      "Client (Sender)",
-      "In Time",
-      "Out Time",
-      "Team Member",
-      "Allocated Amount",
-      "Paid Amount",
-      "Pending Amount",
-      "Payment Date",
-      "Payment Amount",
-      "Payment Note",
-      "Status"
-    ];
-
-    const rows: string[][] = [];
-
-    source.forEach(event => {
-      event.members.forEach(member => {
-        const payments = member.payments || [];
-
-        if (payments.length === 0) {
-          rows.push([
-            event.eventName,
-            event.eventAttendedDate || "",
-            event.expectedPaymentDate || "",
-            event.location || "",
-            event.clientName || "",
-            formatTime12(event.inTime),
-            formatTime12(event.outTime),
-            member.memberName,
-            String(member.allocatedAmount),
-            "0",
-            String(memberPending(member)),
-            "",
-            "0",
-            "",
-            statusLabel(memberStatus(member))
-          ]);
-        } else {
-          payments.forEach(payment => {
-            rows.push([
-              event.eventName,
-              event.eventAttendedDate || "",
-              event.expectedPaymentDate || "",
-              event.location || "",
-              event.clientName || "",
-              formatTime12(event.inTime),
-              formatTime12(event.outTime),
-              member.memberName,
-              String(member.allocatedAmount),
-              String(memberPaid(member)),
-              String(memberPending(member)),
-              payment.paidDate || "",
-              String(payment.amount),
-              payment.referenceNote || "",
-              statusLabel(memberStatus(member))
-            ]);
-          });
-        }
-      });
-    });
-
-    const csvEscape = (value: string) => `"${String(value).replace(/"/g, '""')}"`;
-
-    const csvContent = [headers, ...rows]
-      .map(row => row.map(csvEscape).join(","))
-      .join("\n");
-
-    const fileContent = "\uFEFF" + csvContent;
-    const fileName = `MaxLedger-Cash-Distribution-${fileSafe(label)}-${today()}.csv`;
-
-    try {
-      await saveFileToDevice(fileName, { text: fileContent }, "text/csv;charset=utf-8");
-    } catch (error) {
-      console.error("CSV export failed:", error);
-      showToast("Unable to export CSV. Please try again.");
-    }
-  }
-
-  // PDF export
-  async function exportPDF(
-    source: CashDistribution[] = distributions,
-    label = "All events"
-  ) {
-    if (source.length === 0) {
-      showToast("No cash distribution events to export for this selection.");
-      return;
-    }
-
-    try {
-      await savePdfDocument(
-        `MaxLedger-Cash-Distribution-${fileSafe(label)}-${today()}.pdf`,
-        "ledger",
-        writer => drawCashDistributionReport(writer, source, label),
-        () => buildCashDistributionReportHtml(source, label)
-      );
-    } catch (error) {
-      console.error("PDF export failed:", error);
-      showToast("Unable to create the PDF report. Please try again.");
-    }
-  }
-
-  // Generate a standalone, branded receipt for an individual team-member payment.
-  async function exportPaymentReceipt(
-    event: CashDistribution,
-    member: DistributionMember,
-    payment: DistributionPayment
-  ) {
-    const receiptReference = paymentReceiptReference(payment);
-
-    try {
-      await savePdfDocument(
-        `Receipt-${fileSafe(event.eventName)}-${receiptReference}.pdf`,
-        "receipt",
-        writer => drawPaymentReceipt(writer, event, member, payment),
-        () => buildPaymentReceiptHtml(event, member, payment)
-      );
-    } catch (error) {
-      console.error("Payment receipt export failed:", error);
-      showToast("Unable to create the payment receipt. Please try again.");
-    }
-  }
-
-  // Generate a complete receipt for an entire event.
-  async function exportEventReceipt(event: CashDistribution) {
-    const receiptReference = eventReceiptReference(event);
-
-    try {
-      await savePdfDocument(
-        `Event-Receipt-${fileSafe(event.eventName)}-${receiptReference}.pdf`,
-        "ledger",
-        writer => drawEventReceipt(writer, event),
-        () => buildEventReceiptHtml(event)
-      );
-    } catch (error) {
-      console.error("Event receipt export failed:", error);
-      showToast("Unable to create the event receipt. Please try again.");
-    }
-  }
-
-  // Team list for everything in the Export card's selection: one row per person.
-  async function exportTeamListPdf(
-    source: CashDistribution[],
-    label: string,
-    includeAmounts: boolean
-  ) {
-    try {
-      await savePdfDocument(
-        `MaxLedger-Team-List-${fileSafe(label)}-${today()}.pdf`,
-        "ledger",
-        writer => drawTeamListReport(writer, source, label, includeAmounts),
-        () => buildTeamListReportHtml(source, label, includeAmounts)
-      );
-    } catch (error) {
-      console.error("Team list PDF export failed:", error);
-      showToast("Unable to create the team list PDF. Please try again.");
-    }
-  }
-
-  async function exportTeamListCsv(
-    source: CashDistribution[],
-    label: string,
-    includeAmounts: boolean
-  ) {
-    try {
-      await saveFileToDevice(
-        `MaxLedger-Team-List-${fileSafe(label)}-${today()}.csv`,
-        { text: buildEventTeamListCsv(source, includeAmounts) },
-        "text/csv;charset=utf-8"
-      );
-    } catch (error) {
-      console.error("Team list CSV export failed:", error);
-      showToast("Unable to export CSV. Please try again.");
-    }
-  }
-
-  // Export just the list of team members for one event.
-  async function exportEventTeamList(event: CashDistribution) {
-    if (event.members.length === 0) {
-      showToast("This event has no team members to export.");
-      return;
-    }
-
-    try {
-      await savePdfDocument(
-        `Team-List-${fileSafe(event.eventName)}-${event.eventAttendedDate || today()}.pdf`,
-        "ledger",
-        writer => drawEventTeamList(writer, event),
-        () => buildEventTeamListHtml(event)
-      );
-    } catch (error) {
-      console.error("Team list export failed:", error);
-      showToast("Unable to create the team list PDF. Please try again.");
-    }
-  }
-
   function getYearOptions() {
     const years = new Set<string>([today().slice(0, 4)]);
 
