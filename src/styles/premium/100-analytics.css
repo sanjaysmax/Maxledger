@@ -219,7 +219,7 @@
   font-size: var(--text-caption);
 }
 
-.analytics-page .an-delta h3 {
+.analytics-page .an-delta > p {
   font-size: var(--text-label);
   font-weight: var(--weight-semibold);
 }
@@ -243,27 +243,6 @@
 }
 
 /* ---------- Ranked list: names and numbers do the work ---------- */
-
-.analytics-page .an-total-line {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin: 0;
-  color: var(--text-2);
-  font-size: var(--text-label);
-}
-
-.analytics-page .an-total-line strong {
-  color: var(--text);
-  font-size: var(--text-title);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-title);
-}
-
-.analytics-page .an-cat-line {
-  gap: var(--space-3);
-}
 
 .analytics-page .an-rank {
   min-width: 1.25rem;
@@ -350,4 +329,32 @@
 .analytics-page summary:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+
+/* ---------- Layout: period picker first, export last ---------- */
+
+/* The period picker is a compact strip above the hero, not a titled card. */
+.analytics-page .an-period {
+  padding: var(--space-3);
+}
+
+/* Export is its own panel at the bottom. The panel is the frame, so the
+   details element inside it drops its own border and background. */
+.analytics-page .an-export-panel {
+  padding: 0 var(--space-3);
+}
+
+.analytics-page .an-export-panel .an-export {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.analytics-page .an-export-panel .an-export summary {
+  padding: 0;
+}
+
+.analytics-page .an-export-panel .an-export .analytics-export {
+  padding: var(--space-2) 0 var(--space-3);
 }
