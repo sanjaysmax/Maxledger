@@ -17,6 +17,15 @@ export interface TrendChartPoint {
   expenses: number;
 }
 
+/** Width of the value axis, in px. */
+const Y_AXIS_WIDTH = 52;
+
+/** Narrowest room one month may have before the chart scrolls sideways. */
+const MIN_BAND = 36;
+
+/** More months than this and a phone screen is too narrow for them all. */
+const SCROLL_ABOVE = 6;
+
 interface Props {
   data: TrendChartPoint[];
   /** False when the person chose reduced motion. */
@@ -41,60 +50,72 @@ export default function AnalyticsTrendChart({
 }: Props) {
   const theme = useMemo(() => readChartTheme(), []);
 
+  // Twelve months do not fit a 360 px screen, so past six months each month
+  // keeps a minimum width and the chart scrolls sideways inside its panel.
+  // The longest label ("Dec 26") sets how much room a month needs.
+  const longest = data.reduce((max, point) => Math.max(max, point.month.length), 0);
+  const band = Math.max(MIN_BAND, longest * 7 + 10);
+  const minWidth =
+    data.length > SCROLL_ABOVE ? Y_AXIS_WIDTH + data.length * band : undefined;
+
   const tick = { fontSize: 11, fill: theme.axis, fontFamily: theme.mono };
 
   return (
-    <ResponsiveContainer width="100%" height={300}>
-      <BarChart
-        data={data}
-        margin={{ top: 12, right: 4, left: 0, bottom: 0 }}
-        barGap={2}
-        accessibilityLayer
-      >
-        <CartesianGrid vertical={false} stroke={theme.grid} />
-        <XAxis dataKey="month" axisLine={false} tickLine={false} tick={tick} />
-        <YAxis
-          axisLine={false}
-          tickLine={false}
-          tick={tick}
-          width={52}
-          tickFormatter={(value: number) =>
-            value < 10000 ? formatMoney(value) : formatCompact(value)
-          }
-        />
-        <Tooltip
-          cursor={{ fill: theme.cursor }}
-          formatter={value => formatMoney(Number(value))}
-          contentStyle={{
-            background: theme.tooltipBg,
-            border: `1px solid ${theme.tooltipBorder}`,
-            borderRadius: 10,
-            color: theme.text
-          }}
-          itemStyle={{ color: theme.text }}
-          labelStyle={{ color: theme.text }}
-        />
-        <Bar
-          dataKey="income"
-          name="Income"
-          fill={theme.income}
-          radius={[4, 4, 0, 0]}
-          maxBarSize={24}
-          isAnimationActive={animate}
-          animationDuration={320}
-          animationEasing="ease-out"
-        />
-        <Bar
-          dataKey="expenses"
-          name="Expenses"
-          fill={theme.expense}
-          radius={[4, 4, 0, 0]}
-          maxBarSize={24}
-          isAnimationActive={animate}
-          animationDuration={320}
-          animationEasing="ease-out"
-        />
-      </BarChart>
-    </ResponsiveContainer>
+    <div className="an-chart-scroll">
+      <div style={minWidth ? { minWidth } : undefined}>
+        <ResponsiveContainer width="100%" height={300}>
+          <BarChart
+            data={data}
+            margin={{ top: 12, right: 4, left: 0, bottom: 0 }}
+            barGap={2}
+            accessibilityLayer
+          >
+            <CartesianGrid vertical={false} stroke={theme.grid} />
+            <XAxis dataKey="month" axisLine={false} tickLine={false} tick={tick} />
+            <YAxis
+              axisLine={false}
+              tickLine={false}
+              tick={tick}
+              width={Y_AXIS_WIDTH}
+              tickFormatter={(value: number) =>
+                value < 10000 ? formatMoney(value) : formatCompact(value)
+              }
+            />
+            <Tooltip
+              cursor={{ fill: theme.cursor }}
+              formatter={value => formatMoney(Number(value))}
+              contentStyle={{
+                background: theme.tooltipBg,
+                border: `1px solid ${theme.tooltipBorder}`,
+                borderRadius: 10,
+                color: theme.text
+              }}
+              itemStyle={{ color: theme.text }}
+              labelStyle={{ color: theme.text }}
+            />
+            <Bar
+              dataKey="income"
+              name="Income"
+              fill={theme.income}
+              radius={[4, 4, 0, 0]}
+              maxBarSize={24}
+              isAnimationActive={animate}
+              animationDuration={320}
+              animationEasing="ease-out"
+            />
+            <Bar
+              dataKey="expenses"
+              name="Expenses"
+              fill={theme.expense}
+              radius={[4, 4, 0, 0]}
+              maxBarSize={24}
+              isAnimationActive={animate}
+              animationDuration={320}
+              animationEasing="ease-out"
+            />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
   );
 }
