@@ -1,7 +1,7 @@
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import FilterChips from "./FilterChips";
 import { labelWithEmoji } from "../services/emoji";
-import { formatDate } from "../services/format";
+import { activeFilterChips, type FilterChipKey } from "../services/homeFilterChips";
 import {
   RANGE_PRESETS,
   type RangePreset,
@@ -76,63 +76,32 @@ export default function TransactionFilters({
   // What is narrowing the list, each with its own way to switch it off. Shown
   // under the search box while the filter panel is closed, so the person can
   // always see why some entries are missing.
-  const activeChips: { key: string; label: string; remove: () => void }[] = [];
+  const removers: Record<FilterChipKey, () => void> = {
+    type: () => onTypeFilterChange("all"),
+    category: () => onCategoryChange("all"),
+    date: () => {
+      onDateFromChange("");
+      onDateToChange("");
+    },
+    amount: () => {
+      onAmountMinChange("");
+      onAmountMaxChange("");
+    },
+    sort: () => onSortChange("newest")
+  };
 
-  if (typeFilter !== "all") {
-    activeChips.push({
-      key: "type",
-      label: typeFilter === "income" ? "Income" : "Expenses",
-      remove: () => onTypeFilterChange("all")
-    });
-  }
-
-  if (categoryFilter !== "all") {
-    activeChips.push({
-      key: "category",
-      label: labelWithEmoji(categoryFilter, categories),
-      remove: () => onCategoryChange("all")
-    });
-  }
-
-  if (dateFrom || dateTo) {
-    activeChips.push({
-      key: "date",
-      label:
-        dateFrom && dateTo
-          ? `${formatDate(dateFrom)} – ${formatDate(dateTo)}`
-          : dateFrom
-            ? `From ${formatDate(dateFrom)}`
-            : `Until ${formatDate(dateTo)}`,
-      remove: () => {
-        onDateFromChange("");
-        onDateToChange("");
-      }
-    });
-  }
-
-  if (amountMin !== "" || amountMax !== "") {
-    activeChips.push({
-      key: "amount",
-      label:
-        amountMin !== "" && amountMax !== ""
-          ? `₹${amountMin} – ₹${amountMax}`
-          : amountMin !== ""
-            ? `Min ₹${amountMin}`
-            : `Max ₹${amountMax}`,
-      remove: () => {
-        onAmountMinChange("");
-        onAmountMaxChange("");
-      }
-    });
-  }
-
-  if (sortOrder !== "newest") {
-    activeChips.push({
-      key: "sort",
-      label: "Oldest first",
-      remove: () => onSortChange("newest")
-    });
-  }
+  const activeChips = activeFilterChips(
+    {
+      type: typeFilter,
+      category: categoryFilter,
+      dateFrom,
+      dateTo,
+      amountMin,
+      amountMax,
+      sortOrder
+    },
+    name => labelWithEmoji(name, categories)
+  );
 
   return (
     <>
@@ -185,7 +154,7 @@ export default function TransactionFilters({
               type="button"
               className="home-active-chip mx-card-press"
               aria-label={`Remove filter: ${chip.label}`}
-              onClick={chip.remove}
+              onClick={removers[chip.key]}
             >
               {chip.label}
               <X size={14} strokeWidth={1.5} aria-hidden="true" />
