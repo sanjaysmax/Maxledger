@@ -819,6 +819,7 @@ export default function App() {
                   onClearFilters={clearTransactionFilters}
                   onEdit={openEditForm}
                   onDelete={deleteTransaction}
+                  money={money}
                 />
               </section>
             </>
