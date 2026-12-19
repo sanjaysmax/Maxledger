@@ -23,9 +23,6 @@ const Y_AXIS_WIDTH = 52;
 /** Narrowest room one month may have before the chart scrolls sideways. */
 const MIN_BAND = 36;
 
-/** More months than this and a phone screen is too narrow for them all. */
-const SCROLL_ABOVE = 6;
-
 interface Props {
   data: TrendChartPoint[];
   /** False when the person chose reduced motion. */
@@ -50,19 +47,19 @@ export default function AnalyticsTrendChart({
 }: Props) {
   const theme = useMemo(() => readChartTheme(), []);
 
-  // Twelve months do not fit a 360 px screen, so past six months each month
-  // keeps a minimum width and the chart scrolls sideways inside its panel.
-  // The longest label ("Dec 26") sets how much room a month needs.
+  // Each month keeps a minimum width, so labels such as "Dec 26" never collide
+  // or get skipped. On a wide panel this is narrower than the panel and has no
+  // effect; on a 360 px phone the chart scrolls sideways inside its panel.
+  // The longest label sets how much room a month needs.
   const longest = data.reduce((max, point) => Math.max(max, point.month.length), 0);
-  const band = Math.max(MIN_BAND, longest * 7 + 10);
-  const minWidth =
-    data.length > SCROLL_ABOVE ? Y_AXIS_WIDTH + data.length * band : undefined;
+  const band = Math.max(MIN_BAND, Math.ceil(longest * 6.6) + 8);
+  const minWidth = Y_AXIS_WIDTH + data.length * band;
 
   const tick = { fontSize: 11, fill: theme.axis, fontFamily: theme.mono };
 
   return (
     <div className="an-chart-scroll">
-      <div style={minWidth ? { minWidth } : undefined}>
+      <div style={{ minWidth }}>
         <ResponsiveContainer width="100%" height={300}>
           <BarChart
             data={data}
