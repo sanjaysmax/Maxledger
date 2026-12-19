@@ -1,4 +1,4 @@
-import BrandMark from "./components/BrandMark";
+import AppHeader from "./components/AppHeader";
 import BottomNav from "./components/BottomNav";
 import {
   lazy,
@@ -15,16 +15,7 @@ import {
 import { entryCategories, hasChildren } from "./services/categoryTree";
 import { createPortal } from "react-dom";
 
-import {
-  Plus,
-  Eye,
-  EyeOff,
-  Cloud,
-  CloudOff,
-  RefreshCw,
-  AlertTriangle,
-  HelpCircle
-} from "lucide-react";
+import { Plus } from "lucide-react";
 
 import TransactionForm from "./components/TransactionForm";
 import TransactionFilters from "./components/TransactionFilters";
@@ -61,7 +52,7 @@ import { useDataHandlers } from "./hooks/useDataHandlers";
 import { useUndoDelete } from "./hooks/useUndoDelete";
 import { useCloudSync } from "./hooks/useCloudSync";
 import { useReminderSync } from "./hooks/useReminderSync";
-import { EMPTY_DATA, NAV_TABS, SYNC_LABELS, type Filter, type Tab } from "./appConfig";
+import { EMPTY_DATA, NAV_TABS, type Filter, type Tab } from "./appConfig";
 import { today } from "./services/format";
 import { addMoney, round2 as roundMoney } from "./services/money";
 import {
@@ -732,56 +723,14 @@ export default function App() {
 
   return (
     <main className="app-shell">
-      <header className="topbar">
-        <div className="brand">
-          <BrandMark className="brand-mark" size={40} />
-
-          <div>
-            <h1>MaxLedger</h1>
-            <small className="topbar-screen">
-              {NAV_TABS.find(tab => tab.id === activeTab)?.label ?? "Help"}
-            </small>
-          </div>
-        </div>
-
-        <div className="topbar-actions">
-          {syncState !== "idle" && (
-            <button
-              type="button"
-              className={`sync-pill sync-${syncState}`}
-              onClick={() => retrySync()}
-              disabled={syncState === "syncing" || syncState === "synced"}
-              aria-label={SYNC_LABELS[syncState]}
-              title={SYNC_LABELS[syncState]}
-            >
-              {syncState === "synced" && <Cloud />}
-              {syncState === "syncing" && <RefreshCw />}
-              {(syncState === "offline" || syncState === "local") && <CloudOff />}
-              {syncState === "error" && <AlertTriangle />}
-              <span>{SYNC_LABELS[syncState]}</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            className="icon-button"
-            onClick={() => openHelp()}
-            aria-label="Help and tutorials"
-            title="Help and tutorials"
-          >
-            <HelpCircle />
-          </button>
-
-          <button
-            className="icon-button"
-            onClick={() => setBalanceVisible(value => !value)}
-            aria-label={balanceVisible ? "Hide balance" : "Show balance"}
-            aria-pressed={!balanceVisible}
-          >
-            {balanceVisible ? <Eye /> : <EyeOff />}
-          </button>
-        </div>
-      </header>
+      <AppHeader
+        activeTab={activeTab}
+        syncState={syncState}
+        onRetrySync={retrySync}
+        onOpenHelp={() => openHelp()}
+        balanceVisible={balanceVisible}
+        onToggleBalance={() => setBalanceVisible(value => !value)}
+      />
 
       {storageError && <p role="alert">{storageError}</p>}
 
