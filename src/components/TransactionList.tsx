@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Search, Trash2, Wallet } from "lucide-react";
 import EmptyState from "./EmptyState";
 import { labelWithEmoji } from "../services/emoji";
@@ -30,6 +30,83 @@ type Props = {
   /** The screen's formatter, so the hide-balance eye also hides these amounts. */
   money?: (amount: number) => string;
 };
+
+type RowProps = {
+  item: Transaction;
+  /** True for a row that was not in the list a moment ago. */
+  isNew: boolean;
+  categories: Category[];
+  money: (amount: number) => string;
+  onEdit: (item: Transaction) => void;
+  onDelete: (id: string) => void;
+};
+
+/**
+ * One transaction row. It only draws again when its own transaction, the
+ * categories or the money format change, so typing in the search box does not
+ * redraw rows that stay on screen.
+ */
+const TransactionRow = memo(function TransactionRow({
+  item,
+  isNew,
+  categories,
+  money,
+  onEdit,
+  onDelete
+}: RowProps) {
+  return (
+    <article
+      className={`tx-row${isNew ? " mx-rise-in tx-new" : ""}`}
+      data-flip-id={item.id}
+    >
+      <button
+        type="button"
+        className="tx-main"
+        aria-label={`Edit ${item.title}`}
+        onClick={() => onEdit(item)}
+      >
+        <span className={`tx-icon ${item.type}`}>
+          {item.type === "income" ? (
+            <ArrowDownLeft size={18} strokeWidth={1.5} />
+          ) : (
+            <ArrowUpRight size={18} strokeWidth={1.5} />
+          )}
+        </span>
+
+        <span className="tx-body">
+          <span className="tx-title">{item.title}</span>
+          <span className="tx-meta">
+            <span className="tx-cat">
+              {labelWithEmoji(item.category, categories, item.type)}
+              {item.subCategory ? ` › ${item.subCategory}` : ""}
+            </span>
+            {item.type === "income" && item.eventAttendedDate && (
+              <span>Event {item.eventAttendedDate}</span>
+            )}
+            {item.type === "income" && item.paymentDate && (
+              <span>Paid {item.paymentDate}</span>
+            )}
+            {item.recurringId && <span>Recurring</span>}
+          </span>
+        </span>
+
+        <span className={`tx-amount mx-money mx-money--row ${item.type}`}>
+          {item.type === "income" ? "+" : "−"}
+          {money(item.amount)}
+        </span>
+      </button>
+
+      <button
+        type="button"
+        className="tx-delete"
+        aria-label={`Delete ${item.title}`}
+        onClick={() => onDelete(item.id)}
+      >
+        <Trash2 size={18} strokeWidth={1.5} />
+      </button>
+    </article>
+  );
+});
 
 /**
  * The Home transaction list: day headings with a net amount, one row per
@@ -105,57 +182,15 @@ export default function TransactionList({
 
               <div className="tx-card">
                 {group.items.map(item => (
-                  <article
-                    className={`tx-row${newTransactionIds.has(item.id) ? " mx-rise-in tx-new" : ""}`}
-                    data-flip-id={item.id}
+                  <TransactionRow
                     key={item.id}
-                  >
-                    <button
-                      type="button"
-                      className="tx-main"
-                      aria-label={`Edit ${item.title}`}
-                      onClick={() => onEdit(item)}
-                    >
-                      <span className={`tx-icon ${item.type}`}>
-                        {item.type === "income" ? (
-                          <ArrowDownLeft size={18} strokeWidth={1.5} />
-                        ) : (
-                          <ArrowUpRight size={18} strokeWidth={1.5} />
-                        )}
-                      </span>
-
-                      <span className="tx-body">
-                        <span className="tx-title">{item.title}</span>
-                        <span className="tx-meta">
-                          <span className="tx-cat">
-                            {labelWithEmoji(item.category, categories, item.type)}
-                            {item.subCategory ? ` › ${item.subCategory}` : ""}
-                          </span>
-                          {item.type === "income" && item.eventAttendedDate && (
-                            <span>Event {item.eventAttendedDate}</span>
-                          )}
-                          {item.type === "income" && item.paymentDate && (
-                            <span>Paid {item.paymentDate}</span>
-                          )}
-                          {item.recurringId && <span>Recurring</span>}
-                        </span>
-                      </span>
-
-                      <span className={`tx-amount mx-money mx-money--row ${item.type}`}>
-                        {item.type === "income" ? "+" : "−"}
-                        {money(item.amount)}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      className="tx-delete"
-                      aria-label={`Delete ${item.title}`}
-                      onClick={() => onDelete(item.id)}
-                    >
-                      <Trash2 size={18} strokeWidth={1.5} />
-                    </button>
-                  </article>
+                    item={item}
+                    isNew={newTransactionIds.has(item.id)}
+                    categories={categories}
+                    money={money}
+                    onEdit={onEdit}
+                    onDelete={onDelete}
+                  />
                 ))}
               </div>
             </div>
