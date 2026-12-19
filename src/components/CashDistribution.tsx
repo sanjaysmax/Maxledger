@@ -3,6 +3,8 @@ import { CalendarDays, FileText } from "lucide-react";
 import EmptyState from "./EmptyState";
 import CashCategoryManager from "./CashCategoryManager";
 import CashClientManager from "./CashClientManager";
+import CashEventCard from "./CashEventCard";
+import CashEventForm from "./CashEventForm";
 import CashPaymentSheet from "./CashPaymentSheet";
 import CashTeamManager from "./CashTeamManager";
 import MoneyText from "./MoneyText";
@@ -11,9 +13,7 @@ import {
   categoryNames,
   clearCategoryOnEvents,
   countEventsByCategory,
-  CUSTOM_OPTION,
   matchesCategoryFilter,
-  MAX_CATEGORY_LENGTH,
   NO_CATEGORY,
   renameCategoryOnEvents
 } from "../services/eventCategories";
@@ -32,7 +32,6 @@ import {
   planSaveEvent,
   type SplitMode
 } from "../services/cashEventEdits";
-import ClientPicker from "./ClientPicker";
 import { countEventsByClient, renameClientOnEvents } from "../services/eventClients";
 import {
   scopeEventsInPeriod,
@@ -41,10 +40,7 @@ import {
 } from "../services/cashExportScope";
 import {
   exportCSV,
-  exportEventReceipt,
-  exportEventTeamList,
   exportPDF,
-  exportPaymentReceipt,
   exportTeamListCsv,
   exportTeamListPdf
 } from "../services/cashFileExports";
@@ -54,19 +50,17 @@ import {
   totalsForEvents
 } from "../services/cashReportData";
 import {
-  eventAllocated,
   eventPaid,
   eventPending,
   compareByExpectedDate,
   eventStatus,
   memberPaid,
   memberPending,
-  memberStatus,
   statusLabel,
   type PaymentFilter
 } from "../services/distributionMath";
-import { emojiFor, labelWithEmoji } from "../services/emoji";
-import { formatDate, formatTime12, money, today } from "../services/format";
+import { labelWithEmoji } from "../services/emoji";
+import { formatDate, money, today } from "../services/format";
 import { round2, sumMoney } from "../services/money";
 import {
   computePeriodRange,
@@ -85,7 +79,6 @@ import type {
   Transaction
 } from "../types";
 import { isReducedMotion } from "../services/motionPref";
-import EventProfit from "./EventProfit";
 import EventCompare from "./EventCompare";
 import { confirmAction } from "../services/confirm";
 import { showToast } from "../services/toast";
@@ -127,14 +120,6 @@ interface PaymentTarget {
 }
 
 const makeId = () => crypto.randomUUID();
-
-/** Chip tone per payment status. Each chip also has a word and a mark. */
-const CX_TONE = {
-  paid: "mx-badge--ok",
-  partial: "mx-badge--info",
-  unpaid: "mx-badge--warn",
-  all: ""
-} as const;
 
 export default function CashDistribution({
   distributions,
@@ -596,6 +581,15 @@ export default function CashDistribution({
     return true;
   }
 
+  // A client typed into the event form's picker is saved to the client list.
+  function createClientFromForm(name: string) {
+    const now = Date.now();
+    onClientsChange(
+      [...eventClients, { id: makeId(), name, createdAt: now, updatedAt: now }],
+      distributions
+    );
+  }
+
   function saveClientEdit(id: string, name: string): boolean {
     const now = Date.now();
     const plan = planRenameClient(eventClients, id, name, now);
@@ -913,81 +907,6 @@ export default function CashDistribution({
     });
   }
 
-  // Reusable team-member row inside an event
-  function renderEventMember(event: CashDistribution, member: DistributionMember) {
-    const paid = memberPaid(member);
-    const pending = memberPending(member);
-    const status = memberStatus(member);
-
-    return (
-      <div className="cx-member" key={member.id}>
-        <div className="cx-member-head">
-          <strong className="cx-member-name">{member.memberName}</strong>
-          <span className={`cx-mark cx-mark-${status} mx-badge ${CX_TONE[status]}`}>
-            {statusLabel(status)}
-          </span>
-        </div>
-
-        <div className="cx-member-figures">
-          <span className="cx-figure">
-            <span className="cx-figure-label">Allocated</span>
-            <MoneyText text={money(member.allocatedAmount)} />
-          </span>
-          <span className="cx-figure cx-figure--paid">
-            <span className="cx-figure-label">Paid</span>
-            <MoneyText text={money(paid)} />
-          </span>
-          <span className="cx-figure cx-figure--owed">
-            <span className="cx-figure-label">Pending</span>
-            <MoneyText text={money(pending)} />
-          </span>
-        </div>
-
-        {pending > 0 && (
-          <button
-            type="button"
-            className="cx-pay"
-            aria-label={`Record payment for ${member.memberName}`}
-            onClick={() => openPayment(event, member)}
-          >
-            Pay
-          </button>
-        )}
-
-        {member.payments?.length ? (
-          <ul className="cx-history" aria-label={`Payments for ${member.memberName}`}>
-            {member.payments.map(payment => (
-              <li className="cx-history-row" key={payment.id}>
-                <span className="cx-history-date">{formatDate(payment.paidDate)}</span>
-                <MoneyText className="cx-history-amount" text={money(payment.amount)} />
-                {payment.referenceNote && (
-                  <span className="cx-history-note">{payment.referenceNote}</span>
-                )}
-                <div className="cx-history-actions">
-                  <button
-                    type="button"
-                    className="cx-link"
-                    aria-label={`Receipt PDF for ${money(payment.amount)} paid on ${formatDate(payment.paidDate)}`}
-                    onClick={() => exportPaymentReceipt(event, member, payment)}
-                  >
-                    Receipt PDF
-                  </button>
-                  <button
-                    type="button"
-                    className="cx-link cx-link--danger"
-                    aria-label={`Delete payment of ${money(payment.amount)} paid on ${formatDate(payment.paidDate)}`}
-                    onClick={() => deletePayment(event.id, member.id, payment.id)}
-                  >
-                    Delete
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
-    );
-  }
   const collectedPercent =
     stats.allocated > 0 ? Math.min(100, (stats.paid / stats.allocated) * 100) : 0;
 
@@ -1391,241 +1310,50 @@ export default function CashDistribution({
 
       {/* Event form */}
       {formOpen && (
-        <section className="cash-section">
-          <h3>{editingId ? "Edit Event" : "Create Event"}</h3>
-
-          <form onSubmit={saveEvent}>
-            <div className="cash-form-grid">
-              <div className="cash-field cash-field-full">
-                <label htmlFor="cash-event-name">Event Name</label>
-                <input
-                  id="cash-event-name"
-                  value={eventName}
-                  onChange={e => setEventName(e.target.value)}
-                  required
-                  placeholder="Enter event name"
-                />
-              </div>
-
-              <div className="cash-field">
-                <label htmlFor="cash-event-date">Event Date</label>
-                <input
-                  id="cash-event-date"
-                  type="date"
-                  value={eventDate}
-                  onChange={e => setEventDate(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="cash-field">
-                <label htmlFor="cash-expected-date">
-                  Expected payment date (optional)
-                </label>
-                <input
-                  id="cash-expected-date"
-                  type="date"
-                  value={expectedDate}
-                  onChange={e => setExpectedDate(e.target.value)}
-                />
-              </div>
-
-              <div className="cash-field">
-                <label htmlFor="cash-location">Location</label>
-                <input
-                  id="cash-location"
-                  value={location}
-                  onChange={e => setLocation(e.target.value)}
-                  placeholder="Event location"
-                />
-              </div>
-
-              <div className="cash-field">
-                <label htmlFor="cash-category">Category (optional)</label>
-                <select
-                  id="cash-category"
-                  value={category}
-                  onChange={e => setCategory(e.target.value)}
-                >
-                  <option value="">No category</option>
-                  {categoryChoices.map(name => (
-                    <option key={name} value={name}>
-                      {categoryLabel(name)}
-                    </option>
-                  ))}
-                  <option value={CUSTOM_OPTION}>+ Custom category…</option>
-                </select>
-
-                {category === CUSTOM_OPTION && (
-                  <input
-                    id="cash-custom-category"
-                    aria-label="Custom category name"
-                    value={customCategory}
-                    onChange={e => setCustomCategory(e.target.value)}
-                    maxLength={MAX_CATEGORY_LENGTH}
-                    placeholder="e.g. Product launch"
-                    autoFocus
-                  />
-                )}
-              </div>
-
-              <div className="cash-field">
-                <label htmlFor="cash-in-time">In Time</label>
-                <input
-                  id="cash-in-time"
-                  type="time"
-                  value={inTime}
-                  onChange={e => setInTime(e.target.value)}
-                />
-              </div>
-
-              <div className="cash-field">
-                <label htmlFor="cash-out-time">Out Time</label>
-                <input
-                  id="cash-out-time"
-                  type="time"
-                  value={outTime}
-                  onChange={e => setOutTime(e.target.value)}
-                />
-              </div>
-
-              <div className="cash-field cash-field-full">
-                <label htmlFor="cash-notes">Notes</label>
-                <textarea
-                  id="cash-notes"
-                  value={notes}
-                  onChange={e => setNotes(e.target.value)}
-                  rows={2}
-                  placeholder="Optional event notes"
-                />
-              </div>
-
-              <div className="cash-field">
-                <label htmlFor="cash-allocation-method">Allocation Method</label>
-                <select
-                  id="cash-allocation-method"
-                  value={split}
-                  onChange={e => setSplit(e.target.value as SplitMode)}
-                >
-                  <option value="equal">Equal Split</option>
-                  <option value="custom">Custom Amount</option>
-                </select>
-              </div>
-
-              <div className="cash-field">
-                <label>
-                  {split === "equal" ? "Total Amount (₹)" : "Total (auto, ₹)"}
-                </label>
-                <input
-                  aria-label="Total amount to split"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={split === "equal" ? total : String(customTotal)}
-                  onChange={e => setTotal(e.target.value)}
-                  readOnly={split !== "equal"}
-                  required={split === "equal"}
-                />
-              </div>
-            </div>
-
-            <ClientPicker
-              idPrefix="cash-form-client"
-              clients={eventClients}
-              selected={selectedClients}
-              onChange={setSelectedClients}
-              onCreate={name => {
-                const now = Date.now();
-                onClientsChange(
-                  [
-                    ...eventClients,
-                    { id: makeId(), name, createdAt: now, updatedAt: now }
-                  ],
-                  distributions
-                );
-              }}
-            />
-
-            <div style={{ marginTop: 16 }}>
-              <h4>Select Team Members</h4>
-
-              <div className="cash-form-grid">
-                <div className="cash-field">
-                  <label htmlFor="cash-search-members">Search Members</label>
-                  <input
-                    id="cash-search-members"
-                    value={memberSearch}
-                    onChange={e => setMemberSearch(e.target.value)}
-                    placeholder="Search team"
-                  />
-                </div>
-
-                <div className="cash-field">
-                  <label>Add Team Member</label>
-                  <div className="cash-actions">
-                    <input
-                      aria-label="New team member name"
-                      value={newMemberName}
-                      onChange={e => setNewMemberName(e.target.value)}
-                      placeholder="Member name"
-                    />
-                    <button type="button" className="cash-button" onClick={addTeamMember}>
-                      Add
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="cash-team-list" style={{ marginTop: 12 }}>
-                {teamMembers
-                  .filter(member =>
-                    member.name.toLowerCase().includes(memberSearch.toLowerCase())
-                  )
-                  .map(member => (
-                    <div className="cash-team-row" key={member.id}>
-                      <label style={{ margin: 0 }}>
-                        <input
-                          type="checkbox"
-                          checked={selected.includes(member.id)}
-                          onChange={() => toggleMember(member.id)}
-                          style={{ width: "auto", marginRight: 8 }}
-                        />
-                        {member.name}
-                      </label>
-
-                      {selected.includes(member.id) && split === "custom" && (
-                        <input
-                          aria-label={`Allocation for ${member.name}`}
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          placeholder="Allocation ₹"
-                          value={amounts[member.id] || ""}
-                          onChange={e =>
-                            setAmounts(previous => ({
-                              ...previous,
-                              [member.id]: e.target.value
-                            }))
-                          }
-                          style={{ maxWidth: 150 }}
-                        />
-                      )}
-                    </div>
-                  ))}
-              </div>
-            </div>
-
-            <div className="cash-actions" style={{ marginTop: 16 }}>
-              <button type="submit" className="cash-button cash-button-primary">
-                {editingId ? "Update Event" : "Save Event"}
-              </button>
-
-              <button type="button" className="cash-button" onClick={resetForm}>
-                Cancel
-              </button>
-            </div>
-          </form>
-        </section>
+        <CashEventForm
+          editingId={editingId}
+          eventName={eventName}
+          setEventName={setEventName}
+          eventDate={eventDate}
+          setEventDate={setEventDate}
+          expectedDate={expectedDate}
+          setExpectedDate={setExpectedDate}
+          location={location}
+          setLocation={setLocation}
+          category={category}
+          setCategory={setCategory}
+          customCategory={customCategory}
+          setCustomCategory={setCustomCategory}
+          categoryChoices={categoryChoices}
+          categoryLabel={categoryLabel}
+          inTime={inTime}
+          setInTime={setInTime}
+          outTime={outTime}
+          setOutTime={setOutTime}
+          notes={notes}
+          setNotes={setNotes}
+          split={split}
+          setSplit={setSplit}
+          total={total}
+          setTotal={setTotal}
+          customTotal={customTotal}
+          eventClients={eventClients}
+          selectedClients={selectedClients}
+          setSelectedClients={setSelectedClients}
+          onCreateClient={createClientFromForm}
+          teamMembers={teamMembers}
+          selected={selected}
+          amounts={amounts}
+          setAmounts={setAmounts}
+          memberSearch={memberSearch}
+          setMemberSearch={setMemberSearch}
+          newMemberName={newMemberName}
+          setNewMemberName={setNewMemberName}
+          onAddTeamMember={addTeamMember}
+          onToggleMember={toggleMember}
+          onSave={saveEvent}
+          onCancel={resetForm}
+        />
       )}
 
       {/* EVENT HISTORY */}
@@ -1782,258 +1510,36 @@ export default function CashDistribution({
               transactions={transactions}
             />
 
-            {sortedEvents.map(event => {
-              const allocated = eventAllocated(event);
-              const paid = eventPaid(event);
-              const pending = eventPending(event);
-              const expanded = expandedEventId === event.id;
-              const paidPercent =
-                allocated > 0 ? Math.min((paid / allocated) * 100, 100) : 0;
-
-              return (
-                <article
-                  className={`cx-event mx-card mx-card-press cx-event-${eventStatus(event)}`}
-                  key={event.id}
-                >
-                  <div className="cash-event-top">
-                    <div>
-                      <div className="cash-event-title-row">
-                        <h3>{event.eventName}</h3>
-                        <span
-                          className={`cx-mark cx-mark-${eventStatus(event)} mx-badge ${CX_TONE[eventStatus(event)]}`}
-                        >
-                          {statusLabel(eventStatus(event))}
-                        </span>
-                      </div>
-
-                      <div className="cash-event-meta">
-                        <span>{formatDate(event.eventAttendedDate)}</span>
-                        {event.expectedPaymentDate && pending > 0 && (
-                          <span>💰 Expected {formatDate(event.expectedPaymentDate)}</span>
-                        )}
-                        {event.category && (
-                          <span>
-                            {emojiFor(event.category, eventCategories) || "🏷"}{" "}
-                            {event.category}
-                          </span>
-                        )}
-                        {event.clientName && <span>👤 {event.clientName}</span>}
-                        {event.location && <span>📍 {event.location}</span>}
-                        {event.inTime && <span>In: {formatTime12(event.inTime)}</span>}
-                        {event.outTime && <span>Out: {formatTime12(event.outTime)}</span>}
-                      </div>
-                    </div>
-
-                    <button
-                      className="cash-btn cash-btn-secondary"
-                      type="button"
-                      onClick={() => setExpandedEventId(expanded ? null : event.id)}
-                    >
-                      {expanded ? "Hide Details" : "View Details"}
-                    </button>
-                  </div>
-
-                  <div className="cx-event-sum">
-                    <div>
-                      <span>Allocated</span>
-                      <strong>
-                        <MoneyText text={money(allocated)} className="mx-money--fit" />
-                      </strong>
-                    </div>
-                    <div>
-                      <span>Paid</span>
-                      <strong className="cx-paid">
-                        <MoneyText text={money(paid)} className="mx-money--fit" />
-                      </strong>
-                    </div>
-                    <div>
-                      <span>Pending</span>
-                      <strong className="cx-owed">
-                        <MoneyText text={money(pending)} className="mx-money--fit" />
-                      </strong>
-                    </div>
-                    <div>
-                      <span>Members</span>
-                      <strong>{event.members.length}</strong>
-                    </div>
-                  </div>
-
-                  <div
-                    className="cx-bar"
-                    role="progressbar"
-                    aria-label={`${event.eventName} paid so far`}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={Math.round(paidPercent)}
-                  >
-                    <span
-                      className="cx-bar-fill mx-grow-x"
-                      style={{ width: `${paidPercent}%` }}
-                    />
-                  </div>
-
-                  <div className="cx-counts">
-                    {(["paid", "partial", "unpaid"] as const).map(key => {
-                      const count = event.members.filter(
-                        member => memberStatus(member) === key
-                      ).length;
-
-                      return count > 0 ? (
-                        <span
-                          key={key}
-                          className={`cx-mark cx-mark-${key} mx-badge ${CX_TONE[key]}`}
-                        >
-                          {count} {statusLabel(key).toLowerCase()}
-                        </span>
-                      ) : null;
-                    })}
-                  </div>
-
-                  {!expanded && pending > 0 && (
-                    <div className="cx-owed">
-                      {event.members
-                        .filter(member => memberPending(member) > 0)
-                        .slice(0, 3)
-                        .map(member => (
-                          <div className="cx-owed-row" key={member.id}>
-                            <div className="cx-owed-who">
-                              <strong>{member.memberName}</strong>
-                              <span>
-                                Owed <MoneyText text={money(memberPending(member))} />
-                              </span>
-                            </div>
-                            <button
-                              type="button"
-                              className="cx-pay"
-                              aria-label={`Record payment for ${member.memberName}`}
-                              onClick={() => openPayment(event, member)}
-                            >
-                              Pay
-                            </button>
-                          </div>
-                        ))}
-                      {event.members.filter(member => memberPending(member) > 0).length >
-                        3 && (
-                        <button
-                          type="button"
-                          className="cx-link"
-                          onClick={() => setExpandedEventId(event.id)}
-                        >
-                          See everyone owed
-                        </button>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="cash-event-actions">
-                    {pending > 0 && (
-                      <button
-                        className="cash-btn cash-btn-primary"
-                        type="button"
-                        onClick={() => payAllPendingMembers(event)}
-                      >
-                        Pay All Pending
-                      </button>
-                    )}
-
-                    <div className="cash-more">
-                      <button
-                        className="cash-btn cash-btn-secondary"
-                        type="button"
-                        aria-haspopup="menu"
-                        aria-expanded={moreMenuEventId === event.id}
-                        onClick={() =>
-                          setMoreMenuEventId(
-                            moreMenuEventId === event.id ? null : event.id
-                          )
-                        }
-                      >
-                        More ▾
-                      </button>
-
-                      {moreMenuEventId === event.id && (
-                        <div className="cash-more-menu" role="menu">
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => {
-                              setMoreMenuEventId(null);
-                              openEditEvent(event);
-                            }}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => {
-                              setMoreMenuEventId(null);
-                              duplicateEvent(event);
-                            }}
-                          >
-                            Duplicate
-                          </button>
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => {
-                              setMoreMenuEventId(null);
-                              exportEventReceipt(event);
-                            }}
-                          >
-                            Event Receipt PDF
-                          </button>
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => {
-                              setMoreMenuEventId(null);
-                              exportEventTeamList(event);
-                            }}
-                          >
-                            Team List PDF
-                          </button>
-                          <button
-                            type="button"
-                            role="menuitem"
-                            className="cash-more-danger"
-                            onClick={() => {
-                              setMoreMenuEventId(null);
-                              deleteEvent(event.id);
-                            }}
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {expanded && (
-                    <div className="cash-event-details">
-                      {event.notes && (
-                        <div className="cash-notes">
-                          <strong>Notes:</strong> {event.notes}
-                        </div>
-                      )}
-
-                      <EventProfit
-                        event={event}
-                        payments={pendingPayments}
-                        onChange={onPendingPaymentsChange}
-                        transactions={transactions}
-                        expenseCategories={expenseCategories}
-                        onAddExpense={onAddEventExpense}
-                      />
-
-                      <div className="cash-member-list">
-                        {event.members.map(member => renderEventMember(event, member))}
-                      </div>
-                    </div>
-                  )}
-                </article>
-              );
-            })}
+            {sortedEvents.map(event => (
+              <CashEventCard
+                key={event.id}
+                event={event}
+                eventCategories={eventCategories}
+                expanded={expandedEventId === event.id}
+                menuOpen={moreMenuEventId === event.id}
+                pendingPayments={pendingPayments}
+                onPendingPaymentsChange={onPendingPaymentsChange}
+                transactions={transactions}
+                expenseCategories={expenseCategories}
+                onAddEventExpense={onAddEventExpense}
+                onToggleDetails={() =>
+                  setExpandedEventId(expandedEventId === event.id ? null : event.id)
+                }
+                onShowDetails={() => setExpandedEventId(event.id)}
+                onPay={member => openPayment(event, member)}
+                onPayAll={() => payAllPendingMembers(event)}
+                onDeletePayment={(memberId, paymentId) =>
+                  deletePayment(event.id, memberId, paymentId)
+                }
+                onToggleMenu={() =>
+                  setMoreMenuEventId(moreMenuEventId === event.id ? null : event.id)
+                }
+                onCloseMenu={() => setMoreMenuEventId(null)}
+                onEdit={() => openEditEvent(event)}
+                onDuplicate={() => duplicateEvent(event)}
+                onDelete={() => deleteEvent(event.id)}
+              />
+            ))}
           </div>
         )}
       </section>
