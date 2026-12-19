@@ -153,8 +153,7 @@
   background: var(--surface);
 }
 
-.app-shell .premium-month-head,
-.app-shell .premium-month-foot {
+.app-shell .premium-month-head {
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
@@ -162,8 +161,7 @@
   font-size: var(--text-caption);
 }
 
-.app-shell .premium-month-head strong,
-.app-shell .premium-month-foot strong {
+.app-shell .premium-month-head strong {
   color: var(--text);
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
@@ -228,14 +226,6 @@
   border: 1px solid var(--red-line);
   background: var(--red-soft);
   color: var(--red);
-}
-
-/* First run: the hero explains what to do. */
-.app-shell .premium-hero-hint {
-  margin: var(--space-3) 0 0;
-  color: var(--text-on-hero-muted);
-  font-size: var(--text-caption);
-  line-height: var(--leading-body);
 }
 
 /* ---------- Pending widget: the amount owed leads, the rows are quieter ---------- */
@@ -460,6 +450,58 @@
   color: var(--red);
   font-size: var(--text-label);
   font-weight: var(--weight-medium);
+}
+
+/* Filters that are on, shown while the panel is closed */
+.home-active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.home-active-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--green-soft);
+  color: var(--text);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+}
+
+/* The chip looks 32px tall; its touch area is 44px. */
+.home-active-chip::after {
+  content: "";
+  position: absolute;
+  inset: -6px -2px;
+}
+
+.home-active-chip.home-active-clear {
+  background: transparent;
+  color: var(--muted);
+}
+
+.home-active-chip:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+/* Storage or sync problem: a clear banner instead of loose text. */
+.app-error-banner {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--red-line);
+  border-radius: var(--radius-md);
+  background: var(--red-soft);
+  color: var(--text);
+  font-size: var(--text-label);
+  line-height: var(--leading-body);
 }
 
 /* All / Income / Expenses */
