@@ -1,6 +1,7 @@
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import FilterChips from "./FilterChips";
 import { labelWithEmoji } from "../services/emoji";
+import { formatDate } from "../services/format";
 import {
   RANGE_PRESETS,
   type RangePreset,
@@ -72,6 +73,67 @@ export default function TransactionFilters({
   onTypeFilterChange,
   onClearFilters
 }: Props) {
+  // What is narrowing the list, each with its own way to switch it off. Shown
+  // under the search box while the filter panel is closed, so the person can
+  // always see why some entries are missing.
+  const activeChips: { key: string; label: string; remove: () => void }[] = [];
+
+  if (typeFilter !== "all") {
+    activeChips.push({
+      key: "type",
+      label: typeFilter === "income" ? "Income" : "Expenses",
+      remove: () => onTypeFilterChange("all")
+    });
+  }
+
+  if (categoryFilter !== "all") {
+    activeChips.push({
+      key: "category",
+      label: labelWithEmoji(categoryFilter, categories),
+      remove: () => onCategoryChange("all")
+    });
+  }
+
+  if (dateFrom || dateTo) {
+    activeChips.push({
+      key: "date",
+      label:
+        dateFrom && dateTo
+          ? `${formatDate(dateFrom)} – ${formatDate(dateTo)}`
+          : dateFrom
+            ? `From ${formatDate(dateFrom)}`
+            : `Until ${formatDate(dateTo)}`,
+      remove: () => {
+        onDateFromChange("");
+        onDateToChange("");
+      }
+    });
+  }
+
+  if (amountMin !== "" || amountMax !== "") {
+    activeChips.push({
+      key: "amount",
+      label:
+        amountMin !== "" && amountMax !== ""
+          ? `₹${amountMin} – ₹${amountMax}`
+          : amountMin !== ""
+            ? `Min ₹${amountMin}`
+            : `Max ₹${amountMax}`,
+      remove: () => {
+        onAmountMinChange("");
+        onAmountMaxChange("");
+      }
+    });
+  }
+
+  if (sortOrder !== "newest") {
+    activeChips.push({
+      key: "sort",
+      label: "Oldest first",
+      remove: () => onSortChange("newest")
+    });
+  }
+
   return (
     <>
       <div className="home-search-row">
@@ -110,6 +172,33 @@ export default function TransactionFilters({
           )}
         </button>
       </div>
+
+      {!showFilters && activeChips.length > 0 && (
+        <div className="home-active-filters" role="group" aria-label="Active filters">
+          {activeChips.map(chip => (
+            <button
+              key={chip.key}
+              type="button"
+              className="home-active-chip"
+              aria-label={`Remove filter: ${chip.label}`}
+              onClick={chip.remove}
+            >
+              {chip.label}
+              <X size={14} strokeWidth={1.5} aria-hidden="true" />
+            </button>
+          ))}
+
+          {activeChips.length > 1 && (
+            <button
+              type="button"
+              className="home-active-chip home-active-clear"
+              onClick={onClearFilters}
+            >
+              Clear all
+            </button>
+          )}
+        </div>
+      )}
 
       {showFilters && (
         <div className="home-filter-panel">
