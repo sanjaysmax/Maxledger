@@ -437,3 +437,76 @@
 :root[data-motion="reduced"] .app-shell .pp .pp-export button:active:not(:disabled) {
   transform: none;
 }
+
+/* ---------- Phase: Pending tab Stage 2 (layout and hierarchy) ---------- */
+
+/* The hero amount is a paragraph now (it was a heading), so reset the margins. */
+.app-shell .pp p.pp-hero-amount {
+  font-size: var(--text-hero);
+  line-height: var(--leading-hero);
+  letter-spacing: var(--tracking-hero);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* List bar: count on the left, month picker on the right. */
+.app-shell .pp .pp-listbar {
+  flex-wrap: wrap;
+}
+
+.app-shell .pp .pp-month select {
+  min-height: var(--hit);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+}
+
+.app-shell .pp .pp-month select:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Export sits on its own quiet row under the list bar. */
+.app-shell .pp .pp-export {
+  justify-content: flex-start;
+}
+
+/* Card details: one wrapped line with dot separators instead of four rows. */
+.app-shell .pp .pp-meta-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-3);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.app-shell .pp .pp-meta-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-shell .pp .pp-meta-list li + li::before {
+  content: "·";
+  margin-right: var(--space-2);
+  color: var(--border-strong);
+}
+
+/* Progress now stands alone: the amounts below already say the numbers. */
+.app-shell .pp .pp-progress-row {
+  gap: 0;
+}
+
+/* Remaining is the figure people act on, so it leads the row. */
+.app-shell .pp .pp-amount-left strong {
+  font-size: var(--text-money);
+  font-weight: var(--weight-semibold);
+}
