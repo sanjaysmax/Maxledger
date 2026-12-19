@@ -248,6 +248,27 @@
   min-height: var(--hit);
 }
 
+.app-shell .premium-editor-row button:disabled {
+  opacity: 0.35;
+}
+
+.app-shell .premium-editor-row button:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+/* Shows the current size, so the button is not a bare arrow. */
+.app-shell .premium-editor-row .premium-editor-size {
+  padding: 0 var(--space-3);
+}
+
+/* Dragging needs a mouse. On touch screens the move buttons are the way. */
+@media (pointer: coarse) {
+  .app-shell .premium-widget-edit-bar {
+    display: none;
+  }
+}
+
 .app-shell .premium-editor-hint {
   display: block;
   margin-top: var(--space-1);
