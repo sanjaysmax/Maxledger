@@ -16,3 +16,14 @@
   content-visibility: auto;
   contain-intrinsic-size: auto 220px;
 }
+
+/*
+  Pending list (Stage 5). Cards from the seventh down are far below the first
+  screen, so the browser may skip laying them out until they scroll near. The
+  first six keep full rendering because they carry the entrance animation.
+  Text stays findable, focusable and readable by TalkBack.
+*/
+.app-shell .pp .pending-list > .pp-card:nth-child(n + 7) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
+}
