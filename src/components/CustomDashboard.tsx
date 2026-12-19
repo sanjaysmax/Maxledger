@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { useBackClose } from "../hooks/useBackClose";
 import {
   Settings2,
@@ -127,7 +127,7 @@ function prefersReducedMotion(): boolean {
   return isReducedMotion();
 }
 
-export default function CustomDashboard({
+function CustomDashboard({
   balance,
   transactions,
   pendingPayments,
@@ -241,13 +241,17 @@ export default function CustomDashboard({
     });
   }
 
-  const activePayments = pendingPayments.filter(payment => {
-    if (payment.status === "cancelled") return false;
+  // Worked out again only when the data they come from changes, not on every
+  // keystroke in the Home search box.
+  const { activePayments, outstanding } = useMemo(() => {
+    const active = pendingPayments.filter(payment => {
+      if (payment.status === "cancelled") return false;
 
-    return pendingAmount(payment) > 0;
-  });
+      return pendingAmount(payment) > 0;
+    });
 
-  const outstanding = sumMoney(activePayments.map(pendingAmount));
+    return { activePayments: active, outstanding: sumMoney(active.map(pendingAmount)) };
+  }, [pendingPayments]);
 
   // This month, by local date.
   const now = new Date();
@@ -260,7 +264,10 @@ export default function CustomDashboard({
     income: monthIncome,
     expenses: monthExpenses,
     savings: monthNet
-  } = calculateTotals(transactions.filter(item => item.date.startsWith(monthKey)));
+  } = useMemo(
+    () => calculateTotals(transactions.filter(item => item.date.startsWith(monthKey))),
+    [transactions, monthKey]
+  );
   const spentShare =
     monthIncome > 0
       ? Math.min(100, Math.round((monthExpenses / monthIncome) * 100))
@@ -268,7 +275,10 @@ export default function CustomDashboard({
         ? 100
         : 0;
 
-  const recent = [...transactions].sort((a, b) => b.createdAt - a.createdAt).slice(0, 5);
+  const recent = useMemo(
+    () => [...transactions].sort((a, b) => b.createdAt - a.createdAt).slice(0, 5),
+    [transactions]
+  );
 
   function renderWidget(id: WidgetId) {
     if (!preferences.visible[id]) return null;
@@ -278,6 +288,7 @@ export default function CustomDashboard({
     return (
       <section
         key={id}
+        aria-label={LABELS[id]}
         className={`premium-dashboard-widget premium-widget-${id} ${size}${entering ? " mx-rise-in" : ""}`}
         draggable={editing}
         onDragStart={() => setDragged(id)}
@@ -416,3 +427,7 @@ export default function CustomDashboard({
     </div>
   );
 }
+
+// Home re-renders on every keystroke in the search box. The dashboard does not
+// depend on the search, so it only draws again when its own props change.
+export default memo(CustomDashboard);
