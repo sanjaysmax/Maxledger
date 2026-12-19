@@ -583,11 +583,7 @@ export default function Analytics({
                   </li>
                 </ul>
 
-                <div
-                  className="analytics-chart an-chart-main"
-                  role="img"
-                  aria-label={trendSummary}
-                >
+                <div className="analytics-chart an-chart-main">
                   <ChartBoundary>
                     <Suspense fallback={<ChartSkeleton />}>
                       <AnalyticsTrendChart
@@ -816,7 +812,7 @@ export default function Analytics({
             )}
           </section>
 
-          <section className="analytics-panel">
+          <section className="analytics-panel" aria-label="Spending breakdown">
             <div className="analytics-heading">
               <h3>Spending breakdown</h3>
               <p>By category · {periodLabel}</p>
