@@ -74,7 +74,7 @@ import { exportPendingPaymentsCSV } from "./services/export";
 import { exportBackup } from "./services/backup";
 import { saveSafetyCopy } from "./services/restoreSafety";
 import { readBackup, describeBackup } from "./services/restore";
-import { revertDelete, describeRemoval } from "./services/undo";
+import { describeRemoval } from "./services/undo";
 import { showToast, dismissToast } from "./services/toast";
 import { exportPendingPaymentsPdf } from "./services/pendingReport";
 import { applyPendingEdit } from "./services/pendingEdit";
@@ -85,6 +85,7 @@ import {
 } from "./services/transactionFieldCheck";
 import { trapTab } from "./services/sheetKeys";
 import { useSheetLifecycle } from "./hooks/useSheetLifecycle";
+import { useUndoDelete } from "./hooks/useUndoDelete";
 import { useCloudSync } from "./hooks/useCloudSync";
 import { useReminderSync } from "./hooks/useReminderSync";
 import { EMPTY_DATA, NAV_TABS, SYNC_LABELS, type Filter, type Tab } from "./appConfig";
@@ -94,11 +95,7 @@ import {
   filterAndSortTransactions,
   groupTransactionsByDay
 } from "./services/transactionList";
-import {
-  deletePendingPaymentEntry,
-  deleteTransactionEntry,
-  receivePayment
-} from "./services/pendingActions";
+import { receivePayment } from "./services/pendingActions";
 import { calculateTotals } from "./services/totals";
 import {
   exportPendingPaymentsExcel,
@@ -632,73 +629,14 @@ export default function App() {
   }
 
   /** The delete is final: stop holding back the cloud save and sync it. */
-  function finishUndo(entry: object) {
-    if (undoEntryRef.current !== entry) return;
-
-    undoEntryRef.current = null;
-    holdCloudRef.current = false;
-    retrySync();
-  }
-
-  function undoDelete(entry: object, before: AppData, after: AppData) {
-    if (undoEntryRef.current !== entry) return;
-
-    undoEntryRef.current = null;
-    holdCloudRef.current = false;
-
-    snapshotList();
-    setData(current => revertDelete(before, after, current));
-    showToast("Restored", 1800);
-  }
-
-  /** Shows "<label> · Undo" for 5 seconds. */
-  function offerUndo(label: string, before: AppData, after: AppData) {
-    const entry = {};
-
-    // Showing this toast closes the previous one, which makes that earlier
-    // delete final (only the latest delete can be undone).
-    showToast(label, {
-      duration: 5000,
-      actions: [{ label: "Undo", onClick: () => undoDelete(entry, before, after) }],
-      // Runs after the Undo button's own handler, so an undo is never
-      // mistaken for a timeout.
-      onClose: () => {
-        window.setTimeout(() => finishUndo(entry), 0);
-      }
-    });
-
-    undoEntryRef.current = entry;
-    holdCloudRef.current = true;
-  }
-
-  function applyUndoable(next: AppData, label: string) {
-    const before = dataRef.current;
-
-    dataRef.current = next;
-    setData(next);
-    offerUndo(label, before, next);
-  }
-
-  function deleteTransaction(id: string) {
-    const result = deleteTransactionEntry(dataRef.current, id, Date.now());
-
-    if (!result) return;
-
-    snapshotList(id);
-    applyUndoable(result.data, result.label);
-  }
-
-  /**
-   * Permanently deletes a pending payment together with the income entries
-   * its received payments created. Undo brings all of it back.
-   */
-  function deletePendingPayment(id: string) {
-    const next = deletePendingPaymentEntry(dataRef.current, id);
-
-    if (!next) return;
-
-    applyUndoable(next, "Payment deleted");
-  }
+  const { applyUndoable, deleteTransaction, deletePendingPayment } = useUndoDelete({
+    setData,
+    dataRef,
+    snapshotList,
+    holdCloudRef,
+    undoEntryRef,
+    retrySync
+  });
 
   function handleDistributionsChange(items: DistributionRecord[]) {
     const before = dataRef.current;
