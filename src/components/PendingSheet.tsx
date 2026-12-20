@@ -25,8 +25,14 @@ interface Props {
   children: ReactNode;
 }
 
-const FOCUSABLE =
-  "button:not(:disabled), input:not(:disabled):not([type='hidden']), select:not(:disabled)";
+const FOCUSABLE = [
+  "button:not(:disabled)",
+  "input:not(:disabled):not([type='hidden'])",
+  "select:not(:disabled)",
+  "textarea:not(:disabled)",
+  "a[href]",
+  "[tabindex]:not([tabindex='-1'])"
+].join(", ");
 
 /**
  * A Pending form as a bottom sheet, the same markup and motion as the add / edit
