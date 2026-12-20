@@ -59,3 +59,19 @@ export function yearOptions(
 
   return [...new Set([currentYear, ...available])].sort((a, b) => b - a);
 }
+
+/**
+ * Milliseconds from `now` to one second past the next local midnight. The
+ * extra second keeps a timer that fires a little early from landing on the
+ * same day again.
+ */
+export const msUntilNextDay = (now: Date): number =>
+  new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1).getTime() -
+  now.getTime();
+
+/** Local midnight of a "YYYY-MM-DD" date. */
+export const dateFromKey = (key: string): Date => {
+  const [year, month, day] = key.split("-").map(Number);
+
+  return new Date(year, month - 1, day);
+};
