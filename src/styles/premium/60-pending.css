@@ -600,19 +600,37 @@
   margin-right: auto;
 }
 
-.app-shell .pp .pp-export {
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: var(--space-2);
+/* Row 1: count and month. Row 2: the three exports share the full width. */
+.app-shell .pp .pp-month {
   margin-left: auto;
 }
 
-.app-shell .pp .pp-export > svg {
-  flex-shrink: 0;
+.app-shell .pp .pp-export {
+  flex: 1 1 100%;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+  margin-left: 0;
+}
+
+.app-shell .pp .pp-export-label {
+  margin-right: var(--space-1);
   color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
 }
 
 .app-shell .pp .pp-export button {
+  flex: 1 1 0;
+  justify-content: center;
   min-height: var(--hit);
   padding: 0 var(--space-3);
+}
+
+/* Search: the frame draws the border once. The input inside is plain. */
+.app-shell .pp .transaction-search input {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
