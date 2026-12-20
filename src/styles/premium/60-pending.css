@@ -556,12 +556,14 @@
 
 /* Card actions: at 399 px and below, three buttons no longer fit on one row,
    so they wrap and share the width instead of running past the card edge. */
-@media (max-width: 399px) {
-  /* Past due and Collected stack, so seven-figure amounts show every digit. */
+@media (max-width: 339px) {
+  /* Past due and Collected sit side by side down to 340 px, then stack. */
   .app-shell .pp .pp-hero-stats {
     grid-template-columns: minmax(0, 1fr);
   }
+}
 
+@media (max-width: 399px) {
   .app-shell .pp .pp-secondary {
     display: flex;
     flex-wrap: wrap;
@@ -570,4 +572,47 @@
   .app-shell .pp .pp-secondary button {
     flex: 1 1 auto;
   }
+}
+
+/* ---------- Phase: Pending tab Stage 2 (spacing, filters, exports) ---------- */
+
+/* Same 16 px rhythm as Home. */
+.app-shell .pp.pending-module {
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+/* Search, status chips and the list bar read as one group. */
+.app-shell .pp .pp-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Count on the left; month and exports follow and wrap together on narrow phones. */
+.app-shell .pp .pp-toolbar {
+  gap: var(--space-2) var(--space-3);
+  margin-top: 0;
+}
+
+.app-shell .pp .pp-toolbar > p {
+  margin-right: auto;
+}
+
+.app-shell .pp .pp-export {
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.app-shell .pp .pp-export > svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.app-shell .pp .pp-export button {
+  min-height: var(--hit);
+  padding: 0 var(--space-3);
 }
