@@ -114,8 +114,12 @@ export default function CashEventForm({
   );
 
   return (
-    <section className="cash-section" id="cash-event-form">
-      <h3>{editingId ? "Edit Event" : "Create Event"}</h3>
+    <section
+      className="cash-section"
+      id="cash-event-form"
+      aria-labelledby="cash-event-form-title"
+    >
+      <h3 id="cash-event-form-title">{editingId ? "Edit Event" : "Create Event"}</h3>
 
       <form className="cash-form" onSubmit={onSave} noValidate>
         <div className="cash-form-grid">
