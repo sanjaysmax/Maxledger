@@ -1,5 +1,7 @@
 /*
-  Smart insights. Design tokens only. Cards are observations about the
+  Smart insights, base rules. Design tokens only. The card surface, stripe,
+  figure and group layout live in premium/120-insights-events.css, which loads
+  later and is the one place to change them. Cards are observations about the
   person's own records; colour is never the only signal (each has a label).
 */
 .si-page {
@@ -24,47 +26,6 @@
 
 .si-card {
   display: grid;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-left-width: 3px;
-  border-radius: var(--radius-lg);
-  background: linear-gradient(145deg, var(--surface-2), var(--surface));
-}
-
-.si-card.si-watch { border-left-color: var(--amber); }
-.si-card.si-info { border-left-color: var(--blue); }
-.si-card.si-good { border-left-color: var(--green); }
-
-.si-head {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
-.si-head h3 {
-  margin: 2px 0 0;
-  font-size: var(--text-section);
-  line-height: var(--leading-tight);
-  overflow-wrap: anywhere;
-}
-
-.si-icon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-pill);
-}
-
-.si-watch .si-icon { color: var(--amber); background: var(--amber-soft); }
-.si-info .si-icon { color: var(--blue); background: var(--blue-soft); }
-.si-good .si-icon { color: var(--green); background: var(--green-soft); }
-
-.si-tag {
-  color: var(--muted);
-  font-size: var(--text-caption);
 }
 
 .si-card > p {
@@ -75,20 +36,9 @@
   overflow-wrap: anywhere;
 }
 
-.si-title { flex: 1; min-width: 0; }
-
 .si-amount {
-  flex: none;
-  align-self: center;
-  max-width: 40%;
-  padding: 4px var(--space-3);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  font-size: var(--text-label);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
-  text-align: right;
 }
 
 .si-amount-neg { color: var(--red); }
