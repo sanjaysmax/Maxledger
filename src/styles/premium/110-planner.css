@@ -564,3 +564,53 @@
     border-top: 1px solid var(--border-subtle);
   }
 }
+
+/* ---------- Stage 2: calmer forecast layout ---------- */
+
+.pl-page .pl-nowarn {
+  margin: 0;
+  padding: 0 var(--space-1);
+}
+
+/* One card for the dated payments and receipts, with a quiet sub heading each. */
+.pl-page .pl-coming h4 {
+  margin: var(--space-2) 0 0;
+  color: var(--text-2);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+}
+
+/* Collapsed detail cards: one row until opened. */
+.pl-page .pl-fold {
+  padding-block: 0;
+}
+
+.pl-page .pl-fold > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--hit);
+  color: var(--text-2);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.pl-page .pl-fold > summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.pl-page .pl-fold[open] {
+  padding-bottom: var(--space-4);
+}
+
+.pl-page .pl-fold[open] > summary {
+  margin-bottom: var(--space-2);
+}
+
+.pl-page .pl-method p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-label);
+  line-height: var(--leading-body);
+}
