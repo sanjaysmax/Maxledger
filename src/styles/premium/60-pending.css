@@ -674,3 +674,46 @@
     border-left: 0;
   }
 }
+
+/* ---------- Phase: Pending tab Stage 4 (responsive) ---------- */
+
+/*
+  The status chips scroll sideways. A soft fade on the right edge shows there
+  are more, and the end padding lets the last chip scroll clear of the fade.
+*/
+.app-shell .pp .chip-row {
+  padding-right: var(--space-6);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--space-6)), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--space-6)), transparent);
+}
+
+/*
+  Very large outstanding amounts: the amount shrinks a step, and the Add button
+  moves below it instead of squeezing the figure or widening the page.
+*/
+.app-shell .pp .pp-hero-top {
+  flex-wrap: wrap;
+}
+
+.app-shell .pp .pp-hero-top > div {
+  flex: 1 1 auto;
+  min-width: auto;
+}
+
+.app-shell .pp .pp-hero .mx-money--display.mx-money--long {
+  font-size: clamp(1.5rem, 1rem + 2.6vw, 2.25rem);
+}
+
+.app-shell .pp .pp-hero .mx-money--display.mx-money--xlong {
+  font-size: clamp(1.25rem, 0.6rem + 3.4vw, 1.75rem);
+}
+
+/*
+  Side by side holds amounts up to about ₹99,99,999.99. Longer ones (crores)
+  stack Past due and Collected on phones so every digit shows.
+*/
+@media (max-width: 439px) {
+  .app-shell .pp .pp-hero-stats--wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
