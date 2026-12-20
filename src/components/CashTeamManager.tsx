@@ -31,8 +31,8 @@ export default function CashTeamManager({
   }
 
   return (
-    <section className="cash-section" id="cash-team">
-      <h3>Team Management</h3>
+    <section className="cash-section" id="cash-team" aria-labelledby="cash-team-title">
+      <h3 id="cash-team-title">Team Management</h3>
 
       <div className="cash-field" style={{ marginBottom: 12 }}>
         <label htmlFor="cash-search-team-members">Search Team Members</label>
