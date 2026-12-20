@@ -10,6 +10,7 @@ import { buildInsights } from "../services/insightsExtra";
 import {
   TONE_LABEL,
   countTones,
+  filterAnnouncement,
   filterChips,
   groupInsights,
   resolveFilter,
@@ -102,6 +103,10 @@ export default function SmartInsights({
 
       {items.length > 1 && chips.length > 2 && (
         <div className={rise}>
+          {/* Heard after the filter changes; nothing is read when the screen opens. */}
+          <p className="mx-sr-only" role="status">
+            {filterAnnouncement(active, counts, items.length)}
+          </p>
           <FilterChips
             chips={chips}
             value={active}
