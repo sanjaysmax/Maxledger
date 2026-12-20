@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  TONE_LABEL,
+  TONE_ORDER,
   countTones,
   filterAnnouncement,
   filterChips,
@@ -129,5 +131,51 @@ describe("filterAnnouncement", () => {
     expect(filterAnnouncement("info", counts, 3)).toBe(
       "Showing 1 insight: Worth knowing"
     );
+  });
+});
+
+describe("display constants", () => {
+  it("shows what needs attention first, and every tone has a label", () => {
+    expect(TONE_ORDER).toEqual(["watch", "info", "good"]);
+
+    for (const tone of TONE_ORDER) expect(TONE_LABEL[tone].length).toBeGreaterThan(0);
+  });
+});
+
+describe("edge cases", () => {
+  it("counts nothing for an empty list", () => {
+    expect(countTones([])).toEqual({ watch: 0, info: 0, good: 0 });
+  });
+
+  it("offers only All when there are no insights, and All always resolves", () => {
+    const chips = filterChips({ watch: 0, info: 0, good: 0 }, 0);
+
+    expect(chips.map(c => c.id)).toEqual(["all"]);
+    expect(resolveFilter("all", chips)).toBe("all");
+  });
+
+  it("keeps other insights when the savings-rate card is not present", () => {
+    const list = [item("savings-trend", "good"), item("other", "watch")];
+
+    expect(visibleInsights(list).map(i => i.id)).toEqual(["savings-trend", "other"]);
+  });
+
+  it("uses the singular for a single insight in All", () => {
+    expect(filterAnnouncement("all", { watch: 0, info: 1, good: 0 }, 1)).toBe(
+      "Showing all 1 insight"
+    );
+  });
+
+  it("announces zero when a chosen tone has no items", () => {
+    expect(filterAnnouncement("good", { watch: 1, info: 0, good: 0 }, 1)).toBe(
+      "Showing 0 insights: Going well"
+    );
+  });
+
+  it("does not change the list when grouping", () => {
+    const input = [item("a", "good"), item("b", "watch")];
+
+    groupInsights(input, "all");
+    expect(input.map(i => i.id)).toEqual(["a", "b"]);
   });
 });
