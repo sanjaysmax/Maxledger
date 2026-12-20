@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import CashCategoryManager from "./CashCategoryManager";
 import CashClientManager from "./CashClientManager";
 import CashEventHistory from "./CashEventHistory";
@@ -52,7 +52,6 @@ import {
   eventStatus,
   memberPaid,
   memberPending,
-  statusLabel,
   type PaymentFilter
 } from "../services/distributionMath";
 import { labelWithEmoji } from "../services/emoji";
@@ -197,6 +196,16 @@ export default function CashDistribution({
   const [customTo, setCustomTo] = useState(today());
   const [reportSearch, setReportSearch] = useState("");
 
+  // Opening the form (New Event, or Edit on a card far down the list) brings it into view.
+  useEffect(() => {
+    if (!formOpen) return;
+
+    document.getElementById("cash-event-form")?.scrollIntoView({
+      behavior: isReducedMotion() ? "auto" : "smooth",
+      block: "start"
+    });
+  }, [formOpen]);
+
   const stats = useMemo(() => totalsForEvents(distributions), [distributions]);
 
   const periodRange = useMemo(
@@ -245,13 +254,6 @@ export default function CashDistribution({
       key: "date",
       label: `Date: ${formatDate(filterDate)}`,
       clear: () => setFilterDate("")
-    });
-  }
-  if (paymentFilter !== "all") {
-    activeFilters.push({
-      key: "status",
-      label: `Status: ${statusLabel(paymentFilter)}`,
-      clear: () => setPaymentFilter("all")
     });
   }
   if (teamFilter !== "all") {
@@ -1238,11 +1240,8 @@ export default function CashDistribution({
       `}</style>
 
       <header className="cash-header">
-        <div>
-          <h2>Cash Distribution</h2>
-          <div className="cash-muted">
-            Track event payments, team allocations and pending balances.
-          </div>
+        <div className="cash-muted">
+          Track event payments, team allocations and pending balances.
         </div>
         <div className="cash-actions">
           <button className="cash-button cash-button-primary" onClick={startNew}>
@@ -1456,31 +1455,43 @@ export default function CashDistribution({
         periodSummary={periodSummary}
         periodPaymentCount={periodPayments.length}
       />
-      {/* Team member management */}
-      <CashTeamManager
-        teamMembers={teamMembers}
-        search={memberSearch}
-        onSearchChange={setMemberSearch}
-        onRename={saveTeamMemberEdit}
-        onDelete={deleteTeamMember}
-      />
-      {/* Client management */}
-      <CashClientManager
-        clients={eventClients}
-        counts={clientCounts}
-        onAdd={addClient}
-        onRename={saveClientEdit}
-        onDelete={deleteClient}
-      />
-      {/* Category management */}
-      <CashCategoryManager
-        categories={eventCategories}
-        counts={categoryCounts}
-        labelFor={categoryLabel}
-        onAdd={addCategory}
-        onRename={saveCategoryEdit}
-        onDelete={deleteCategory}
-      />
+      {/* Team, client and category lists live together, closed until needed. */}
+      <details className="cash-manage" id="cash-manage">
+        <summary>
+          <span className="cash-manage-title">
+            <strong>Manage lists</strong>
+            <small>
+              {teamMembers.length} team · {eventClients.length} clients ·{" "}
+              {eventCategories.length} categories
+            </small>
+          </span>
+        </summary>
+        {/* Team member management */}
+        <CashTeamManager
+          teamMembers={teamMembers}
+          search={memberSearch}
+          onSearchChange={setMemberSearch}
+          onRename={saveTeamMemberEdit}
+          onDelete={deleteTeamMember}
+        />
+        {/* Client management */}
+        <CashClientManager
+          clients={eventClients}
+          counts={clientCounts}
+          onAdd={addClient}
+          onRename={saveClientEdit}
+          onDelete={deleteClient}
+        />
+        {/* Category management */}
+        <CashCategoryManager
+          categories={eventCategories}
+          counts={categoryCounts}
+          labelFor={categoryLabel}
+          onAdd={addCategory}
+          onRename={saveCategoryEdit}
+          onDelete={deleteCategory}
+        />
+      </details>
 
       {/* Record Payment: a bottom sheet, the same as the add / edit transaction sheet */}
       {paymentTarget && (
