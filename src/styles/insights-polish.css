@@ -52,13 +52,23 @@
   border-right: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
   transform: rotate(45deg) translateY(-2px);
-  transition: transform 0.15s ease;
+  transition: transform var(--duration-fast) var(--ease-out);
 }
 .si-details[open] summary::after { transform: rotate(-135deg); }
 
+/* The explanation fades in when opened (opacity only). */
+.si-details[open] dl {
+  animation: mx-fade var(--duration-fast) var(--ease-out) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .si-details summary::after { transition: none; }
+  .si-details[open] dl { animation: none; }
 }
+
+/* Motion set to Reduced in Settings. */
+:root[data-motion="reduced"] .si-details summary::after { transition: none; }
+:root[data-motion="reduced"] .si-details[open] dl { animation: none; }
 
 .si-details summary {
   display: flex;
