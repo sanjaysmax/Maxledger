@@ -256,7 +256,7 @@ export function PendingWidget({
       </p>
 
       <div className="premium-pending-meta">
-        <span className="premium-pending-dot" />
+        <span className="premium-pending-dot" aria-hidden="true" />
         {activePayments.length} active payment
         {activePayments.length === 1 ? "" : "s"}
       </div>
