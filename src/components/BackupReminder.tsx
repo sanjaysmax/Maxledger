@@ -62,7 +62,7 @@ export default function BackupReminder({ data, onBackup }: Props) {
       : `Your last backup was ${status.daysSinceBackup} days ago.`;
 
   return (
-    <section className="backup-reminder" role="status">
+    <section className="backup-reminder" aria-label="Backup reminder">
       <ShieldAlert aria-hidden="true" />
 
       <div className="backup-reminder-text">
