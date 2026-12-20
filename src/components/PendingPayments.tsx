@@ -36,14 +36,14 @@ import MoneyText from "./MoneyText";
 import PendingCard from "./PendingCard";
 import PendingSheet from "./PendingSheet";
 import { PendingFields, ReceiveFields } from "./PendingFields";
+import { RANGE_PRESETS, type RangePreset } from "../services/dateRanges";
+import { useToday } from "../hooks/useToday";
 import {
-  RANGE_PRESETS,
-  rangeForPreset,
-  toIsoDate,
-  type RangePreset
-} from "../services/dateRanges";
+  buildPendingList,
+  PENDING_FILTER_LABELS,
+  type PendingFilterId
+} from "../services/pendingList";
 import {
-  localToday,
   outstandingAmount,
   pendingStatusKey,
   receivedTotal,
@@ -82,33 +82,6 @@ type SheetState = { kind: "add" } | { kind: "receive" | "edit"; id: string } | n
 // The card entrance plays once per app session, not on every visit.
 let pendingEntrancePlayed = false;
 
-// A payment belongs to the month of its expected receiving date. If that is
-// not set it falls back to the event date, then to the day it was added.
-const referenceDate = (payment: PendingPayment) =>
-  payment.expectedDate ||
-  payment.eventAttendedDate ||
-  toIsoDate(new Date(payment.createdAt));
-
-const statusOrder = [
-  "current",
-  "all",
-  "pending",
-  "partially_paid",
-  "overdue",
-  "paid",
-  "cancelled"
-] as const;
-
-const statusLabels: Record<(typeof statusOrder)[number], string> = {
-  current: "Pending now",
-  all: "All",
-  pending: "Pending",
-  partially_paid: "Partially paid",
-  overdue: "Overdue",
-  paid: "Paid",
-  cancelled: "Cancelled"
-};
-
 export default function PendingPayments({
   payments,
   categories = NO_CATEGORIES,
@@ -126,7 +99,7 @@ export default function PendingPayments({
   const [newClients, setNewClients] = useState<string[]>([]);
   const [editClients, setEditClients] = useState<string[]>([]);
   // Starts on payments that are still owed (pending, partly paid or overdue).
-  const [filter, setFilter] = useState("current");
+  const [filter, setFilter] = useState<PendingFilterId>("current");
   const [search, setSearch] = useState("");
   const [datePreset, setDatePreset] = useState<RangePreset>("all");
   const receiveLock = useRef(false);
@@ -302,70 +275,18 @@ export default function PendingPayments({
   const deferredSearch = useDeferredValue(search);
   const query = deferredSearch.trim().toLowerCase();
 
-  // Overdue depends on the day, so a new day recomputes the lists.
-  const todayKey = localToday();
+  // Overdue depends on the day. useToday changes at midnight, so lists, cards
+  // and totals update without a reload.
+  const todayKey = useToday();
 
-  // Status counts follow the date range and search, so each chip shows what it would give you.
-  const { statusChips, filteredPayments } = useMemo(() => {
-    const range = rangeForPreset(datePreset);
-
-    const inDateRange = (payment: PendingPayment) => {
-      if (datePreset === "all") return true;
-      const date = referenceDate(payment);
-      return date >= range.from && date <= range.to;
-    };
-
-    const matchesSearch = (payment: PendingPayment) =>
-      !query ||
-      payment.customerName.toLowerCase().includes(query) ||
-      (payment.clientName || "").toLowerCase().includes(query) ||
-      (payment.location || "").toLowerCase().includes(query) ||
-      (payment.notes || "").toLowerCase().includes(query) ||
-      String(payment.expectedAmount).includes(query);
-
-    const baseList = payments.filter(
-      payment => inDateRange(payment) && matchesSearch(payment)
-    );
-
-    // "current" means still owed: pending, partly paid or overdue.
-    const matchesStatus = (payment: PendingPayment, id: string) => {
-      if (id === "all") return true;
-      const status = pendingStatusKey(payment);
-      if (id === "current") return status !== "paid" && status !== "cancelled";
-      return status === id;
-    };
-
-    const chips = statusOrder.map(id => ({
-      id,
-      label: statusLabels[id],
-      count:
-        id === "all"
-          ? baseList.length
-          : baseList.filter(payment => matchesStatus(payment, id)).length
-    }));
-
-    // Soonest expected receiving date first. Payments with no date go last.
-    const shown = baseList
-      .filter(payment => matchesStatus(payment, filter))
-      .sort((x, y) => {
-        if (x.expectedDate !== y.expectedDate) {
-          if (!x.expectedDate) return 1;
-          if (!y.expectedDate) return -1;
-          return x.expectedDate.localeCompare(y.expectedDate);
-        }
-        return x.createdAt - y.createdAt;
-      });
-
-    return { statusChips: chips, filteredPayments: shown };
-    // todayKey is read through pendingStatusKey, so it must trigger a recompute.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [payments, datePreset, query, filter, todayKey]);
+  const { statusChips, filteredPayments } = useMemo(
+    () => buildPendingList({ payments, datePreset, query, filter, today: todayKey }),
+    [payments, datePreset, query, filter, todayKey]
+  );
 
   // Describes what is on screen so the PDF header says what it contains.
   const exportLabel = [
-    filter === "all"
-      ? "All payments"
-      : statusLabels[filter as (typeof statusOrder)[number]],
+    filter === "all" ? "All payments" : PENDING_FILTER_LABELS[filter],
     datePreset === "all"
       ? ""
       : RANGE_PRESETS.find(preset => preset.id === datePreset)?.label || "",
@@ -377,12 +298,14 @@ export default function PendingPayments({
   // Summary numbers ignore cancelled payments. "Overdue" includes partly paid
   // payments whose date has passed, so the number matches what is still owed late.
   const { lateCount, lateTotal, collectedTotal, billedTotal } = useMemo(() => {
-    const active = payments.filter(payment => pendingStatusKey(payment) !== "cancelled");
+    const active = payments.filter(
+      payment => pendingStatusKey(payment, todayKey) !== "cancelled"
+    );
     const late = active.filter(
       payment =>
         remainingAmount(payment) > 0 &&
         Boolean(payment.expectedDate) &&
-        payment.expectedDate < localToday()
+        payment.expectedDate < todayKey
     );
     return {
       lateCount: late.length,
@@ -390,8 +313,6 @@ export default function PendingPayments({
       collectedTotal: sumMoney(active.map(receivedTotal)),
       billedTotal: sumMoney(active.map(payment => payment.expectedAmount))
     };
-    // todayKey is read through localToday, so a new day recomputes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [payments, todayKey]);
 
   // The payment the receive or edit sheet is about.
@@ -480,7 +401,7 @@ export default function PendingPayments({
         <FilterChips
           label="Payment status"
           chips={statusChips}
-          value={filter as (typeof statusOrder)[number]}
+          value={filter}
           onChange={setFilter}
         />
 
@@ -582,6 +503,7 @@ export default function PendingPayments({
             <PendingCard
               key={payment.id}
               payment={payment}
+              today={todayKey}
               categories={categories}
               rise={entering && index < 6}
               onReceive={openReceiveForm}
