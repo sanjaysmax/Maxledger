@@ -210,6 +210,7 @@ function PendingCard({
         <button
           type="button"
           className="pp-primary mx-btn mx-btn--primary mx-btn--block"
+          aria-label={`Record received for ${payment.customerName}`}
           onClick={() => onReceive(payment.id)}
         >
           <CheckCircle size={18} strokeWidth={1.5} /> Record received
