@@ -151,6 +151,15 @@
   color: var(--text);
 }
 
+/* The page grid already spaces its blocks; the shared chip row adds its own margin. */
+.si-page .chip-row { margin-bottom: 0; }
+
+/* Narrow phones (320 to 350 px): a smaller figure and less padding keep large rupee amounts on one line. */
+@media (max-width: 350px) {
+  .si-page .si-hero { --mx-pad: var(--space-4); }
+  .si-page .si-amount { font-size: var(--text-section); }
+}
+
 /* ---------- Event Profit: plain layout inside an event card ---------- */
 
 .ep-panel {
