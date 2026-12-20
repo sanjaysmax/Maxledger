@@ -40,6 +40,8 @@ const STATUS_BADGE: Record<PendingStatusKey, string> = {
 
 interface Props {
   payment: PendingPayment;
+  /** Today as "YYYY-MM-DD". A new day redraws the card so status and due line update. */
+  today: string;
   categories: Category[];
   /** Plays the card entrance and the progress fill (first visit of the session, first cards only). */
   rise: boolean;
@@ -56,6 +58,7 @@ interface Props {
  */
 function PendingCard({
   payment,
+  today,
   categories,
   rise,
   onReceive,
@@ -63,11 +66,17 @@ function PendingCard({
   onCancel,
   onDelete
 }: Props) {
-  const status = pendingStatusKey(payment);
+  const status = pendingStatusKey(payment, today);
   const received = receivedTotal(payment);
   const remaining = remainingAmount(payment);
   const percent = progressPercent(payment.expectedAmount, received);
-  const due = dueInfo(payment, status);
+  const due = dueInfo(payment, status, today);
+  const amountTexts = [
+    rupees(payment.expectedAmount),
+    rupees(received),
+    rupees(remaining)
+  ];
+  const wideAmounts = amountTexts.some(text => text.length > 8);
   const canReceive = status !== "paid" && status !== "cancelled";
   const titleId = `pending-title-${payment.id}`;
 
@@ -78,7 +87,9 @@ function PendingCard({
     >
       <div className="pp-card-top">
         <div className="pp-card-title">
-          <h3 id={titleId}>{payment.customerName}</h3>
+          <h3 id={titleId} className="pp-name" title={payment.customerName}>
+            {payment.customerName}
+          </h3>
           {due && (
             <p className={`pp-due pp-due-${due.tone}`}>
               <CalendarDays size={14} strokeWidth={1.5} aria-hidden="true" /> {due.text}
@@ -125,13 +136,11 @@ function PendingCard({
         </span>
       </div>
 
-      <p className="pp-category">
-        {labelWithEmoji(
-          payment.category || DEFAULT_INCOME_CATEGORY,
-          categories,
-          "income"
-        )}
-      </p>
+      {payment.category && payment.category !== DEFAULT_INCOME_CATEGORY && (
+        <p className="pp-category">
+          {labelWithEmoji(payment.category, categories, "income")}
+        </p>
+      )}
 
       {payment.notes && <p className="pp-notes">{payment.notes}</p>}
 
@@ -152,7 +161,9 @@ function PendingCard({
         </div>
       </div>
 
-      <div className="pending-amounts pp-amounts">
+      <div
+        className={`pending-amounts pp-amounts${wideAmounts ? " pp-amounts--wide" : ""}`}
+      >
         <div>
           <span>Expected</span>
           <strong>
@@ -234,7 +245,7 @@ function PendingCard({
           aria-label={`Delete payment for ${payment.customerName}`}
           onClick={() => onDelete(payment.id)}
         >
-          <Trash2 size={18} strokeWidth={1.5} /> Delete
+          <Trash2 size={16} strokeWidth={1.5} /> Delete
         </button>
       </div>
     </article>
