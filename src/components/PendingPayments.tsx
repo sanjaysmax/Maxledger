@@ -412,7 +412,7 @@ export default function PendingPayments({
         />
 
         <div className="pp-listbar pp-toolbar">
-          <p aria-live="polite">
+          <p aria-live="polite" aria-atomic="true">
             {filteredPayments.length === payments.length
               ? plural(payments.length, "payment")
               : `${filteredPayments.length} of ${payments.length} payments`}
