@@ -614,3 +614,57 @@
   font-size: var(--text-label);
   line-height: var(--leading-body);
 }
+
+/* ---------- Stage 3: show all upcoming items ---------- */
+
+.pl-page .pl-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font: inherit;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  touch-action: manipulation;
+}
+
+.pl-page .pl-more:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ---------- Stage 4: narrow screens and entrance ---------- */
+
+/* A very long balance (crores) steps down so it never runs off a small phone. */
+.pl-page .pl-hero-amount--long {
+  font-size: clamp(1.5rem, 7.6vw, 2rem);
+}
+
+/* Three small figures in the hero may wrap inside their own column. */
+.pl-page .pl-hero dl > div {
+  min-width: 0;
+}
+
+.pl-page .pl-hero dd {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Two date fields are too tight side by side on the smallest phones. */
+@media (max-width: 360px) {
+  .pl-page .pl-custom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Stage 5: valid definition list markup ---------- */
+
+/* The small note under each figure is its own <dd>, so it keeps the quiet look. */
+.pl-page .pl-stats dd.pl-stat-note {
+  font-size: var(--text-caption);
+  font-weight: normal;
+  white-space: normal;
+}
