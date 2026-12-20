@@ -85,8 +85,12 @@ export default function CashExportCard({
   runExport
 }: Props) {
   return (
-    <section className="cash-section" id="cash-export">
-      <h3>Export</h3>
+    <section
+      className="cash-section"
+      id="cash-export"
+      aria-labelledby="cash-export-title"
+    >
+      <h3 id="cash-export-title">Export</h3>
       <div className="cash-muted" style={{ marginBottom: 12 }}>
         Download events or the team list as Excel, PDF or CSV. Choose a period, and
         optionally narrow it to one category or one team member.
