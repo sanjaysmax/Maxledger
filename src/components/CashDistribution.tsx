@@ -10,6 +10,7 @@ import CashTeamManager from "./CashTeamManager";
 import CountUp from "./CountUp";
 import MoneyText from "./MoneyText";
 import { useBackClose } from "../hooks/useBackClose";
+import { useStableCallback } from "../hooks/useStableCallback";
 import {
   categoryNames,
   clearCategoryOnEvents,
@@ -205,6 +206,8 @@ export default function CashDistribution({
       behavior: isReducedMotion() ? "auto" : "smooth",
       block: "start"
     });
+    // Keyboard and screen-reader users land in the form, not on the button.
+    document.getElementById("cash-event-name")?.focus({ preventScroll: true });
   }, [formOpen]);
 
   const stats = useMemo(() => totalsForEvents(distributions), [distributions]);
@@ -901,6 +904,15 @@ export default function CashDistribution({
     });
   }
 
+  // Stable handlers for the memoised event cards: each always runs the latest
+  // version, so typing in the form no longer re-renders every card.
+  const stableOpenPayment = useStableCallback(openPayment);
+  const stablePayAll = useStableCallback(payAllPendingMembers);
+  const stableDeletePayment = useStableCallback(deletePayment);
+  const stableOpenEdit = useStableCallback(openEditEvent);
+  const stableDuplicate = useStableCallback(duplicateEvent);
+  const stableDelete = useStableCallback(deleteEvent);
+
   const collectedPercent =
     stats.allocated > 0 ? Math.min(100, (stats.paid / stats.allocated) * 100) : 0;
 
@@ -911,7 +923,13 @@ export default function CashDistribution({
           Track event payments, team allocations and pending balances.
         </div>
         <div className="cash-actions">
-          <button className="cash-button cash-button-primary" onClick={startNew}>
+          <button
+            type="button"
+            className="cash-button cash-button-primary"
+            aria-expanded={formOpen}
+            aria-controls={formOpen ? "cash-event-form" : undefined}
+            onClick={startNew}
+          >
             + New Event
           </button>
           <button type="button" className="cash-button" onClick={scrollToExport}>
@@ -920,7 +938,11 @@ export default function CashDistribution({
         </div>
       </header>
 
-      <div className="cx-hero mx-card mx-card--hero">
+      <div
+        className="cx-hero mx-card mx-card--hero"
+        role="region"
+        aria-label="Cash summary"
+      >
         <p className="cx-eyebrow">Total Pending</p>
         <strong className="cx-hero-amount">
           <CountUp value={stats.pending} id="cash-pending">
@@ -1060,12 +1082,12 @@ export default function CashDistribution({
         moreMenuEventId={moreMenuEventId}
         setMoreMenuEventId={setMoreMenuEventId}
         startNew={startNew}
-        openPayment={openPayment}
-        payAllPendingMembers={payAllPendingMembers}
-        deletePayment={deletePayment}
-        openEditEvent={openEditEvent}
-        duplicateEvent={duplicateEvent}
-        deleteEvent={deleteEvent}
+        openPayment={stableOpenPayment}
+        payAllPendingMembers={stablePayAll}
+        deletePayment={stableDeletePayment}
+        openEditEvent={stableOpenEdit}
+        duplicateEvent={stableDuplicate}
+        deleteEvent={stableDelete}
         filteredEventCount={filteredEvents.length}
         onClearFilters={() => {
           setEventSearch("");
