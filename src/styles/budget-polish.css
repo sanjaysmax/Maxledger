@@ -308,7 +308,7 @@
 :root[data-motion="reduced"] .budget-page.bm .bm-bar span { transition: none; }
 
 
-/* ---------- Phase 5: budget ring ---------- */
+/* ---------- Card layout ---------- */
 .budget-page.bm .bm-card-main {
   display: flex;
   align-items: center;
@@ -317,45 +317,3 @@
 }
 
 .budget-page.bm .bm-card-figures { display: grid; gap: 6px; min-width: 0; }
-
-.budget-page.bm .bm-ring {
-  position: relative;
-  flex: none;
-  width: 64px;
-  height: 64px;
-  color: var(--green);
-}
-
-.budget-page.bm .bm-ring-near { color: var(--amber); }
-.budget-page.bm .bm-ring-over { color: var(--red); }
-
-.budget-page.bm .bm-ring svg { display: block; transform: rotate(-90deg); }
-
-.budget-page.bm .bm-ring circle {
-  fill: none;
-  stroke-width: 5;
-}
-
-.budget-page.bm .bm-ring-track { stroke: var(--border-strong); }
-
-.budget-page.bm .bm-ring-fill {
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  animation: bm-ring-draw 600ms var(--ease-out) both;
-}
-
-@keyframes bm-ring-draw {
-  from { stroke-dashoffset: 1; }
-}
-
-.budget-page.bm .bm-ring span {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--text);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-medium);
-  font-variant-numeric: tabular-nums lining-nums;
-}
