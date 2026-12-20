@@ -47,8 +47,12 @@ export default function CashCategoryManager({
   }
 
   return (
-    <section className="cash-section" id="cash-categories">
-      <h3>Category Management</h3>
+    <section
+      className="cash-section"
+      id="cash-categories"
+      aria-labelledby="cash-categories-title"
+    >
+      <h3 id="cash-categories-title">Category Management</h3>
 
       <div className="cash-field" style={{ marginBottom: 12 }}>
         <label htmlFor="cash-new-category">Add Category</label>
