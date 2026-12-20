@@ -107,7 +107,11 @@ export default function CashEventHistory({
   deleteEvent
 }: Props) {
   return (
-    <section className="cash-section" id="cash-history">
+    <section
+      className="cash-section"
+      id="cash-history"
+      aria-labelledby="cash-history-title"
+    >
       <CashEventFilters
         eventCount={filteredEventCount}
         eventSearch={eventSearch}
