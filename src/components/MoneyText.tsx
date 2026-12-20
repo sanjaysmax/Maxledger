@@ -21,10 +21,11 @@ export default function MoneyText({
   const minus = text.startsWith("−") ? "−" : "";
   const rest = minus ? text.slice(1) : text;
   const hasSign = rest.startsWith("₹");
+  const shownLength = (sizeFrom ?? text).length;
 
   return (
     <span
-      className={`mx-money${(sizeFrom ?? text).length > 11 ? " mx-money--long" : ""} ${className}`.trim()}
+      className={`mx-money${shownLength > 14 ? " mx-money--xlong" : shownLength > 11 ? " mx-money--long" : ""} ${className}`.trim()}
     >
       {minus}
       {hasSign && <span className="mx-money-sym">{"₹"}</span>}
