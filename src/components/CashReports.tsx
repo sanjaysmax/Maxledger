@@ -68,11 +68,15 @@ export default function CashReports({
   periodPaymentCount
 }: Props) {
   return (
-    <section className="cash-section cash-report-shell" id="cash-reports">
+    <section
+      className="cash-section cash-report-shell"
+      id="cash-reports"
+      aria-labelledby="cash-reports-title"
+    >
       <div className="cash-report-hero">
         <div>
           <div className="cash-report-eyebrow">✦ Insights dashboard</div>
-          <h2>Reports &amp; Analytics</h2>
+          <h2 id="cash-reports-title">Reports &amp; Analytics</h2>
           <p>Understand team payouts, event performance and outstanding balances.</p>
         </div>
         <div className="cash-report-tabs">
