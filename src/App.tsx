@@ -47,6 +47,7 @@ import {
 import { trapTab } from "./services/sheetKeys";
 import { useSheetLifecycle } from "./hooks/useSheetLifecycle";
 import { useTransactionFilters } from "./hooks/useTransactionFilters";
+import { loadBalanceVisible, saveBalanceVisible } from "./services/balanceVisibility";
 import { useDataHandlers } from "./hooks/useDataHandlers";
 import { useUndoDelete } from "./hooks/useUndoDelete";
 import { useCloudSync } from "./hooks/useCloudSync";
@@ -79,7 +80,23 @@ let homeListPlayed = false;
 export default function App() {
   const [data, setData] = useState<AppData>(EMPTY_DATA);
   const [loaded, setLoaded] = useState(false);
-  const [balanceVisible, setBalanceVisible] = useState(true);
+  // null until the saved eye choice is read. Amounts stay hidden until then, so
+  // a person who chose "hide" never sees a flash of their balance on launch.
+  const [balanceChoice, setBalanceChoice] = useState<boolean | null>(null);
+  const balanceVisible = balanceChoice ?? false;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void loadBalanceVisible().then(saved => {
+      // A tap on the eye before this finishes wins over the saved value.
+      if (!cancelled) setBalanceChoice(current => current ?? saved);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("home");
@@ -717,7 +734,11 @@ export default function App() {
         onRetrySync={retrySync}
         onOpenHelp={() => openHelp()}
         balanceVisible={balanceVisible}
-        onToggleBalance={() => setBalanceVisible(value => !value)}
+        onToggleBalance={() => {
+          const next = !balanceVisible;
+          setBalanceChoice(next);
+          void saveBalanceVisible(next);
+        }}
       />
 
       {storageError && (
