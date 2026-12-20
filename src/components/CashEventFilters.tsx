@@ -1,7 +1,15 @@
 import type { Dispatch, SetStateAction } from "react";
+import FilterChips, { type FilterChip } from "./FilterChips";
 import { NO_CATEGORY } from "../services/eventCategories";
 import type { PaymentFilter } from "../services/distributionMath";
 import type { TeamMember } from "../types";
+
+const PAYMENT_CHIPS: FilterChip<PaymentFilter>[] = [
+  { id: "all", label: "All" },
+  { id: "unpaid", label: "Pending" },
+  { id: "partial", label: "Partial" },
+  { id: "paid", label: "Paid" }
+];
 
 interface Props {
   /** How many events pass the filters now. */
@@ -58,7 +66,7 @@ export default function CashEventFilters({
     <>
       <div className="cash-section-head">
         <div>
-          <h2>Event History</h2>
+          <h2 id="cash-history-title">Event History</h2>
           <p>View, manage, and track every event payment.</p>
         </div>
         <span className="cash-badge">{eventCount} events</span>
@@ -97,17 +105,14 @@ export default function CashEventFilters({
             onChange={e => setFilterDate(e.target.value)}
           />
 
-          <select
-            aria-label="Filter by payment status"
-            className="cash-input"
-            value={paymentFilter}
-            onChange={e => setPaymentFilter(e.target.value as PaymentFilter)}
-          >
-            <option value="all">All payment statuses</option>
-            <option value="paid">Fully paid</option>
-            <option value="unpaid">Pending payments</option>
-            <option value="partial">Partially paid</option>
-          </select>
+          <div className="cash-filter-status">
+            <FilterChips
+              chips={PAYMENT_CHIPS}
+              value={paymentFilter}
+              onChange={setPaymentFilter}
+              label="Filter by payment status"
+            />
+          </div>
           <select
             aria-label="Sort events"
             className="cash-input"
