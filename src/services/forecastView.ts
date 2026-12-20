@@ -56,3 +56,19 @@ export function flowBarWidths(
     expensePct: width(bucket.expensePaise)
   }));
 }
+
+/**
+ * The periods that have something in them, each with its place in the full
+ * list (so its bar width is still looked up correctly), and how many empty
+ * periods were left out. Display only: no amount is changed.
+ */
+export function visibleBuckets(buckets: Bucket[]): {
+  items: Array<{ bucket: Bucket; index: number }>;
+  hidden: number;
+} {
+  const items = buckets
+    .map((bucket, index) => ({ bucket, index }))
+    .filter(({ bucket }) => bucket.incomePaise !== 0 || bucket.expensePaise !== 0);
+
+  return { items, hidden: buckets.length - items.length };
+}
