@@ -92,3 +92,17 @@ export function groupInsights(
     .map(tone => ({ tone, entries: items.filter(item => item.tone === tone) }))
     .filter(group => group.entries.length > 0);
 }
+
+/** What a screen reader hears after the filter changes. */
+export function filterAnnouncement(
+  active: ToneFilter,
+  counts: ToneCounts,
+  total: number
+): string {
+  const shown = active === "all" ? total : counts[active];
+  const noun = shown === 1 ? "insight" : "insights";
+
+  return active === "all"
+    ? `Showing all ${shown} ${noun}`
+    : `Showing ${shown} ${noun}: ${TONE_LABEL[active]}`;
+}
