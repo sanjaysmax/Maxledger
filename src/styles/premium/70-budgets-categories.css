@@ -51,8 +51,35 @@
   opacity: 0.5;
 }
 
+/* One compact row: arrow, month, arrow. The label is read aloud only. */
 .app-shell .budget-page.bm7 .bm-month-nav .budget-month-picker {
+  align-items: center;
+  gap: var(--space-2);
   min-height: var(--hit);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.app-shell .budget-page.bm7 .bm-month-nav .budget-month-picker > svg {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  background: none;
+  color: var(--green);
+}
+
+.app-shell .budget-page.bm7 .bm-month-nav .budget-month-picker > div {
+  display: block;
+}
+
+.app-shell .budget-page.bm7 .bm-month-nav .budget-month-picker input {
+  min-height: var(--hit);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 /* ---------- Hero: the one bright element ---------- */
@@ -434,27 +461,14 @@
   color: inherit;
 }
 
-/* ---------- Ring: used share. Status colour plus the percent as text. ---------- */
+/* ---------- Used share: the percent as text; the bar below carries the colour. ---------- */
 
-.app-shell .budget-page.bm7 .bm-ring {
-  color: var(--green);
-}
-
-.app-shell .budget-page.bm7 .bm-ring-near {
-  color: var(--amber);
-}
-
-.app-shell .budget-page.bm7 .bm-ring-over {
-  color: var(--red);
-}
-
-.app-shell .budget-page.bm7 .bm-ring-track {
-  stroke: var(--surface-3);
-}
-
-.app-shell .budget-page.bm7 .bm-ring span {
-  font-size: var(--text-caption);
-  font-weight: var(--weight-medium);
+.app-shell .budget-page.bm7 .bm-pct {
+  flex: none;
+  color: var(--bm-accent, var(--green));
+  font-size: var(--text-money);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* ---------- Focus ---------- */
@@ -740,8 +754,4 @@
 :root[data-motion="reduced"] .app-shell .budget-page.bm7 .chip-row .filter-chip:active,
 :root[data-motion="reduced"] .app-shell .category-manager.cm7 button:active {
   transform: none;
-}
-
-:root[data-motion="reduced"] .app-shell .budget-page.bm7 .bm-ring-fill {
-  animation: none;
 }
