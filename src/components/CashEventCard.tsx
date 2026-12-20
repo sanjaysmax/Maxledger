@@ -1,3 +1,5 @@
+import { useEffect, useRef, type KeyboardEvent } from "react";
+import { ChevronDown } from "lucide-react";
 import EventProfit from "./EventProfit";
 import MoneyText from "./MoneyText";
 import {
@@ -166,6 +168,59 @@ export default function CashEventCard({
   const paid = eventPaid(event);
   const pending = eventPending(event);
   const paidPercent = allocated > 0 ? Math.min((paid / allocated) * 100, 100) : 0;
+  const moreRef = useRef<HTMLDivElement>(null);
+  const closeMenuRef = useRef(onCloseMenu);
+
+  useEffect(() => {
+    closeMenuRef.current = onCloseMenu;
+  });
+
+  // An open More menu closes on a tap outside it or on Escape, and the first
+  // item takes focus so the arrow keys work straight away.
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const root = moreRef.current;
+    root?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (root && !root.contains(event.target as Node)) closeMenuRef.current();
+    };
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      closeMenuRef.current();
+      root?.querySelector<HTMLElement>("[aria-haspopup]")?.focus();
+    };
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
+
+  function onMenuKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
+    if (!keys.includes(event.key)) return;
+
+    const items = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]')
+    );
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    const next =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? items.length - 1
+          : event.key === "ArrowDown"
+            ? (at + 1) % items.length
+            : (at - 1 + items.length) % items.length;
+
+    event.preventDefault();
+    items[next]?.focus();
+  }
 
   return (
     <article
@@ -185,6 +240,9 @@ export default function CashEventCard({
 
           <div className="cash-event-meta">
             <span>{formatDate(event.eventAttendedDate)}</span>
+            <span>
+              {event.members.length} member{event.members.length === 1 ? "" : "s"}
+            </span>
             {event.expectedPaymentDate && pending > 0 && (
               <span>💰 Expected {formatDate(event.expectedPaymentDate)}</span>
             )}
@@ -228,10 +286,6 @@ export default function CashEventCard({
             <MoneyText text={money(pending)} className="mx-money--fit" />
           </strong>
         </div>
-        <div>
-          <span>Members</span>
-          <strong>{event.members.length}</strong>
-        </div>
       </div>
 
       <div
@@ -243,20 +297,6 @@ export default function CashEventCard({
         aria-valuenow={Math.round(paidPercent)}
       >
         <span className="cx-bar-fill mx-grow-x" style={{ width: `${paidPercent}%` }} />
-      </div>
-
-      <div className="cx-counts">
-        {(["paid", "partial", "unpaid"] as const).map(key => {
-          const count = event.members.filter(
-            member => memberStatus(member) === key
-          ).length;
-
-          return count > 0 ? (
-            <span key={key} className={`cx-mark cx-mark-${key} mx-badge ${CX_TONE[key]}`}>
-              {count} {statusLabel(key).toLowerCase()}
-            </span>
-          ) : null;
-        })}
       </div>
 
       {!expanded && pending > 0 && (
@@ -301,7 +341,7 @@ export default function CashEventCard({
           </button>
         )}
 
-        <div className="cash-more">
+        <div className="cash-more" ref={moreRef}>
           <button
             className="cash-btn cash-btn-secondary"
             type="button"
@@ -309,11 +349,11 @@ export default function CashEventCard({
             aria-expanded={menuOpen}
             onClick={onToggleMenu}
           >
-            More ▾
+            More <ChevronDown size={16} aria-hidden="true" />
           </button>
 
           {menuOpen && (
-            <div className="cash-more-menu" role="menu">
+            <div className="cash-more-menu" role="menu" onKeyDown={onMenuKeyDown}>
               <button
                 type="button"
                 role="menuitem"
