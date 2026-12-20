@@ -62,7 +62,7 @@ const TransactionRow = memo(function TransactionRow({
       <button
         type="button"
         className="tx-main"
-        aria-label={`Edit ${item.title}`}
+        aria-label={`Edit ${item.title}, ${item.type} ${money(item.amount)}, ${item.category}`}
         onClick={() => onEdit(item)}
       >
         <span className={`tx-icon ${item.type}`}>
