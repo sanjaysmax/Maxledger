@@ -17,23 +17,17 @@ import type {
 } from "../types";
 import { isReducedMotion } from "../services/motionPref";
 import { calculateTotals } from "../services/totals";
-import { subMoney, sumMoney } from "../services/money";
+import { sumMoney } from "../services/money";
 import { moveInOrder } from "../services/dashboardOrder";
+import {
+  DEFAULT_PREFERENCES as DEFAULTS,
+  normalizePreferences,
+  pendingAmount,
+  type Preferences,
+  type WidgetId
+} from "../services/dashboardPreferences";
+import { useToday } from "../hooks/useToday";
 import { BalanceWidget, PendingWidget, RecentWidget } from "./DashboardWidgets";
-
-type WidgetId = "balance" | "recent" | "pending";
-type WidgetSize = "compact" | "expanded";
-
-/** What is still to be received on a payment, never below zero. Exact in paise. */
-function pendingAmount(payment: PendingPayment): number {
-  return Math.max(
-    0,
-    subMoney(
-      payment.expectedAmount,
-      sumMoney(payment.receipts.map(receipt => receipt.amount))
-    )
-  );
-}
 
 interface Props {
   balance: number;
@@ -50,65 +44,9 @@ interface Props {
   onAddExpense?: () => void;
 }
 
-interface Preferences {
-  order: WidgetId[];
-  visible: Record<WidgetId, boolean>;
-  sizes: Record<WidgetId, WidgetSize>;
-}
-
-const DEFAULTS: Preferences = {
-  order: ["balance", "recent", "pending"],
-  visible: {
-    balance: true,
-    // The Transactions list sits below the dashboard and shows the same
-    // entries. The owner chose to keep this widget visible by default; it can
-    // still be hidden under Customise.
-    recent: true,
-    pending: true
-  },
-  sizes: {
-    balance: "compact",
-    recent: "expanded",
-    pending: "compact"
-  }
-};
-
 // Settings now live in the main data (so they sync and are backed up).
 // This key is only read once to carry over settings saved by older versions.
 const STORAGE_KEY = "maxledger_dashboard_preferences_v1";
-
-const WIDGET_IDS: WidgetId[] = ["balance", "recent", "pending"];
-
-function normalizePreferences(raw: unknown): Preferences {
-  const parsed = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-
-  const savedOrder = Array.isArray(parsed.order)
-    ? parsed.order.filter((id): id is WidgetId => WIDGET_IDS.includes(id as WidgetId))
-    : [];
-
-  const visibleRaw = (parsed.visible || {}) as Record<string, unknown>;
-  const sizesRaw = (parsed.sizes || {}) as Record<string, unknown>;
-
-  const visible = { ...DEFAULTS.visible };
-  const sizes = { ...DEFAULTS.sizes };
-
-  for (const id of WIDGET_IDS) {
-    if (typeof visibleRaw[id] === "boolean") {
-      visible[id] = visibleRaw[id] as boolean;
-    }
-
-    if (sizesRaw[id] === "compact" || sizesRaw[id] === "expanded") {
-      sizes[id] = sizesRaw[id] as WidgetSize;
-    }
-  }
-
-  return {
-    // Remove duplicates and make sure no widget can ever go missing.
-    order: Array.from(new Set([...savedOrder, ...WIDGET_IDS])),
-    visible,
-    sizes
-  };
-}
 
 const LABELS: Record<WidgetId, string> = {
   balance: "Balance overview",
@@ -251,10 +189,13 @@ function CustomDashboard({
     return { activePayments: active, outstanding: sumMoney(active.map(pendingAmount)) };
   }, [pendingPayments]);
 
-  // This month, by local date.
-  const now = new Date();
-  const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  const monthName = now.toLocaleDateString("en-IN", { month: "long" });
+  // This month, by local date. useToday changes at midnight, so the card rolls
+  // over to the new month even if the app stays open.
+  const today = useToday();
+  const monthKey = today.slice(0, 7);
+  const monthName = new Date(`${today}T00:00:00`).toLocaleDateString("en-IN", {
+    month: "long"
+  });
 
   // The hero card shows this month only. The all-time balance stays as a
   // small chip under it.
