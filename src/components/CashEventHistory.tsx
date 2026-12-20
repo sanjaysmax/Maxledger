@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction } from "react";
+import { useCallback, type Dispatch, type SetStateAction } from "react";
 import { CalendarDays } from "lucide-react";
 import EmptyState from "./EmptyState";
 import CashEventCard from "./CashEventCard";
@@ -48,9 +48,9 @@ interface Props {
   expenseCategories: string[];
   onAddEventExpense: (expense: Transaction) => void;
   expandedEventId: string | null;
-  setExpandedEventId: (id: string | null) => void;
+  setExpandedEventId: Dispatch<SetStateAction<string | null>>;
   moreMenuEventId: string | null;
-  setMoreMenuEventId: (id: string | null) => void;
+  setMoreMenuEventId: Dispatch<SetStateAction<string | null>>;
   startNew: () => void;
   openPayment: (event: CashDistribution, member: DistributionMember) => void;
   payAllPendingMembers: (event: CashDistribution) => void;
@@ -106,6 +106,21 @@ export default function CashEventHistory({
   duplicateEvent,
   deleteEvent
 }: Props) {
+  // One stable function per action, shared by every card.
+  const toggleDetails = useCallback(
+    (id: string) => setExpandedEventId(current => (current === id ? null : id)),
+    [setExpandedEventId]
+  );
+  const showDetails = useCallback(
+    (id: string) => setExpandedEventId(id),
+    [setExpandedEventId]
+  );
+  const toggleMenu = useCallback(
+    (id: string) => setMoreMenuEventId(current => (current === id ? null : id)),
+    [setMoreMenuEventId]
+  );
+  const closeMenu = useCallback(() => setMoreMenuEventId(null), [setMoreMenuEventId]);
+
   return (
     <section
       className="cash-section"
@@ -173,22 +188,16 @@ export default function CashEventHistory({
               transactions={transactions}
               expenseCategories={expenseCategories}
               onAddEventExpense={onAddEventExpense}
-              onToggleDetails={() =>
-                setExpandedEventId(expandedEventId === event.id ? null : event.id)
-              }
-              onShowDetails={() => setExpandedEventId(event.id)}
-              onPay={member => openPayment(event, member)}
-              onPayAll={() => payAllPendingMembers(event)}
-              onDeletePayment={(memberId, paymentId) =>
-                deletePayment(event.id, memberId, paymentId)
-              }
-              onToggleMenu={() =>
-                setMoreMenuEventId(moreMenuEventId === event.id ? null : event.id)
-              }
-              onCloseMenu={() => setMoreMenuEventId(null)}
-              onEdit={() => openEditEvent(event)}
-              onDuplicate={() => duplicateEvent(event)}
-              onDelete={() => deleteEvent(event.id)}
+              onToggleDetails={toggleDetails}
+              onShowDetails={showDetails}
+              onPay={openPayment}
+              onPayAll={payAllPendingMembers}
+              onDeletePayment={deletePayment}
+              onToggleMenu={toggleMenu}
+              onCloseMenu={closeMenu}
+              onEdit={openEditEvent}
+              onDuplicate={duplicateEvent}
+              onDelete={deleteEvent}
             />
           ))}
         </div>
