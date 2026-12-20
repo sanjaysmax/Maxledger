@@ -18,7 +18,11 @@ import { formatDate, money } from "../services/format";
 import { fromPaise } from "../services/money";
 import { addDays } from "../services/recurrence";
 import { localToday } from "../services/pendingMath";
-import { balanceChangeRows, flowBarWidths } from "../services/forecastView";
+import {
+  balanceChangeRows,
+  flowBarWidths,
+  visibleBuckets
+} from "../services/forecastView";
 import { useMotion } from "../services/motionPref";
 import {
   loadPlannerStart,
@@ -201,6 +205,8 @@ export default function Forecast(props: ForecastInput) {
 
   const flowBars = useMemo(() => flowBarWidths(result?.buckets ?? []), [result]);
 
+  const flowShown = useMemo(() => visibleBuckets(result?.buckets ?? []), [result]);
+
   const changeRows = useMemo(() => balanceChangeRows(result?.rows ?? []), [result]);
 
   const settle = (next: PlannerStart | null, message: string) => {
@@ -231,6 +237,21 @@ export default function Forecast(props: ForecastInput) {
     settle(undoStart, `Forecast starts from ${rupees(undoStart.paise)} again.`);
     setUndoStart(null);
   };
+
+  const startControl = result ? (
+    <PlannerStartControl
+      start={start}
+      today={today}
+      actualPaise={result.actualBalancePaise}
+      currentPaise={result.currentBalancePaise}
+      closingPaise={result.closingPaise}
+      closingDate={result.window.to}
+      canUndo={undoStart !== null}
+      onApply={applyStart}
+      onReset={resetStart}
+      onUndo={undoReset}
+    />
+  ) : null;
 
   const chartSummary = result
     ? `Projected balance from ${formatDate(result.window.from)} to ${formatDate(result.window.to)}. It starts at ${rupees(result.openingPaise)}, ends at ${rupees(result.closingPaise)}, and is lowest at ${rupees(result.lowest.balancePaise)} on ${formatDate(result.lowest.date)}.`
@@ -284,20 +305,8 @@ export default function Forecast(props: ForecastInput) {
 
       {range?.note && <p className="pl-notice">{range.note}</p>}
 
-      {result && (
-        <PlannerStartControl
-          start={start}
-          today={today}
-          actualPaise={result.actualBalancePaise}
-          currentPaise={result.currentBalancePaise}
-          closingPaise={result.closingPaise}
-          closingDate={result.window.to}
-          canUndo={undoStart !== null}
-          onApply={applyStart}
-          onReset={resetStart}
-          onUndo={undoReset}
-        />
-      )}
+      {/* With figures to show, the control sits under the projected balance. */}
+      {result && result.status !== "ok" && startControl}
 
       <p className="pl-sr-only" role="status" aria-live="polite">
         {announcement}
@@ -366,6 +375,22 @@ export default function Forecast(props: ForecastInput) {
             )}
           </article>
 
+          {startControl}
+
+          {result.warnings.length > 0 ? (
+            <div className="pl-card">
+              <h3>Warnings</h3>
+
+              <ul className="pl-warnings">
+                {result.warnings.map(warning => (
+                  <WarningRow key={warning.id} warning={warning} />
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="pl-muted pl-nowarn">No warnings for this period.</p>
+          )}
+
           <div className="pl-card pl-main-chart">
             <h3>Daily projected balance</h3>
 
@@ -397,8 +422,6 @@ export default function Forecast(props: ForecastInput) {
                 </Suspense>
               </ChartBoundary>
             </div>
-
-            <p className="pl-chart-summary">{chartSummary}</p>
 
             {result.estimate.available ? (
               <label className="pl-check">
@@ -447,46 +470,13 @@ export default function Forecast(props: ForecastInput) {
             </details>
           </div>
 
-          <div className="pl-card">
-            <h3>Warnings</h3>
-
-            {result.warnings.length === 0 ? (
-              <p className="pl-muted">
-                No warnings. Based only on dated receipts and recurring entries; spending
-                you have not scheduled is not included.
-              </p>
-            ) : (
-              <ul className="pl-warnings">
-                {result.warnings.map(warning => (
-                  <WarningRow key={warning.id} warning={warning} />
-                ))}
-              </ul>
-            )}
-          </div>
-
           <dl className="pl-stats">
-            <div>
-              <dt>Balance today (actual)</dt>
-              <dd>
-                <MoneyText text={rupees(result.actualBalancePaise)} />
-              </dd>
-              <small>All recorded transactions, same as Home</small>
-            </div>
-
             <div>
               <dt>Customer receipts expected</dt>
               <dd>
                 <MoneyText text={rupees(result.receiptsPaise)} />
               </dd>
               <small>Not part of your balance until received</small>
-            </div>
-
-            <div>
-              <dt>Recurring payments</dt>
-              <dd>
-                <MoneyText text={rupees(result.recurringExpensesPaise)} />
-              </dd>
-              <small>{result.upcomingBills.length} scheduled</small>
             </div>
 
             <div>
@@ -502,7 +492,7 @@ export default function Forecast(props: ForecastInput) {
             <h3>Expected income and payments</h3>
 
             <ul className="pl-flow">
-              {result.buckets.map((bucket, index) => (
+              {flowShown.items.map(({ bucket, index }) => (
                 <li key={bucket.label}>
                   <span className="pl-flow-name">{bucketLabel(bucket)}</span>
 
@@ -524,6 +514,17 @@ export default function Forecast(props: ForecastInput) {
                 </li>
               ))}
             </ul>
+
+            {flowShown.items.length === 0 && (
+              <p className="pl-muted">Nothing is expected in or out in this period.</p>
+            )}
+
+            {flowShown.hidden > 0 && flowShown.items.length > 0 && (
+              <p className="pl-muted">
+                {flowShown.hidden} {flowShown.hidden === 1 ? "period" : "periods"} with
+                nothing expected {flowShown.hidden === 1 ? "is" : "are"} not shown.
+              </p>
+            )}
           </div>
 
           {result.window.days > 35 && (
@@ -550,24 +551,24 @@ export default function Forecast(props: ForecastInput) {
             </div>
           )}
 
-          <div className="pl-card">
-            <h3>Upcoming payments</h3>
+          <div className="pl-card pl-coming">
+            <h3>Coming up</h3>
+
+            <h4>Payments</h4>
             <ItemList
               items={result.upcomingBills}
               empty="No recurring payments are scheduled in this period."
             />
-          </div>
 
-          <div className="pl-card">
-            <h3>Expected customer receipts</h3>
+            <h4>Customer receipts</h4>
             <ItemList
               items={result.expectedReceipts}
               empty="No dated customer receipts fall in this period."
             />
           </div>
 
-          <div className="pl-card">
-            <h3>Actual compared with forecast</h3>
+          <details className="pl-card pl-fold">
+            <summary>Actual compared with forecast</summary>
 
             {result.comparison.actual.hasData ? (
               <dl className="pl-compare">
@@ -604,18 +605,22 @@ export default function Forecast(props: ForecastInput) {
               The forecast lists only dated receipts and recurring payments, so it will
               usually look smaller than actual spending.
             </p>
-          </div>
+          </details>
 
-          <p className="pl-method">
-            How it works:{" "}
-            {startPaise !== null
-              ? "your custom starting amount"
-              : "balance today (all recorded transactions)"}{" "}
-            + expected receipts (remaining amount of pending payments with an expected
-            date) - recurring payments not yet recorded. Received money only changes your
-            balance when you record it. Paid and cancelled payments, and recurring entries
-            already recorded, are left out.
-          </p>
+          <details className="pl-card pl-fold pl-method">
+            <summary>How this forecast works</summary>
+
+            <p>
+              {startPaise !== null
+                ? "Your custom starting amount"
+                : "Balance today (all recorded transactions)"}{" "}
+              + expected receipts (remaining amount of pending payments with an expected
+              date) - recurring payments not yet recorded. Received money only changes
+              your balance when you record it. Paid and cancelled payments, and recurring
+              entries already recorded, are left out. Spending you have not scheduled is
+              not included.
+            </p>
+          </details>
         </>
       )}
     </section>
