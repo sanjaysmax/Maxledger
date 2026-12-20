@@ -1,0 +1,118 @@
+import { describe, expect, it } from "vitest";
+import {
+  countTones,
+  filterChips,
+  groupInsights,
+  resolveFilter,
+  summaryText,
+  visibleInsights
+} from "./insightsView";
+import type { Recommendation, RecommendationTone } from "./recommendations";
+
+function item(id: string, tone: RecommendationTone): Recommendation {
+  return {
+    id,
+    tone,
+    title: id,
+    explanation: "",
+    amount: null,
+    comparison: "",
+    method: "",
+    generatedOn: "2026-12-20"
+  };
+}
+
+const mixed = [
+  item("a", "good"),
+  item("b", "watch"),
+  item("c", "info"),
+  item("d", "watch")
+];
+
+describe("visibleInsights", () => {
+  it("hides the single-month savings card only when the trend exists", () => {
+    const both = [item("savings-rate", "info"), item("savings-trend", "good")];
+
+    expect(visibleInsights(both).map(i => i.id)).toEqual(["savings-trend"]);
+    expect(visibleInsights([item("savings-rate", "info")]).map(i => i.id)).toEqual([
+      "savings-rate"
+    ]);
+  });
+
+  it("does not change the list it is given", () => {
+    const input = [item("savings-rate", "info"), item("savings-trend", "good")];
+
+    visibleInsights(input);
+    expect(input).toHaveLength(2);
+  });
+});
+
+describe("countTones and summaryText", () => {
+  it("counts each tone", () => {
+    expect(countTones(mixed)).toEqual({ watch: 2, info: 1, good: 1 });
+  });
+
+  it("says how many need attention, with correct singular and plural", () => {
+    expect(summaryText({ watch: 1, info: 0, good: 0 }).title).toBe(
+      "1 item needs attention"
+    );
+    expect(summaryText({ watch: 3, info: 0, good: 0 }).title).toBe(
+      "3 items need attention"
+    );
+    expect(summaryText({ watch: 0, info: 2, good: 0 }).title).toBe(
+      "Nothing needs attention"
+    );
+  });
+
+  it("names only groups that have items", () => {
+    expect(summaryText({ watch: 0, info: 2, good: 1 }).sub).toBe(
+      "2 worth knowing · 1 going well"
+    );
+    expect(summaryText({ watch: 1, info: 0, good: 1 }).sub).toBe("1 going well");
+    expect(summaryText({ watch: 1, info: 0, good: 0 }).sub).toBe("");
+  });
+});
+
+describe("filterChips and resolveFilter", () => {
+  it("lists All and the tones that exist, in display order", () => {
+    const chips = filterChips(countTones(mixed), mixed.length);
+
+    expect(chips.map(c => [c.id, c.count])).toEqual([
+      ["all", 4],
+      ["watch", 2],
+      ["info", 1],
+      ["good", 1]
+    ]);
+  });
+
+  it("skips tones with no items", () => {
+    expect(filterChips({ watch: 0, info: 2, good: 0 }, 2).map(c => c.id)).toEqual([
+      "all",
+      "info"
+    ]);
+  });
+
+  it("falls back to All when the chosen group is gone", () => {
+    const chips = filterChips({ watch: 0, info: 2, good: 0 }, 2);
+
+    expect(resolveFilter("watch", chips)).toBe("all");
+    expect(resolveFilter("info", chips)).toBe("info");
+  });
+});
+
+describe("groupInsights", () => {
+  it("groups in display order and keeps each group's own order", () => {
+    const groups = groupInsights(mixed, "all");
+
+    expect(groups.map(g => g.tone)).toEqual(["watch", "info", "good"]);
+    expect(groups[0].entries.map(i => i.id)).toEqual(["b", "d"]);
+  });
+
+  it("returns only the chosen tone", () => {
+    expect(groupInsights(mixed, "info").map(g => g.tone)).toEqual(["info"]);
+  });
+
+  it("returns nothing for no insights", () => {
+    expect(groupInsights([], "all")).toEqual([]);
+  });
+});
