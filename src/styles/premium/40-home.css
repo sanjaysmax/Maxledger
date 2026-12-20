@@ -115,6 +115,7 @@
 .app-shell .premium-balance-stats {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  align-items: stretch;
   gap: var(--space-3);
   padding-top: 0;
 }
@@ -142,6 +143,20 @@
   font-size: var(--text-section);
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
+}
+
+/* A long figure shrinks to fit the card. It is never cut off with "...". */
+.app-shell .premium-stat .mx-money--long {
+  font-size: 0.82em;
+}
+
+.app-shell .premium-stat .mx-money--xlong {
+  font-size: 0.68em;
+}
+
+/* Crore-size balances: one step smaller than the "long" size. */
+.app-shell .premium-balance-amount .mx-money--display.mx-money--xlong {
+  font-size: clamp(1.25rem, 0.5rem + 4.6vw, 2rem);
 }
 
 /* ---------- Month spending bar (expanded view) ---------- */
@@ -676,6 +691,23 @@
   background: var(--surface-2);
 }
 
+/* Very narrow phones: the sign and colour already show the type, so the icon
+   gives its space to the name and the amount. */
+@media (max-width: 340px) {
+  .tx-day-group {
+    min-width: 0;
+  }
+
+  .tx-main .tx-icon {
+    display: none;
+  }
+
+  /* One card per row, so a crore-size figure gets the full width. */
+  .app-shell .premium-balance-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
 .tx-icon {
   display: grid;
   flex: 0 0 40px;
@@ -702,12 +734,16 @@
   min-width: 0;
 }
 
+/* Two lines before "...", so a long name is still readable on a narrow phone. */
 .tx-title {
+  display: -webkit-box;
   overflow: hidden;
   font-size: var(--text-body);
   font-weight: var(--weight-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .tx-meta {
