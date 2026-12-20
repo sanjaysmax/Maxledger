@@ -38,8 +38,12 @@ export default function CashClientManager({
   }
 
   return (
-    <section className="cash-section" id="cash-clients">
-      <h3>Client Management</h3>
+    <section
+      className="cash-section"
+      id="cash-clients"
+      aria-labelledby="cash-clients-title"
+    >
+      <h3 id="cash-clients-title">Client Management</h3>
 
       <div className="cash-field" style={{ marginBottom: 12 }}>
         <label htmlFor="cash-new-client">Add Client</label>
