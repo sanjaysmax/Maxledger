@@ -81,11 +81,6 @@ export default function AppScreens({
     <>
       {activeTab === "pending" && (
         <section className="pending-page">
-          <section className="welcome">
-            <p>Payments</p>
-            <h2>Pending payments</h2>
-          </section>
-
           <PendingPayments
             payments={data.pendingPayments}
             categories={data.categories}
@@ -110,7 +105,7 @@ export default function AppScreens({
               )
             }
             onDelete={deletePendingPayment}
-            onExportExcel={() => void exportPendingPaymentsExcel(data.pendingPayments)}
+            onExportExcel={items => void exportPendingPaymentsExcel(items)}
             onExportPdf={(items, label) =>
               void exportPendingPaymentsPdf({ payments: items, label })
             }
