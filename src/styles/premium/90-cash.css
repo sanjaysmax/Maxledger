@@ -136,56 +136,43 @@
   background: var(--green);
 }
 
-/* ---------- Hero stats: Allocated and Paid ---------- */
+/* ---------- Hero stats: Allocated and Paid, two quiet rows ---------- */
 
 .app-shell .cash-page-midnight.cash7 .cx-hero-stats {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
+  grid-template-columns: minmax(0, 1fr);
   margin-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
 }
 
-/*
-  Narrow phones: one stat per row, name left and amount right, so a long amount
-  is never cut off (two across clipped 13,57,567.89 at 360 px).
-*/
-@media (max-width: 480px) {
-  .app-shell .cash-page-midnight.cash7 .cx-hero-stats {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .app-shell .cash-page-midnight.cash7 .cx-stat {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: baseline;
-    column-gap: var(--space-3);
-  }
-
-  .app-shell .cash-page-midnight.cash7 .cx-stat strong {
-    text-align: right;
-  }
-}
-
-/* Inner radius = outer 28 minus padding 16 = 12, from .mx-card-inner. */
+/* Name left, amount right: a long amount is never cut off, at any width. */
 .app-shell .cash-page-midnight.cash7 .cx-stat {
   display: grid;
-  gap: var(--space-1);
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: var(--space-3);
   min-width: 0;
-  padding: var(--space-3);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--mx-radius-inner);
-  background: var(--bg);
+  padding: var(--space-3) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-stat + .cx-stat {
+  border-top: 1px solid var(--border-subtle);
 }
 
 .app-shell .cash-page-midnight.cash7 .cx-stat > span {
   color: var(--text-on-hero-muted);
-  font-size: var(--text-caption);
+  font-size: var(--text-label);
 }
 
 .app-shell .cash-page-midnight.cash7 .cx-stat strong {
   min-width: 0;
   color: var(--text-on-hero);
-  font-size: var(--text-money);
+  font-size: var(--text-body);
   font-weight: var(--weight-medium);
+  text-align: right;
 }
 
 .app-shell .cash-page-midnight.cash7 .cx-stat .cx-paid {
@@ -208,10 +195,10 @@
   letter-spacing: var(--tracking-tight);
 }
 
-/* Amounts: a ruled row of four, not four boxes. */
+/* Amounts: a ruled row of three, not three boxes. */
 .app-shell .cash-page-midnight.cash7 .cx-event-sum {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   padding-top: var(--space-3);
   border-top: 1px solid var(--border-subtle);
 }
@@ -266,19 +253,32 @@
   min-height: var(--hit);
 }
 
-/* Four across does not fit a narrow phone: two by two. */
+/* Three across is tight on a narrow phone: Allocated on its own row, then Paid and Pending. */
 @media (max-width: 420px) {
   .app-shell .cash-page-midnight.cash7 .cx-event-sum {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: var(--space-3);
   }
 
-  .app-shell .cash-page-midnight.cash7 .cx-event-sum > div:nth-child(odd) {
-    padding-left: 0;
-    border-left: 0;
+  .app-shell .cash-page-midnight.cash7 .cx-event-sum > div:first-child {
+    grid-column: 1 / -1;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: var(--space-3);
   }
 
-  .app-shell .cash-page-midnight.cash7 .cx-event-sum > div:nth-child(n + 3) {
+  .app-shell .cash-page-midnight.cash7 .cx-event-sum > div:first-child strong {
+    text-align: right;
+  }
+
+  .app-shell .cash-page-midnight.cash7 .cx-event-sum > div:nth-child(2) {
+    padding-left: 0;
+    border-left: 0;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .app-shell .cash-page-midnight.cash7 .cx-event-sum > div:nth-child(3) {
     padding-top: var(--space-3);
     border-top: 1px solid var(--border-subtle);
   }
@@ -320,12 +320,6 @@
 .app-shell .cash-page-midnight.cash7 .cx-mark-unpaid::before {
   border: 1.5px solid currentColor;
   border-radius: var(--radius-pill);
-}
-
-.app-shell .cash-page-midnight.cash7 .cx-counts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
 }
 
 /* ---------- Focus ---------- */
@@ -562,4 +556,83 @@
 
 :root[data-motion="reduced"] .app-shell .cash-page-midnight.cash7 .cx-pay:active {
   transform: none;
+}
+
+/* ---------- Manage lists: team, clients and categories, closed until needed ---------- */
+
+.app-shell .cash-page-midnight.cash7 .cash-manage {
+  margin: var(--space-4) 0;
+}
+
+.app-shell .cash-page-midnight.cash7 .cash-manage > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--hit);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  cursor: pointer;
+  list-style: none;
+}
+
+.app-shell .cash-page-midnight.cash7 .cash-manage > summary::-webkit-details-marker {
+  display: none;
+}
+
+.app-shell .cash-page-midnight.cash7 .cash-manage > summary:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.app-shell .cash-page-midnight.cash7 .cash-manage-title {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.app-shell .cash-page-midnight.cash7 .cash-manage-title strong {
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+}
+
+.app-shell .cash-page-midnight.cash7 .cash-manage-title small {
+  color: var(--text-subtle);
+  font-size: var(--text-caption);
+}
+
+/* A chevron drawn with borders: down when closed, up when open. */
+.app-shell .cash-page-midnight.cash7 .cash-manage > summary::after {
+  content: "";
+  flex-shrink: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: var(--space-1);
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform var(--duration-fast) var(--ease-press);
+}
+
+.app-shell .cash-page-midnight.cash7 .cash-manage[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+:root[data-motion="reduced"] .app-shell .cash-page-midnight.cash7 .cash-manage > summary::after {
+  transition: none;
+}
+
+/* ---------- Event form and More menu ---------- */
+
+/* The form scrolls into view when it opens: leave a little air above it. */
+.app-shell .cash-page-midnight.cash7 #cash-event-form {
+  scroll-margin-top: var(--space-4);
+}
+
+.app-shell .cash-page-midnight.cash7 .cash-more > .cash-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
 }
