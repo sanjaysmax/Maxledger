@@ -42,8 +42,8 @@ type Props = {
 };
 
 /**
- * The search box, the filter button and panel, and the All / Income /
- * Expenses switch above the Home list. Moved out of App.tsx unchanged: it only
+ * The search box, the filter button, the All / Income / Expenses switch and
+ * the filter panel above the Home list. Moved out of App.tsx unchanged: it only
  * shows the current choices and reports changes. App owns the state.
  */
 export default function TransactionFilters({
@@ -90,6 +90,8 @@ export default function TransactionFilters({
     sort: () => onSortChange("newest")
   };
 
+  // The type is not a chip: the All / Income / Expenses switch is always
+  // visible and already shows it.
   const activeChips = activeFilterChips(
     {
       type: typeFilter,
@@ -101,7 +103,7 @@ export default function TransactionFilters({
       sortOrder
     },
     name => labelWithEmoji(name, categories)
-  );
+  ).filter(chip => chip.key !== "type");
 
   return (
     <>
@@ -140,6 +142,20 @@ export default function TransactionFilters({
             <span className="home-filter-badge">{activeFilterCount}</span>
           )}
         </button>
+      </div>
+
+      <div className="home-segmented" role="group" aria-label="Transaction type">
+        {(["all", "income", "expense"] as TypeFilter[]).map(option => (
+          <button
+            key={option}
+            type="button"
+            className={typeFilter === option ? "active" : ""}
+            aria-pressed={typeFilter === option}
+            onClick={() => onTypeFilterChange(option)}
+          >
+            {option === "all" ? "All" : option === "income" ? "Income" : "Expenses"}
+          </button>
+        ))}
       </div>
 
       {!showFilters && activeChips.length > 0 && (
@@ -255,20 +271,6 @@ export default function TransactionFilters({
           )}
         </div>
       )}
-
-      <div className="home-segmented" role="group" aria-label="Transaction type">
-        {(["all", "income", "expense"] as TypeFilter[]).map(option => (
-          <button
-            key={option}
-            type="button"
-            className={typeFilter === option ? "active" : ""}
-            aria-pressed={typeFilter === option}
-            onClick={() => onTypeFilterChange(option)}
-          >
-            {option === "all" ? "All" : option === "income" ? "Income" : "Expenses"}
-          </button>
-        ))}
-      </div>
     </>
   );
 }
