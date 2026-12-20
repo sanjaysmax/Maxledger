@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Bucket, DayRow } from "./forecast";
-import { balanceChangeRows, flowBarWidths } from "./forecastView";
+import { balanceChangeRows, flowBarWidths, visibleBuckets } from "./forecastView";
 
 const day = (date: string, balancePaise: number): DayRow =>
   ({
@@ -70,5 +70,35 @@ describe("flowBarWidths", () => {
 
   it("handles an empty list", () => {
     expect(flowBarWidths([])).toEqual([]);
+  });
+});
+
+describe("visibleBuckets", () => {
+  it("leaves out empty periods and keeps each one's place in the full list", () => {
+    const result = visibleBuckets([
+      bucket(0, 0),
+      bucket(500, 0),
+      bucket(0, 0),
+      bucket(0, 200)
+    ]);
+
+    expect(result.items.map(item => item.index)).toEqual([1, 3]);
+    expect(result.hidden).toBe(2);
+  });
+
+  it("keeps everything when every period has something", () => {
+    expect(visibleBuckets([bucket(1, 0), bucket(0, 1)]).hidden).toBe(0);
+  });
+
+  it("returns nothing for no periods, or only empty ones", () => {
+    expect(visibleBuckets([])).toEqual({ items: [], hidden: 0 });
+    expect(visibleBuckets([bucket(0, 0)])).toEqual({ items: [], hidden: 1 });
+  });
+
+  it("does not change the periods it is given", () => {
+    const input = [bucket(0, 0), bucket(5, 0)];
+
+    visibleBuckets(input);
+    expect(input[1].incomePaise).toBe(5);
   });
 });
