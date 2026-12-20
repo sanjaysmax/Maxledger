@@ -74,11 +74,7 @@ const bucketLabel = (bucket: Bucket): string =>
  * so it stays on one line on a narrow phone. Display only.
  */
 const heroAmountClass = (text: string, pop: boolean): string =>
-  [
-    "pl-hero-amount",
-    text.length > 12 ? "pl-hero-amount--long" : "",
-    pop ? "pl-pop" : ""
-  ]
+  ["pl-hero-amount", text.length > 12 ? "pl-hero-amount--long" : "", pop ? "pl-pop" : ""]
     .filter(Boolean)
     .join(" ");
 
