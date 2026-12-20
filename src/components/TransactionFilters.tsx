@@ -134,6 +134,7 @@ export default function TransactionFilters({
             showFilters || activeFilterCount > 0 ? " active" : ""
           }`}
           aria-expanded={showFilters}
+          aria-controls="home-filter-panel"
           aria-label="Filters"
           onClick={onToggleFilters}
         >
@@ -190,7 +191,7 @@ export default function TransactionFilters({
       )}
 
       {showFilters && (
-        <div className="home-filter-panel">
+        <div className="home-filter-panel" id="home-filter-panel">
           <FilterChips
             label="Quick date range"
             chips={RANGE_PRESETS}
