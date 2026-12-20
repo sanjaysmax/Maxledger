@@ -7,15 +7,7 @@ import {
   useRef,
   useState
 } from "react";
-import {
-  Plus,
-  Wallet,
-  CheckCircle,
-  X,
-  Search,
-  Download,
-  AlertTriangle
-} from "lucide-react";
+import { Plus, Wallet, CheckCircle, X, Search, AlertTriangle } from "lucide-react";
 import type { Category, EventClient, PendingPayment, PaymentReceipt } from "../types";
 import { splitClients } from "../services/clientList";
 import { confirmAction } from "../services/confirm";
@@ -514,7 +506,9 @@ export default function PendingPayments({
           </label>
 
           <div className="pp-export" role="group" aria-label="Export shown payments">
-            <Download size={16} strokeWidth={1.5} aria-hidden="true" />
+            <span className="pp-export-label" aria-hidden="true">
+              Export
+            </span>
 
             {onExportExcel && (
               <button
