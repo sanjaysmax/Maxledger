@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { CashDistribution, PendingPayment, Transaction } from "../types";
 import { formatDate, money } from "../services/format";
 import { compareEvents } from "../services/eventProfit";
@@ -11,7 +12,7 @@ interface Props {
 const signed = (value: number) => (value < 0 ? `-${money(-value)}` : money(value));
 
 /** Events side by side. Only events with linked payments or expenses are listed. */
-export default function EventCompare({ events, payments, transactions }: Props) {
+function EventCompare({ events, payments, transactions }: Props) {
   const rows = compareEvents(events, payments, transactions);
 
   if (rows.length < 2) return null;
@@ -64,3 +65,5 @@ export default function EventCompare({ events, payments, transactions }: Props) 
     </details>
   );
 }
+
+export default memo(EventCompare);
