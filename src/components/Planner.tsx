@@ -11,10 +11,7 @@ export default function Planner(props: CalendarProps) {
 
   return (
     <section className="pl-page">
-      <section className="welcome">
-        <p>Looking ahead</p>
-        <h2>Planner</h2>
-      </section>
+      <h2 className="pl-sr-only">Planner</h2>
 
       <div className="pl-chips" role="group" aria-label="Forecast or calendar">
         <button
