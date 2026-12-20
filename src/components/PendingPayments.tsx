@@ -73,7 +73,8 @@ interface Props {
   onEdit: (paymentId: string, changes: PendingPaymentEdit) => void;
   /** Permanently removes a pending payment and the income it created. */
   onDelete: (paymentId: string) => void;
-  onExportExcel?: () => void;
+  /** Receives the payments currently shown. */
+  onExportExcel?: (payments: PendingPayment[]) => void;
   /** Receives the payments currently shown and a label describing the filters. */
   onExportPdf?: (payments: PendingPayment[], label: string) => void;
   /** Receives the payments currently shown. */
@@ -468,81 +469,86 @@ export default function PendingPayments({
         </div>
       </div>
 
-      <div className="transaction-search">
-        <Search size={18} strokeWidth={1.5} />
-        <input
-          aria-label="Search pending payments"
-          value={search}
-          onChange={event => setSearch(event.target.value)}
-          placeholder="Search customer, client, location, notes or amount"
+      <div className="pp-filters">
+        <div className="transaction-search">
+          <Search size={18} strokeWidth={1.5} aria-hidden="true" />
+          <input
+            aria-label="Search pending payments"
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+            placeholder="Search payments"
+          />
+          {search && (
+            <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
+              <X size={18} strokeWidth={1.5} />
+            </button>
+          )}
+        </div>
+
+        <FilterChips
+          label="Payment status"
+          chips={statusChips}
+          value={filter as (typeof statusOrder)[number]}
+          onChange={setFilter}
         />
-        {search && (
-          <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
-            <X size={18} strokeWidth={1.5} />
-          </button>
-        )}
-      </div>
 
-      <FilterChips
-        label="Payment status"
-        chips={statusChips}
-        value={filter as (typeof statusOrder)[number]}
-        onChange={setFilter}
-      />
+        <div className="pp-listbar pp-toolbar">
+          <p aria-live="polite">
+            {filteredPayments.length === payments.length
+              ? plural(payments.length, "payment")
+              : `${filteredPayments.length} of ${payments.length} payments`}
+          </p>
 
-      <div className="pp-listbar">
-        <p aria-live="polite">
-          {filteredPayments.length === payments.length
-            ? plural(payments.length, "payment")
-            : `${filteredPayments.length} of ${payments.length} payments`}
-        </p>
-
-        <label className="pp-month">
-          <span className="mx-sr-only">Month (by expected date)</span>
-          <select
-            value={datePreset}
-            onChange={event => setDatePreset(event.target.value as RangePreset)}
-          >
-            {RANGE_PRESETS.filter(preset => preset.id !== "last-30").map(preset => (
-              <option key={preset.id} value={preset.id}>
-                {preset.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-
-      <div className="pp-listbar">
-        <div className="pp-export" role="group" aria-label="Export">
-          {onExportExcel && (
-            <button
-              type="button"
-              onClick={onExportExcel}
-              disabled={payments.length === 0}
+          <label className="pp-month">
+            <span className="mx-sr-only">Month (by expected date)</span>
+            <select
+              value={datePreset}
+              onChange={event => setDatePreset(event.target.value as RangePreset)}
             >
-              <Download size={18} strokeWidth={1.5} /> Excel
-            </button>
-          )}
+              {RANGE_PRESETS.filter(preset => preset.id !== "last-30").map(preset => (
+                <option key={preset.id} value={preset.id}>
+                  {preset.label}
+                </option>
+              ))}
+            </select>
+          </label>
 
-          {onExportCsv && (
-            <button
-              type="button"
-              onClick={() => onExportCsv(filteredPayments)}
-              disabled={filteredPayments.length === 0}
-            >
-              <Download size={18} strokeWidth={1.5} /> CSV
-            </button>
-          )}
+          <div className="pp-export" role="group" aria-label="Export shown payments">
+            <Download size={16} strokeWidth={1.5} aria-hidden="true" />
 
-          {onExportPdf && (
-            <button
-              type="button"
-              onClick={() => onExportPdf(filteredPayments, exportLabel)}
-              disabled={filteredPayments.length === 0}
-            >
-              <Download size={18} strokeWidth={1.5} /> PDF
-            </button>
-          )}
+            {onExportExcel && (
+              <button
+                type="button"
+                aria-label={`Export ${plural(filteredPayments.length, "shown payment")} to Excel`}
+                onClick={() => onExportExcel(filteredPayments)}
+                disabled={filteredPayments.length === 0}
+              >
+                Excel
+              </button>
+            )}
+
+            {onExportCsv && (
+              <button
+                type="button"
+                aria-label={`Export ${plural(filteredPayments.length, "shown payment")} to CSV`}
+                onClick={() => onExportCsv(filteredPayments)}
+                disabled={filteredPayments.length === 0}
+              >
+                CSV
+              </button>
+            )}
+
+            {onExportPdf && (
+              <button
+                type="button"
+                aria-label={`Export ${plural(filteredPayments.length, "shown payment")} to PDF`}
+                onClick={() => onExportPdf(filteredPayments, exportLabel)}
+                disabled={filteredPayments.length === 0}
+              >
+                PDF
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
