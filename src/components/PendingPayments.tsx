@@ -356,7 +356,13 @@ export default function PendingPayments({
           </button>
         </div>
 
-        <div className="pp-hero-stats">
+        <div
+          className={`pp-hero-stats${
+            [money(lateTotal), money(collectedTotal)].some(text => text.length > 11)
+              ? " pp-hero-stats--wide"
+              : ""
+          }`}
+        >
           <div
             className={`pp-stat mx-card-inner${lateCount > 0 ? " pp-stat-alert" : ""}`}
           >
