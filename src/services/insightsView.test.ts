@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   countTones,
+  filterAnnouncement,
   filterChips,
   groupInsights,
   resolveFilter,
@@ -114,5 +115,19 @@ describe("groupInsights", () => {
 
   it("returns nothing for no insights", () => {
     expect(groupInsights([], "all")).toEqual([]);
+  });
+});
+
+describe("filterAnnouncement", () => {
+  const counts = { watch: 2, info: 1, good: 0 };
+
+  it("says how many are shown, with singular and plural", () => {
+    expect(filterAnnouncement("all", counts, 3)).toBe("Showing all 3 insights");
+    expect(filterAnnouncement("watch", counts, 3)).toBe(
+      "Showing 2 insights: Needs attention"
+    );
+    expect(filterAnnouncement("info", counts, 3)).toBe(
+      "Showing 1 insight: Worth knowing"
+    );
   });
 });
