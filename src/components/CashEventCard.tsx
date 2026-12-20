@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { memo, useEffect, useRef, type KeyboardEvent } from "react";
 import { ChevronDown, MapPin, Tag, User, Wallet } from "lucide-react";
 import EventProfit from "./EventProfit";
 import MoneyText from "./MoneyText";
@@ -130,20 +130,22 @@ interface Props {
   transactions: Transaction[];
   expenseCategories: string[];
   onAddEventExpense: (expense: Transaction) => void;
-  onToggleDetails: () => void;
-  onShowDetails: () => void;
-  onPay: (member: DistributionMember) => void;
-  onPayAll: () => void;
-  onDeletePayment: (memberId: string, paymentId: string) => void;
-  onToggleMenu: () => void;
+  // Handlers take the event (or its id) so the screen can pass one stable
+  // function to every card and memo() can skip cards that did not change.
+  onToggleDetails: (eventId: string) => void;
+  onShowDetails: (eventId: string) => void;
+  onPay: (event: CashDistribution, member: DistributionMember) => void;
+  onPayAll: (event: CashDistribution) => void;
+  onDeletePayment: (eventId: string, memberId: string, paymentId: string) => void;
+  onToggleMenu: (eventId: string) => void;
   onCloseMenu: () => void;
-  onEdit: () => void;
-  onDuplicate: () => void;
-  onDelete: () => void;
+  onEdit: (event: CashDistribution) => void;
+  onDuplicate: (event: CashDistribution) => void;
+  onDelete: (eventId: string) => void;
 }
 
 /** One event in Event History. It keeps no state: the screen owns what is open. */
-export default function CashEventCard({
+function CashEventCard({
   event,
   eventCategories,
   expanded,
@@ -277,9 +279,10 @@ export default function CashEventCard({
         <button
           className="cash-btn cash-btn-secondary"
           type="button"
+          aria-label={`${expanded ? "Hide" : "View"} details for ${event.eventName}`}
           aria-expanded={expanded}
           aria-controls={expanded ? `cash-event-members-${event.id}` : undefined}
-          onClick={() => onToggleDetails()}
+          onClick={() => onToggleDetails(event.id)}
         >
           {expanded ? "Hide Details" : "View Details"}
         </button>
@@ -334,14 +337,18 @@ export default function CashEventCard({
                   type="button"
                   className="cx-pay"
                   aria-label={`Record payment for ${member.memberName}`}
-                  onClick={() => onPay(member)}
+                  onClick={() => onPay(event, member)}
                 >
                   Pay
                 </button>
               </div>
             ))}
           {event.members.filter(member => memberPending(member) > 0).length > 3 && (
-            <button type="button" className="cx-link" onClick={() => onShowDetails()}>
+            <button
+              type="button"
+              className="cx-link"
+              onClick={() => onShowDetails(event.id)}
+            >
               See everyone owed
             </button>
           )}
@@ -353,7 +360,8 @@ export default function CashEventCard({
           <button
             className="cash-btn cash-btn-primary"
             type="button"
-            onClick={() => onPayAll()}
+            aria-label={`Pay all pending for ${event.eventName}`}
+            onClick={() => onPayAll(event)}
           >
             Pay All Pending
           </button>
@@ -363,9 +371,10 @@ export default function CashEventCard({
           <button
             className="cash-btn cash-btn-secondary"
             type="button"
+            aria-label={`More actions for ${event.eventName}`}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
-            onClick={onToggleMenu}
+            onClick={() => onToggleMenu(event.id)}
           >
             More <ChevronDown size={16} aria-hidden="true" />
           </button>
@@ -377,7 +386,7 @@ export default function CashEventCard({
                 role="menuitem"
                 onClick={() => {
                   onCloseMenu();
-                  onEdit();
+                  onEdit(event);
                 }}
               >
                 Edit
@@ -387,7 +396,7 @@ export default function CashEventCard({
                 role="menuitem"
                 onClick={() => {
                   onCloseMenu();
-                  onDuplicate();
+                  onDuplicate(event);
                 }}
               >
                 Duplicate
@@ -418,7 +427,7 @@ export default function CashEventCard({
                 className="cash-more-danger"
                 onClick={() => {
                   onCloseMenu();
-                  onDelete();
+                  onDelete(event.id);
                 }}
               >
                 Delete
@@ -451,8 +460,10 @@ export default function CashEventCard({
                 key={member.id}
                 event={event}
                 member={member}
-                onPay={onPay}
-                onDeletePayment={onDeletePayment}
+                onPay={target => onPay(event, target)}
+                onDeletePayment={(memberId, paymentId) =>
+                  onDeletePayment(event.id, memberId, paymentId)
+                }
               />
             ))}
           </div>
@@ -461,3 +472,5 @@ export default function CashEventCard({
     </article>
   );
 }
+
+export default memo(CashEventCard);
