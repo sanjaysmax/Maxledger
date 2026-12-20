@@ -3,6 +3,7 @@ import { CircleAlert, CircleCheck, Info, Lightbulb } from "lucide-react";
 import type { Budget, PendingPayment, RecurringEntry, Transaction } from "../types";
 import EmptyState from "./EmptyState";
 import FilterChips from "./FilterChips";
+import { useInsightsEntrance } from "../hooks/useInsightsEntrance";
 import { useToday } from "../hooks/useToday";
 import { formatDate, money } from "../services/format";
 import { buildInsights } from "../services/insightsExtra";
@@ -47,6 +48,11 @@ export default function SmartInsights({
 
   const [filter, setFilter] = useState<ToneFilter>("all");
 
+  // First visit of the session only: the blocks rise in one after another
+  // (existing mx-rise-in and mx-stagger). Never replays, off in Reduced motion.
+  const entering = useInsightsEntrance();
+  const rise = entering ? "mx-rise-in" : "";
+
   const items = useMemo(
     () =>
       visibleInsights(
@@ -75,26 +81,34 @@ export default function SmartInsights({
   }
 
   return (
-    <section className="si-page" aria-label="Smart insights">
-      <p className="si-note">
+    <section
+      className={`si-page${entering ? " mx-stagger" : ""}`}
+      aria-label="Smart insights"
+    >
+      <p className={`si-note ${rise}`}>
         Worked out on this device from your records up to {formatDate(today)}.
         Observations, not advice.
       </p>
 
       {items.length > 0 && (
-        <section className="si-hero mx-card mx-card--hero" aria-label="Insights summary">
+        <section
+          className={`si-hero mx-card mx-card--hero ${rise}`}
+          aria-label="Insights summary"
+        >
           <h2 className="si-hero-figure">{summary.title}</h2>
           {summary.sub && <p className="si-hero-sub">{summary.sub}</p>}
         </section>
       )}
 
       {items.length > 1 && chips.length > 2 && (
-        <FilterChips
-          chips={chips}
-          value={active}
-          onChange={setFilter}
-          label="Filter insights"
-        />
+        <div className={rise}>
+          <FilterChips
+            chips={chips}
+            value={active}
+            onChange={setFilter}
+            label="Filter insights"
+          />
+        </div>
       )}
 
       {items.length === 0 ? (
@@ -105,7 +119,7 @@ export default function SmartInsights({
           hint="Nothing in your records needs attention. Some insights also need a few months of history before they can be shown."
         />
       ) : (
-        <div className="si-groups">
+        <div className={`si-groups ${rise}`}>
           {groups.map(group => {
             const Icon = TONE_ICON[group.tone];
 
