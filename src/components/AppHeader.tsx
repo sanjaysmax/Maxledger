@@ -69,10 +69,12 @@ export default function AppHeader({
         </button>
 
         <button
+          type="button"
           className="icon-button"
           onClick={onToggleBalance}
-          aria-label={balanceVisible ? "Hide balance" : "Show balance"}
+          aria-label="Hide balance"
           aria-pressed={!balanceVisible}
+          title={balanceVisible ? "Hide balance" : "Show balance"}
         >
           {balanceVisible ? <Eye /> : <EyeOff />}
         </button>
