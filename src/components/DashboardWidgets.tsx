@@ -13,6 +13,7 @@ import type { Category, PendingPayment, Transaction } from "../types";
 import { labelWithEmoji } from "../services/emoji";
 import { subMoney, sumMoney } from "../services/money";
 import { signedMoney } from "../services/signedMoney";
+import { dayLabel } from "../services/transactionList";
 import CountUp from "./CountUp";
 import MoneyText from "./MoneyText";
 
@@ -208,7 +209,8 @@ export function RecentWidget({
               <div className="premium-transaction-details">
                 <strong>{item.title}</strong>
                 <span>
-                  {labelWithEmoji(item.category, categories, item.type)} · {item.date}
+                  {labelWithEmoji(item.category, categories, item.type)} ·{" "}
+                  {dayLabel(item.date)}
                 </span>
               </div>
 
