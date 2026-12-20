@@ -2,10 +2,20 @@ import { useMemo, useState } from "react";
 import { CircleAlert, CircleCheck, Info, Lightbulb } from "lucide-react";
 import type { Budget, PendingPayment, RecurringEntry, Transaction } from "../types";
 import EmptyState from "./EmptyState";
-import FilterChips, { type FilterChip } from "./FilterChips";
+import FilterChips from "./FilterChips";
+import { useToday } from "../hooks/useToday";
 import { formatDate, money } from "../services/format";
-import { localToday } from "../services/pendingMath";
 import { buildInsights } from "../services/insightsExtra";
+import {
+  TONE_LABEL,
+  countTones,
+  filterChips,
+  groupInsights,
+  resolveFilter,
+  summaryText,
+  visibleInsights,
+  type ToneFilter
+} from "../services/insightsView";
 import type { RecommendationTone } from "../services/recommendations";
 
 interface Props {
@@ -14,16 +24,6 @@ interface Props {
   budgets: Budget[];
   recurringEntries?: RecurringEntry[];
 }
-
-const TONE_LABEL: Record<RecommendationTone, string> = {
-  watch: "Needs attention",
-  info: "Worth knowing",
-  good: "Going well"
-};
-
-type ToneFilter = "all" | RecommendationTone;
-
-const TONE_RANK: Record<RecommendationTone, number> = { watch: 0, info: 1, good: 2 };
 
 const TONE_ICON = {
   watch: CircleAlert,
@@ -42,67 +42,25 @@ export default function SmartInsights({
   budgets,
   recurringEntries
 }: Props) {
-  const today = localToday();
+  // Changes at local midnight, so "up to today" and overdue wording stay right.
+  const today = useToday();
 
   const [filter, setFilter] = useState<ToneFilter>("all");
 
-  const items = useMemo(() => {
-    const built = buildInsights(
-      { transactions, pendingPayments, budgets, recurringEntries },
-      today
-    );
-
-    // Display only: the savings trend already states the same month's net figure,
-    // so the single-month savings card is hidden when both exist.
-    return built.some(item => item.id === "savings-trend")
-      ? built.filter(item => item.id !== "savings-rate")
-      : built;
-  }, [transactions, pendingPayments, budgets, recurringEntries, today]);
-
-  // Display order only: items that need attention first. The insights themselves are unchanged.
-  const ordered = useMemo(
-    () => [...items].sort((a, b) => TONE_RANK[a.tone] - TONE_RANK[b.tone]),
-    [items]
+  const items = useMemo(
+    () =>
+      visibleInsights(
+        buildInsights({ transactions, pendingPayments, budgets, recurringEntries }, today)
+      ),
+    [transactions, pendingPayments, budgets, recurringEntries, today]
   );
-  const counts = useMemo(
-    () => ({
-      watch: items.filter(item => item.tone === "watch").length,
-      info: items.filter(item => item.tone === "info").length,
-      good: items.filter(item => item.tone === "good").length
-    }),
-    [items]
-  );
-  const chips: FilterChip<ToneFilter>[] = [
-    { id: "all", label: "All", count: items.length },
-    ...(counts.watch > 0
-      ? [{ id: "watch" as const, label: "Needs attention", count: counts.watch }]
-      : []),
-    ...(counts.info > 0
-      ? [{ id: "info" as const, label: "Worth knowing", count: counts.info }]
-      : []),
-    ...(counts.good > 0
-      ? [{ id: "good" as const, label: "Going well", count: counts.good }]
-      : [])
-  ];
 
+  const counts = useMemo(() => countTones(items), [items]);
+  const chips = useMemo(() => filterChips(counts, items.length), [counts, items.length]);
   // If the chosen group disappears (data changed), fall back to All.
-  const active: ToneFilter = chips.some(chip => chip.id === filter) ? filter : "all";
-  const visible =
-    active === "all" ? ordered : ordered.filter(item => item.tone === active);
-
-  // Display only: split the visible insights into one section per tone, in rank order.
-  const groups = (Object.keys(TONE_RANK) as RecommendationTone[])
-    .sort((a, b) => TONE_RANK[a] - TONE_RANK[b])
-    .map(tone => ({ tone, entries: visible.filter(item => item.tone === tone) }))
-    .filter(group => group.entries.length > 0);
-
-  // Only the groups that have something in them; nothing is said about empty ones.
-  const heroSub = [
-    counts.info > 0 ? `${counts.info} worth knowing` : "",
-    counts.good > 0 ? `${counts.good} going well` : ""
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const active = resolveFilter(filter, chips);
+  const groups = useMemo(() => groupInsights(items, active), [items, active]);
+  const summary = summaryText(counts);
 
   const hasRecords = transactions.length > 0 || pendingPayments.length > 0;
 
@@ -125,12 +83,8 @@ export default function SmartInsights({
 
       {items.length > 0 && (
         <section className="si-hero mx-card mx-card--hero" aria-label="Insights summary">
-          <h2 className="si-hero-figure">
-            {counts.watch === 0
-              ? "Nothing needs attention"
-              : `${counts.watch} ${counts.watch === 1 ? "item needs" : "items need"} attention`}
-          </h2>
-          {heroSub && <p className="si-hero-sub">{heroSub}</p>}
+          <h2 className="si-hero-figure">{summary.title}</h2>
+          {summary.sub && <p className="si-hero-sub">{summary.sub}</p>}
         </section>
       )}
 
