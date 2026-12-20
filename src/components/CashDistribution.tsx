@@ -7,6 +7,7 @@ import CashExportCard from "./CashExportCard";
 import CashPaymentSheet from "./CashPaymentSheet";
 import CashReports, { type ReportTab } from "./CashReports";
 import CashTeamManager from "./CashTeamManager";
+import CountUp from "./CountUp";
 import MoneyText from "./MoneyText";
 import { useBackClose } from "../hooks/useBackClose";
 import {
@@ -278,6 +279,26 @@ export default function CashDistribution({
     setTeamFilter("all");
     setCategoryFilter("all");
   }
+
+  const yearOptions = useMemo(() => {
+    const years = new Set<string>([today().slice(0, 4)]);
+
+    distributions.forEach(event => {
+      if (event.eventAttendedDate) {
+        years.add(event.eventAttendedDate.slice(0, 4));
+      }
+
+      event.members.forEach(member => {
+        (member.payments || []).forEach(payment => {
+          if (payment.paidDate) {
+            years.add(payment.paidDate.slice(0, 4));
+          }
+        });
+      });
+    });
+
+    return Array.from(years).sort((a, b) => b.localeCompare(a));
+  }, [distributions]);
 
   const categoryCounts = useMemo(
     () => countEventsByCategory(distributions),
@@ -870,25 +891,6 @@ export default function CashDistribution({
       `${money(totalPending)} recorded as paid for ${pendingMembers.length} team members.`
     );
   }
-  function getYearOptions() {
-    const years = new Set<string>([today().slice(0, 4)]);
-
-    distributions.forEach(event => {
-      if (event.eventAttendedDate) {
-        years.add(event.eventAttendedDate.slice(0, 4));
-      }
-
-      event.members.forEach(member => {
-        (member.payments || []).forEach(payment => {
-          if (payment.paidDate) {
-            years.add(payment.paidDate.slice(0, 4));
-          }
-        });
-      });
-    });
-
-    return Array.from(years).sort((a, b) => b.localeCompare(a));
-  }
 
   function scrollToExport() {
     const reduce = isReducedMotion();
@@ -904,341 +906,6 @@ export default function CashDistribution({
 
   return (
     <div className="cash-page-midnight cash7">
-      <style>{`
-        .cash-page-midnight {
-          --cash-bg: var(--bg);
-          --cash-card: var(--surface);
-          --cash-card2: var(--surface-2);
-          --cash-border: var(--border);
-          --cash-text: var(--text);
-          --cash-muted: var(--muted);
-          --cash-blue: var(--green);
-          --cash-green: var(--green);
-          --cash-red: var(--red);
-          color: var(--cash-text);
-          background: var(--cash-bg);
-          padding: 20px;
-          border-radius: 18px;
-          font-family: inherit;
-        }
-        .cash-page-midnight * { box-sizing: border-box; }
-        .cash-page-midnight input,
-        .cash-page-midnight select,
-        .cash-page-midnight textarea {
-          width: 100%;
-          background: var(--bg);
-          color: var(--cash-text);
-          border: 1px solid var(--cash-border);
-          border-radius: 9px;
-          padding: 11px 12px;
-          font: inherit;
-        }
-        .cash-page-midnight label {
-          display: block;
-          margin-bottom: 6px;
-          color: var(--cash-muted);
-          font-size: var(--text-label);
-        }
-        .cash-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 14px;
-          flex-wrap: wrap;
-          margin-bottom: 20px;
-        }
-        .cash-header h2 { margin: 0 0 5px; font-size: 25px; }
-        .cash-muted { color: var(--cash-muted); font-size: var(--text-label); }
-        .cash-grid {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 12px;
-          margin-bottom: 18px;
-        }
-        .cash-stat, .cash-section {
-          background: var(--cash-card);
-          border: 1px solid var(--cash-border);
-          border-radius: 14px;
-          padding: 16px;
-        }
-        .cash-stat span {
-          display: block;
-          color: var(--cash-muted);
-          font-size: var(--text-caption);
-          margin-bottom: 8px;
-        }
-        .cash-stat strong { font-size: 22px; }
-        .cash-section { margin-bottom: 18px; }
-        .cash-section h3 { margin: 0 0 14px; }
-        .cash-actions {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 8px;
-        }
-        .cash-button {
-          border: 1px solid var(--cash-border);
-          background: var(--cash-card2);
-          color: var(--cash-text);
-          border-radius: 9px;
-          padding: 10px 13px;
-          cursor: pointer;
-          font: inherit;
-        }
-        .cash-button-primary {
-          background: var(--cash-blue);
-          border-color: var(--cash-blue);
-          color: var(--on-green);
-        }
-        .cash-button-danger { color: var(--red); }
-        .cash-button-small { padding: 7px 10px; font-size: var(--text-caption); }
-        .cash-form-grid {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 12px;
-        }
-        .cash-field-full { grid-column: 1 / -1; }
-        .cash-team-list, .cash-event-list {
-          display: grid;
-          gap: 10px;
-        }
-        .cash-team-row, .cash-event-card {
-          background: var(--cash-card2);
-          border: 1px solid var(--cash-border);
-          border-radius: 12px;
-          padding: 14px;
-        }
-        .cash-team-row, .cash-event-heading {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          flex-wrap: wrap;
-          gap: 10px;
-        }
-        .cash-event-heading h4 { margin: 0 0 5px; }
-        .cash-event-meta { color: var(--cash-muted); font-size: var(--text-caption); }
-        .cash-member-row {
-          display: grid;
-          grid-template-columns: 1fr 1fr auto auto;
-          gap: 12px;
-          align-items: center;
-          padding: 12px 0;
-          border-top: 1px solid var(--cash-border);
-        }
-        .cash-member-info strong, .cash-member-info span {
-          display: block;
-        }
-        .cash-member-info span, .cash-member-amounts {
-          color: var(--cash-muted);
-          font-size: var(--text-caption);
-        }
-        .cash-member-amounts span { display: block; }
-        .cash-paid { color: var(--cash-green); }
-        .cash-pending { color: var(--amber); }
-        .cash-status { font-size: var(--text-caption); }
-        .cash-payment-history {
-          grid-column: 1 / -1;
-          display: grid;
-          gap: 6px;
-        }
-        .cash-payment-history-row {
-          display: flex;
-          justify-content: space-between;
-          flex-wrap: wrap;
-          gap: 8px;
-          color: var(--cash-muted);
-          font-size: var(--text-caption);
-        }
-        .cash-payment-actions {
-          display: inline-flex;
-          align-items: center;
-          gap: 12px;
-        }
-        .cash-receipt-link {
-          border: 0;
-          background: transparent;
-          color: var(--cash-green);
-          cursor: pointer;
-          font: inherit;
-          font-size: var(--text-caption);
-          font-weight: var(--weight-medium);
-          white-space: nowrap;
-        }
-        .cash-delete-link {
-          border: 0;
-          background: transparent;
-          color: var(--cash-red);
-          cursor: pointer;
-        }
-        .cash-empty { color: var(--cash-muted); padding: 18px 0; }
-        .cash-modal-backdrop {
-          position: fixed;
-          inset: 0;
-          background: #000b;
-          display: grid;
-          place-items: center;
-          padding: 16px;
-          z-index: 9999;
-        }
-        .cash-modal {
-          width: min(560px, 100%);
-          max-height: 90vh;
-          overflow: auto;
-          background: var(--cash-card);
-          border: 1px solid var(--cash-border);
-          border-radius: 16px;
-          padding: 20px;
-        }
-        .cash-report-table-wrap { overflow-x: auto; }
-        .cash-report-table {
-          width: 100%;
-          border-collapse: collapse;
-          min-width: 500px;
-        }
-        .cash-report-table th, .cash-report-table td {
-          text-align: left;
-          padding: 10px;
-          border-bottom: 1px solid var(--cash-border);
-          font-size: var(--text-label);
-        }
-
-        /* Premium reporting dashboard */
-        .cash-report-shell {
-          overflow: hidden;
-          padding: 0;
-          background: var(--surface);
-          border-color: var(--border);
-        }
-        .cash-report-hero {
-          display: flex; align-items: flex-start; justify-content: space-between;
-          gap: 18px; flex-wrap: wrap; padding: 22px 22px 18px;
-          border-bottom: 1px solid var(--border);
-          background: none;
-        }
-        .cash-report-eyebrow {
-          display: inline-flex; align-items: center; gap: 7px;
-          color: var(--green); font-size: var(--text-caption); font-weight: var(--weight-medium);
-          margin-bottom: 8px;
-        }
-        .cash-report-hero h2 { margin: 0 0 7px; font-size: 23px; letter-spacing: -.03em; }
-        .cash-report-hero p { margin: 0; color: var(--muted); font-size: var(--text-label); line-height: 1.5; }
-        .cash-report-tabs {
-          display: inline-flex; gap: 5px; padding: 5px;
-          background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
-        }
-        .cash-report-tabs .cash-tab {
-          border: 0; border-radius: 8px; padding: 10px 13px;
-          background: transparent; color: var(--muted); font-size: var(--text-caption); font-weight: var(--weight-medium);
-          cursor: pointer; transition: .18s ease;
-        }
-        .cash-report-tabs .cash-tab.active {
-          background: var(--green);
-          color: var(--on-green);
-        }
-        .cash-report-body { padding: 20px 22px 22px; }
-        .cash-report-kpis {
-          display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 12px; margin-bottom: 18px;
-        }
-        .cash-report-kpi {
-          min-width: 0; padding: 15px; border: 1px solid var(--border);
-          border-radius: 13px; background: var(--surface-2);
-        }
-        .cash-report-kpi-label {
-          display: flex; align-items: center; gap: 7px; color: var(--muted);
-          font-size: var(--text-caption); font-weight: var(--weight-medium); letter-spacing: .04em; margin-bottom: 10px;
-        }
-        .cash-report-kpi strong { display: block; font-size: clamp(17px, 2.4vw, 23px); letter-spacing: -.025em; overflow-wrap: anywhere; }
-        .cash-report-kpi small { display: block; margin-top: 6px; color: var(--text-subtle); font-size: var(--text-caption); }
-        .cash-report-kpi.green { border-top: 2px solid var(--green); }
-        .cash-report-kpi.blue { border-top: 2px solid var(--blue); }
-        .cash-report-kpi.amber { border-top: 2px solid var(--amber); }
-        .cash-report-kpi.violet { border-top: 2px solid #8ed5ee; }
-        .cash-report-toolbar {
-          display: flex; align-items: center; justify-content: space-between;
-          flex-wrap: wrap; gap: 12px; margin-bottom: 15px;
-        }
-        .cash-report-toolbar-title h3 { margin: 0 0 4px; font-size: var(--text-body); }
-        .cash-report-toolbar-title p { margin: 0; color: var(--text-subtle); font-size: var(--text-caption); }
-        .cash-report-search { max-width: 280px; }
-        .cash-report-period-controls {
-          display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-          gap: 10px; margin-bottom: 17px;
-        }
-        .cash-period-field { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: var(--text-caption); font-weight: var(--weight-medium); }
-        .cash-period-label { margin: 0 0 14px; color: var(--muted); font-size: var(--text-caption); }
-        .cash-period-label strong { color: var(--text); }
-        .cash-period-warning { margin: 0 0 14px; color: var(--amber); font-size: var(--text-caption); }
-        .cash-period-exports { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-        .cash-period-exports .cash-button:disabled { opacity: .45; cursor: not-allowed; }
-        .cash-report-progress {
-          height: 7px; width: 100%; overflow: hidden; border-radius: 999px;
-          background: var(--surface-3); margin-top: 7px;
-        }
-        .cash-report-progress > span {
-          display: block; height: 100%; border-radius: inherit;
-          background: var(--green);
-        }
-        .cash-report-table-wrap {
-          overflow-x: auto; border: 1px solid var(--border); border-radius: 12px;
-          background: rgba(7,11,9,.35);
-        }
-        .cash-report-table { width: 100%; border-collapse: collapse; min-width: 620px; }
-        .cash-report-table th {
-          padding: 12px 14px; text-align: left; color: var(--muted);
-          background: var(--bg); font-size: var(--text-caption); font-weight: var(--weight-medium);
-          white-space: nowrap;
-        }
-        .cash-report-table td {
-          padding: 14px; border-top: 1px solid var(--border); font-size: var(--text-caption);
-          color: var(--text); vertical-align: middle;
-        }
-        .cash-report-table tbody tr:hover { background: rgba(96,165,250,.045); }
-        .cash-report-person { display: flex; align-items: center; gap: 10px; min-width: 150px; }
-        .cash-report-avatar {
-          display: grid; place-items: center; flex: 0 0 34px; height: 34px;
-          border-radius: 10px; color: var(--green); background: var(--green-soft);
-          border: 1px solid var(--green-line); font-size: var(--text-caption); font-weight: var(--weight-medium);
-        }
-        .cash-report-person strong { display: block; font-size: var(--text-caption); }
-        .cash-report-person small { display: block; color: var(--text-subtle); font-size: var(--text-caption); margin-top: 3px; }
-        .cash-report-status {
-          display: inline-flex; align-items: center; border-radius: 999px;
-          padding: 5px 8px; font-size: var(--text-caption); font-weight: var(--weight-medium); white-space: nowrap;
-        }
-        .cash-report-status.paid { background: var(--green-soft); color: var(--green); }
-        .cash-report-status.partial { background: var(--amber-soft); color: var(--amber); }
-        .cash-report-status.unpaid { background: var(--red-soft); color: var(--red); }
-        .cash-report-empty {
-          padding: 28px 16px; text-align: center; color: var(--muted);
-          border: 1px dashed var(--border-strong); border-radius: 12px;
-        }
-        .cash-report-empty strong { display: block; color: var(--text); margin-bottom: 5px; }
-        .cash-report-period-footer {
-          display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
-          margin-top: 16px; padding: 14px 16px; border: 1px solid var(--border);
-          border-radius: 12px; background: var(--bg); color: var(--muted); font-size: var(--text-caption);
-        }
-        .cash-report-period-footer strong { color: var(--text); }
-        @media(max-width: 760px) {
-          .cash-report-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-          .cash-report-period-controls { grid-template-columns: 1fr 1fr; }
-          .cash-report-hero, .cash-report-body { padding-left: 15px; padding-right: 15px; }
-          .cash-report-tabs { width: 100%; }
-          .cash-report-tabs .cash-tab { flex: 1; }
-        }
-        @media(max-width: 420px) {
-          .cash-report-kpis { grid-template-columns: 1fr 1fr; gap: 8px; }
-          .cash-report-kpi { padding: 12px; }
-          .cash-report-kpi-label { font-size: var(--text-caption); }
-        }
-        @media(max-width: 650px) {
-          .cash-grid { grid-template-columns: 1fr; }
-          .cash-form-grid { grid-template-columns: 1fr; }
-          .cash-member-row { grid-template-columns: 1fr 1fr; }
-          .cash-page-midnight { padding: 12px; }
-        }
-      `}</style>
-
       <header className="cash-header">
         <div className="cash-muted">
           Track event payments, team allocations and pending balances.
@@ -1256,7 +923,15 @@ export default function CashDistribution({
       <div className="cx-hero mx-card mx-card--hero">
         <p className="cx-eyebrow">Total Pending</p>
         <strong className="cx-hero-amount">
-          <MoneyText text={money(stats.pending)} className="mx-money--display" />
+          <CountUp value={stats.pending} id="cash-pending">
+            {shown => (
+              <MoneyText
+                text={money(shown)}
+                sizeFrom={money(stats.pending)}
+                className="mx-money--display"
+              />
+            )}
+          </CountUp>
         </strong>
 
         <div className="cx-collect" role="group" aria-label="Collection progress">
@@ -1285,13 +960,19 @@ export default function CashDistribution({
           <div className="cx-stat mx-card-inner">
             <span>Total Allocated</span>
             <strong>
-              <MoneyText text={money(stats.allocated)} />
+              <CountUp value={stats.allocated} id="cash-allocated">
+                {shown => (
+                  <MoneyText text={money(shown)} sizeFrom={money(stats.allocated)} />
+                )}
+              </CountUp>
             </strong>
           </div>
           <div className="cx-stat mx-card-inner">
             <span>Total Paid</span>
             <strong className="cx-paid">
-              <MoneyText text={money(stats.paid)} />
+              <CountUp value={stats.paid} id="cash-paid">
+                {shown => <MoneyText text={money(shown)} sizeFrom={money(stats.paid)} />}
+              </CountUp>
             </strong>
           </div>
         </div>
@@ -1420,7 +1101,7 @@ export default function CashDistribution({
         setExportMonth={setExportMonth}
         exportYear={exportYear}
         setExportYear={setExportYear}
-        yearOptions={getYearOptions()}
+        yearOptions={yearOptions}
         exportFrom={exportFrom}
         setExportFrom={setExportFrom}
         exportTo={exportTo}
@@ -1446,7 +1127,7 @@ export default function CashDistribution({
         setSelectedMonth={setSelectedMonth}
         selectedYear={selectedYear}
         setSelectedYear={setSelectedYear}
-        yearOptions={getYearOptions()}
+        yearOptions={yearOptions}
         customFrom={customFrom}
         setCustomFrom={setCustomFrom}
         customTo={customTo}
