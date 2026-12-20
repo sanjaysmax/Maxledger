@@ -3,10 +3,11 @@ import {
   matchesExportSelection,
   parentOf
 } from "../services/categoryTree";
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useMotion } from "../services/motionPref";
 import { useAnalyticsEntrance } from "../hooks/useAnalyticsEntrance";
-import { BarChart3, CalendarDays, TrendingUp, Wallet } from "lucide-react";
+import { useToday } from "../hooks/useToday";
+import { BarChart3, CalendarDays } from "lucide-react";
 import type { CashDistribution, Category, PendingPayment, Transaction } from "../types";
 import { NO_CLIENT } from "../services/cashExportScope";
 import { splitClients } from "../services/clientList";
@@ -18,10 +19,11 @@ import {
   type ClientLabels
 } from "../services/transactionClients";
 import EmptyState from "./EmptyState";
-import ChartSkeleton from "./ChartSkeleton";
-import ChartBoundary from "./ChartBoundary";
 import AnalyticsHero from "./AnalyticsHero";
-import DeltaCard from "./DeltaCard";
+import AnalyticsTrendPanel from "./AnalyticsTrendPanel";
+import IncomeInsightsPanel from "./IncomeInsightsPanel";
+import SpendingBreakdownPanel from "./SpendingBreakdownPanel";
+import SpendingInsightsPanel from "./SpendingInsightsPanel";
 import ExportPanel from "./ExportPanel";
 import PeriodPicker from "./PeriodPicker";
 import { spendingColor, incomeColor, OTHER_COLOR } from "../services/chartTheme";
@@ -44,17 +46,13 @@ import {
 import { addMoney, sumMoney } from "../services/money";
 import { computePeriodRange } from "../services/periodRange";
 import { calculateTotals } from "../services/totals";
+import { describeTrend, monthName } from "../services/analyticsFormat";
+import { NO_SUB } from "../services/analyticsBreakdown";
 import {
-  compactCurrency,
-  changeTone,
-  currency,
-  dateLabel,
-  describeChange,
-  describeTrend,
-  monthName,
-  signedCurrency
-} from "../services/analyticsFormat";
-import { yearOptions, type AnalyticsPeriod } from "../services/analyticsPeriod";
+  dateFromKey,
+  yearOptions,
+  type AnalyticsPeriod
+} from "../services/analyticsPeriod";
 
 // Kept so the Analytics tab and tests can keep importing these from here.
 export { defaultAnalyticsPeriod } from "../services/analyticsPeriod";
@@ -73,14 +71,6 @@ interface Props {
   /** Receives exactly the rows chosen by the period, category and client filters. */
   onExportCSV: (transactions: Transaction[], clients: ClientLabels) => void;
 }
-
-// The chart library is large and only this one chart needs it, so it loads on
-// demand. A skeleton of the same height holds its place meanwhile.
-const AnalyticsTrendChart = lazy(() => import("./AnalyticsTrendChart"));
-const SpendingPieChart = lazy(() => import("./SpendingPieChart"));
-
-/** Key for entries that have no sub category. Cannot clash with a typed name. */
-const NO_SUB = "\u0000none";
 
 export default function Analytics({
   categories = [],
@@ -103,6 +93,10 @@ export default function Analytics({
   const [exportSelected, setExportSelected] = useState<string[]>([]);
   // Chosen export clients. An empty list means every client.
   const [exportClientsSelected, setExportClientsSelected] = useState<string[]>([]);
+
+  // Changes at local midnight, so month comparisons and the forecast do not go
+  // stale if the app stays open past the end of a day or month.
+  const today = useToday();
 
   // Read each render so the list gains the new year when the year changes.
   const thisYear = new Date().getFullYear();
@@ -252,7 +246,7 @@ export default function Analytics({
   const insights = useMemo(() => {
     if (mode !== "monthly") return null;
 
-    const now = new Date();
+    const now = dateFromKey(today);
     const isRunning = selectedMonth === monthKeyOf(now);
 
     // A month that is still running is compared with the same days of the
@@ -273,7 +267,7 @@ export default function Analytics({
       forecast:
         selectedMonth === monthKeyOf(now) ? forecastMonthEnd(transactions, now) : null
     };
-  }, [mode, transactions, selectedMonth]);
+  }, [mode, transactions, selectedMonth, today]);
 
   // Income insights follow the chosen period in every mode.
   const incomeStats = useMemo(
@@ -334,7 +328,7 @@ export default function Analytics({
   const incomeChanges = useMemo(() => {
     if (mode !== "monthly") return null;
 
-    const now = new Date();
+    const now = dateFromKey(today);
     const throughDay = selectedMonth === monthKeyOf(now) ? now.getDate() : undefined;
     const previousName = monthName(previousMonthKey(selectedMonth));
 
@@ -345,7 +339,7 @@ export default function Analytics({
           : `${previousName}, same days (1–${throughDay})`,
       items: incomeCategoryChanges(transactions, selectedMonth, 3, throughDay)
     };
-  }, [mode, transactions, selectedMonth]);
+  }, [mode, transactions, selectedMonth, today]);
 
   // Yearly view only: the month that earned the most.
   const bestMonth = useMemo(
@@ -542,356 +536,36 @@ export default function Analytics({
             className={rise}
           />
 
-          <section
-            className={`analytics-panel an-panel-main ${rise}`.trim()}
-            aria-label="Income versus expenses chart"
-          >
-            <div className="analytics-heading">
-              <h3>Income vs expenses</h3>
-              <p>
-                {mode === "yearly"
-                  ? `Monthly trend · ${selectedYear}`
-                  : mode === "custom"
-                    ? "Months in your range"
-                    : `6 months to ${monthName(selectedMonth)}`}
-              </p>
-            </div>
+          <AnalyticsTrendPanel
+            mode={mode}
+            selectedYear={selectedYear}
+            selectedMonth={selectedMonth}
+            trendData={trendData}
+            trendSummary={trendSummary}
+            reduced={reduced}
+            className={rise}
+          />
 
-            {trendData.every(item => item.income === 0 && item.expenses === 0) ? (
-              <EmptyState
-                compact
-                icon={<BarChart3 size={18} strokeWidth={1.5} />}
-                title="No trends yet"
-                hint="Add transactions to see your monthly trends."
-              />
-            ) : (
-              <>
-                <ul className="an-legend" aria-label="Chart key">
-                  <li>
-                    <span
-                      className="an-legend-swatch an-legend-income"
-                      aria-hidden="true"
-                    />
-                    Income
-                  </li>
-                  <li>
-                    <span
-                      className="an-legend-swatch an-legend-expense"
-                      aria-hidden="true"
-                    />
-                    Expenses
-                  </li>
-                </ul>
+          {insights && <SpendingInsightsPanel insights={insights} />}
 
-                <div className="analytics-chart an-chart-main">
-                  <ChartBoundary>
-                    <Suspense fallback={<ChartSkeleton />}>
-                      <AnalyticsTrendChart
-                        data={trendData}
-                        animate={!reduced}
-                        formatMoney={currency}
-                        formatCompact={compactCurrency}
-                        startAtEnd={mode !== "yearly"}
-                      />
-                    </Suspense>
-                  </ChartBoundary>
-                </div>
+          <IncomeInsightsPanel
+            periodLabel={periodLabel}
+            incomeStats={incomeStats}
+            bestMonth={bestMonth}
+            incomeSlices={incomeSlices}
+            incomeSourceRows={incomeSourceRows}
+            incomeSliceColor={incomeSliceColor}
+            incomeChanges={incomeChanges}
+            reduced={reduced}
+          />
 
-                <p className="an-chart-summary">{trendSummary}</p>
-
-                <details className="an-chart-table">
-                  <summary>View as table</summary>
-                  <table>
-                    <caption className="an-sr-only">Income and expenses by month</caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Month</th>
-                        <th scope="col">Income</th>
-                        <th scope="col">Expenses</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {trendData.map(point => (
-                        <tr key={point.month}>
-                          <th scope="row">{point.month}</th>
-                          <td>{currency(point.income)}</td>
-                          <td>{currency(point.expenses)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </details>
-              </>
-            )}
-          </section>
-
-          {insights && (
-            <section className="analytics-panel" aria-label="Spending insights">
-              <div className="analytics-heading">
-                <h3>Spending insights</h3>
-                <p>Compared with {insights.previousLabel}</p>
-              </div>
-
-              <div className="an-deltas">
-                <DeltaCard
-                  label="Income"
-                  className={`an-tone-${changeTone(insights.change.income, true) || "flat"}`}
-                  value={describeChange(insights.change.income)}
-                />
-
-                <DeltaCard
-                  label="Expenses"
-                  className={`an-tone-${changeTone(insights.change.expenses, false) || "flat"}`}
-                  value={describeChange(insights.change.expenses)}
-                />
-
-                <DeltaCard
-                  label="Net savings"
-                  className={`an-tone-${changeTone(insights.change.savings, true) || "flat"}`}
-                  value={describeChange(insights.change.savings)}
-                />
-              </div>
-
-              <div className="insight-block">
-                <h4>Biggest increases</h4>
-
-                {insights.increases.length === 0 ? (
-                  <p className="insight-note">No category cost more than last month.</p>
-                ) : (
-                  <div className="analytics-category-list">
-                    {insights.increases.map(item => (
-                      <div className="analytics-category-row" key={item.category}>
-                        <span>{item.category}</span>
-                        <strong className="expense-text">{describeChange(item)}</strong>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {insights.forecast && (
-                <div className="insight-block">
-                  <h4>Month-end forecast</h4>
-
-                  <div className="an-delta an-forecast">
-                    <span>Expected balance on the last day</span>
-                    <p
-                      className={
-                        insights.forecast.projectedEndBalance < 0 ? "expense" : ""
-                      }
-                    >
-                      {signedCurrency(insights.forecast.projectedEndBalance)}
-                    </p>
-                  </div>
-
-                  <p className="insight-note">
-                    Balance today {signedCurrency(insights.forecast.balanceNow)}, minus
-                    about {currency(insights.forecast.projectedExpenses)} more spending (
-                    {currency(insights.forecast.dailySpend)} a day for the{" "}
-                    {insights.forecast.daysLeft} days left). New income is not guessed.
-                    {insights.forecast.early &&
-                      " It is early in the month, so this is a rough guess."}
-                  </p>
-                </div>
-              )}
-            </section>
-          )}
-
-          <section className="analytics-panel" aria-label="Income insights">
-            <div className="analytics-heading">
-              <h3>Income insights</h3>
-              <p>{periodLabel}</p>
-            </div>
-
-            {incomeStats.count === 0 ? (
-              <EmptyState
-                compact
-                icon={<TrendingUp size={18} strokeWidth={1.5} />}
-                title="No income in this period"
-                hint="Pick another period or add an income entry."
-              />
-            ) : (
-              <>
-                <div className="an-deltas">
-                  <DeltaCard label="Entries" value={incomeStats.count} />
-
-                  <DeltaCard
-                    label="Average"
-                    className="income"
-                    value={currency(incomeStats.average)}
-                  />
-
-                  <DeltaCard
-                    label="Largest"
-                    className="income"
-                    value={currency(incomeStats.largest?.amount ?? 0)}
-                  />
-                </div>
-
-                {incomeStats.largest && (
-                  <p className="insight-note">
-                    Largest income: {incomeStats.largest.title} on{" "}
-                    {dateLabel(incomeStats.largest.date)}.
-                    {bestMonth &&
-                      ` Best month: ${monthName(bestMonth.month)} (${currency(
-                        bestMonth.income
-                      )}).`}
-                  </p>
-                )}
-
-                <div className="insight-block">
-                  <h4>Income sources</h4>
-
-                  <div
-                    className="analytics-chart an-pie"
-                    role="img"
-                    aria-label={`Income by source: ${incomeSlices
-                      .map(item => `${item.name} ${currency(item.value)}`)
-                      .join(", ")}`}
-                  >
-                    <ChartBoundary>
-                      <Suspense fallback={<ChartSkeleton label="Loading income chart" />}>
-                        <SpendingPieChart
-                          data={incomeSlices}
-                          animate={!reduced}
-                          formatMoney={currency}
-                          colorFor={incomeSliceColor}
-                        />
-                      </Suspense>
-                    </ChartBoundary>
-                  </div>
-
-                  <div className="an-cat-list">
-                    {incomeSourceRows.map((item, index) => (
-                      <div className="an-cat-row" key={item.category}>
-                        <div className="an-cat-line">
-                          <span
-                            className="an-dot an-dot-income"
-                            aria-hidden="true"
-                            style={{ background: incomeSliceColor(index) }}
-                          />
-                          <span className="an-cat-name">{item.category}</span>
-                          <span className="an-cat-share">{item.share.toFixed(0)}%</span>
-                          <strong>{currency(item.total)}</strong>
-                        </div>
-
-                        <div className="an-cat-bar">
-                          <span
-                            className="mx-grow-x an-fill-income"
-                            style={{
-                              width: `${item.share}%`,
-                              background: incomeSliceColor(index)
-                            }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </>
-            )}
-
-            {incomeChanges && incomeChanges.items.length > 0 && (
-              <div className="insight-block">
-                <h4>Income changes</h4>
-
-                <div className="analytics-category-list">
-                  {incomeChanges.items.map(item => (
-                    <div className="analytics-category-row" key={item.category}>
-                      <span>{item.category}</span>
-                      <strong className={`an-tone-${changeTone(item, true) || "flat"}`}>
-                        {describeChange(item)}
-                      </strong>
-                    </div>
-                  ))}
-                </div>
-
-                <p className="insight-note">
-                  Compared with {incomeChanges.previousLabel}
-                </p>
-              </div>
-            )}
-          </section>
-
-          <section className="analytics-panel" aria-label="Spending breakdown">
-            <div className="analytics-heading">
-              <h3>Spending breakdown</h3>
-              <p>By category · {periodLabel}</p>
-            </div>
-
-            {categoryData.length === 0 ? (
-              <EmptyState
-                compact
-                icon={<Wallet size={18} strokeWidth={1.5} />}
-                title="No expenses in this period"
-                hint="Pick another period or add an expense."
-              />
-            ) : (
-              <>
-                <div className="an-cat-list">
-                  {categoryData.map((item, index) => {
-                    const share =
-                      totalExpenses > 0 ? (item.value / totalExpenses) * 100 : 0;
-
-                    return (
-                      <div
-                        className={`an-cat-row${index === 0 ? " an-cat-row-top" : ""}`}
-                        key={item.name}
-                      >
-                        <div className="an-cat-line">
-                          <span className="an-rank" aria-hidden="true">
-                            {index + 1}
-                          </span>
-                          <span className="an-cat-name">
-                            <i
-                              className="an-cat-dot"
-                              aria-hidden="true"
-                              style={{ background: expenseColor(item.name, index) }}
-                            />
-                            {item.name}
-                          </span>
-                          <span className="an-cat-share">{share.toFixed(0)}%</span>
-                          <strong>{currency(item.value)}</strong>
-                        </div>
-
-                        <div className="an-cat-bar">
-                          <span
-                            className="mx-grow-x an-fill-rank"
-                            style={{
-                              width: `${share}%`,
-                              background: expenseColor(item.name, index)
-                            }}
-                          />
-                        </div>
-
-                        {subData[item.name] && (
-                          <ul
-                            className="an-sub-list"
-                            aria-label={`${item.name} sub categories`}
-                          >
-                            {subData[item.name].map(sub => (
-                              <li key={sub.name}>
-                                <span>
-                                  {sub.name === NO_SUB ? "No sub category" : sub.name}
-                                </span>
-                                <span>
-                                  {item.value > 0
-                                    ? ((sub.value / item.value) * 100).toFixed(0)
-                                    : 0}
-                                  %
-                                </span>
-                                <strong>{currency(sub.value)}</strong>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-          </section>
+          <SpendingBreakdownPanel
+            periodLabel={periodLabel}
+            categoryData={categoryData}
+            subData={subData}
+            totalExpenses={totalExpenses}
+            expenseColor={expenseColor}
+          />
         </>
       )}
 
