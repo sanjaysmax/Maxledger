@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  dateFromKey,
   defaultAnalyticsPeriod,
   monthKey,
+  msUntilNextDay,
   shiftMonthKey,
   yearOptions
 } from "./analyticsPeriod";
@@ -89,5 +91,39 @@ describe("defaultAnalyticsPeriod", () => {
       from: "2027-01-01",
       to: "2027-01-02"
     });
+  });
+});
+
+describe("msUntilNextDay", () => {
+  it("counts to one second past the next local midnight", () => {
+    expect(msUntilNextDay(new Date(2026, 10, 12, 23, 59, 0))).toBe(61_000);
+    expect(msUntilNextDay(new Date(2026, 10, 12, 23, 59, 59))).toBe(2_000);
+    expect(msUntilNextDay(new Date(2026, 10, 12, 0, 0, 0))).toBe(86_401_000);
+  });
+
+  it("lands on the first day of the next month at a month end", () => {
+    const now = new Date(2026, 10, 30, 23, 59, 59);
+    const after = new Date(now.getTime() + msUntilNextDay(now));
+
+    expect(monthKey(after)).toBe("2026-12");
+    expect(after.getDate()).toBe(1);
+  });
+
+  it("lands on the next year at the end of December", () => {
+    const now = new Date(2026, 11, 31, 12, 0, 0);
+    const after = new Date(now.getTime() + msUntilNextDay(now));
+
+    expect(monthKey(after)).toBe("2027-01");
+  });
+});
+
+describe("dateFromKey", () => {
+  it("reads a day as local midnight with no timezone shift", () => {
+    const date = dateFromKey("2026-11-30");
+
+    expect(date.getFullYear()).toBe(2026);
+    expect(date.getMonth()).toBe(10);
+    expect(date.getDate()).toBe(30);
+    expect(date.getHours()).toBe(0);
   });
 });
