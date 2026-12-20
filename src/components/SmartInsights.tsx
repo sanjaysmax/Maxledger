@@ -96,6 +96,14 @@ export default function SmartInsights({
     .map(tone => ({ tone, entries: visible.filter(item => item.tone === tone) }))
     .filter(group => group.entries.length > 0);
 
+  // Only the groups that have something in them; nothing is said about empty ones.
+  const heroSub = [
+    counts.info > 0 ? `${counts.info} worth knowing` : "",
+    counts.good > 0 ? `${counts.good} going well` : ""
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   const hasRecords = transactions.length > 0 || pendingPayments.length > 0;
 
   if (!hasRecords) {
@@ -111,25 +119,18 @@ export default function SmartInsights({
   return (
     <section className="si-page" aria-label="Smart insights">
       <p className="si-note">
-        Based only on your own records up to {formatDate(today)}. These are observations,
-        not financial advice or predictions.
+        Worked out on this device from your records up to {formatDate(today)}.
+        Observations, not advice.
       </p>
 
       {items.length > 0 && (
         <section className="si-hero mx-card mx-card--hero" aria-label="Insights summary">
-          <h3 className="si-hero-figure">
+          <h2 className="si-hero-figure">
             {counts.watch === 0
               ? "Nothing needs attention"
               : `${counts.watch} ${counts.watch === 1 ? "item needs" : "items need"} attention`}
-          </h3>
-          <p className="si-hero-sub">
-            {[
-              `${counts.info} worth knowing`,
-              counts.good > 0 ? `${counts.good} going well` : ""
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
+          </h2>
+          {heroSub && <p className="si-hero-sub">{heroSub}</p>}
         </section>
       )}
 
@@ -161,19 +162,19 @@ export default function SmartInsights({
                 aria-label={TONE_LABEL[group.tone]}
               >
                 {active === "all" && (
-                  <h2 className="si-group-title">
+                  <h3 className="si-group-title">
                     <span className="si-group-icon" aria-hidden="true">
                       <Icon size={16} strokeWidth={1.75} />
                     </span>
                     {TONE_LABEL[group.tone]}
                     <span className="si-group-count">{group.entries.length}</span>
-                  </h2>
+                  </h3>
                 )}
 
                 <ul className="si-list">
                   {group.entries.map(item => (
                     <li key={item.id} className={`si-card si-${item.tone}`}>
-                      <h3 className="si-card-title">{item.title}</h3>
+                      <h4 className="si-card-title">{item.title}</h4>
 
                       {item.amount !== null && (
                         <strong
