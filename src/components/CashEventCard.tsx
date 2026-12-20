@@ -1,5 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, MapPin, Tag, User, Wallet } from "lucide-react";
 import EventProfit from "./EventProfit";
 import MoneyText from "./MoneyText";
 import {
@@ -244,15 +244,31 @@ export default function CashEventCard({
               {event.members.length} member{event.members.length === 1 ? "" : "s"}
             </span>
             {event.expectedPaymentDate && pending > 0 && (
-              <span>💰 Expected {formatDate(event.expectedPaymentDate)}</span>
-            )}
-            {event.category && (
-              <span>
-                {emojiFor(event.category, eventCategories) || "🏷"} {event.category}
+              <span className="cx-meta-i">
+                <Wallet size={14} strokeWidth={1.5} aria-hidden="true" />
+                Expected {formatDate(event.expectedPaymentDate)}
               </span>
             )}
-            {event.clientName && <span>👤 {event.clientName}</span>}
-            {event.location && <span>📍 {event.location}</span>}
+            {event.category && (
+              <span className="cx-meta-i">
+                {emojiFor(event.category, eventCategories) || (
+                  <Tag size={14} strokeWidth={1.5} aria-hidden="true" />
+                )}{" "}
+                {event.category}
+              </span>
+            )}
+            {event.clientName && (
+              <span className="cx-meta-i">
+                <User size={14} strokeWidth={1.5} aria-hidden="true" />
+                {event.clientName}
+              </span>
+            )}
+            {event.location && (
+              <span className="cx-meta-i">
+                <MapPin size={14} strokeWidth={1.5} aria-hidden="true" />
+                {event.location}
+              </span>
+            )}
             {event.inTime && <span>In: {formatTime12(event.inTime)}</span>}
             {event.outTime && <span>Out: {formatTime12(event.outTime)}</span>}
           </div>
@@ -261,6 +277,8 @@ export default function CashEventCard({
         <button
           className="cash-btn cash-btn-secondary"
           type="button"
+          aria-expanded={expanded}
+          aria-controls={expanded ? `cash-event-members-${event.id}` : undefined}
           onClick={() => onToggleDetails()}
         >
           {expanded ? "Hide Details" : "View Details"}
@@ -411,7 +429,7 @@ export default function CashEventCard({
       </div>
 
       {expanded && (
-        <div className="cash-event-details">
+        <div className="cash-event-details" id={`cash-event-members-${event.id}`}>
           {event.notes && (
             <div className="cash-notes">
               <strong>Notes:</strong> {event.notes}
