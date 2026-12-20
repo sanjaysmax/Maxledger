@@ -151,6 +151,28 @@
   color: var(--text);
 }
 
+/*
+  Stage 5. Long text and big numbers cannot widen the screen: every grid level
+  is one column that may shrink (minmax(0, 1fr)), and titles built from the
+  person's own words (an expense title, a category) may break anywhere.
+*/
+.si-page,
+.si-page .si-groups,
+.si-page .si-group,
+.si-page .si-list,
+.si-page .si-list .si-card {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.si-page .si-card-title { overflow-wrap: anywhere; }
+
+/* Filter chips: 44 px tall here (they are 38 px in the shared stylesheet) and no double-tap delay. */
+.si-page .chip-row .filter-chip,
+.si-page .si-details summary {
+  min-height: var(--hit);
+  touch-action: manipulation;
+}
+
 /* The page grid already spaces its blocks; the shared chip row adds its own margin. */
 .si-page .chip-row { margin-bottom: 0; }
 
