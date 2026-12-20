@@ -323,22 +323,6 @@
   color: var(--red);
 }
 
-/* Phones up to 439 px wide (360 and 412 included): two columns, with Remaining
-   on its own row, so six-figure amounts with paise are never cut off. */
-@media (max-width: 439px) {
-  .app-shell .pp .pp-amounts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: var(--space-3);
-  }
-
-  .app-shell .pp .pp-amounts > .pp-amount-left {
-    grid-column: 1 / -1;
-    padding: var(--space-3) 0 0;
-    border-top: 1px solid var(--border-subtle);
-    border-left: 0;
-  }
-}
-
 /* ---------- History ---------- */
 
 .app-shell .pp .payment-history summary {
@@ -506,9 +490,8 @@
   gap: 0;
 }
 
-/* Remaining is the figure people act on, so it leads the row. */
+/* Remaining is the figure people act on, so it is the heaviest of the three. */
 .app-shell .pp .pp-amount-left strong {
-  font-size: var(--text-money);
   font-weight: var(--weight-semibold);
 }
 
@@ -633,4 +616,61 @@
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+}
+
+/* ---------- Phase: Pending tab Stage 3 (cards) ---------- */
+
+/* Long customer names show two lines, then an ellipsis. The full name is the tooltip. */
+.app-shell .pp .pp-card h3.pp-name {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* Expected, Received and Remaining share one row at every phone width. */
+.app-shell .pp .pp-amounts > div {
+  min-width: 0;
+  padding: 0 var(--space-2);
+}
+
+.app-shell .pp .pp-amounts > div:first-child {
+  padding-left: 0;
+}
+
+/* Delete is the rarest action, so it is a small text button, not a full row. */
+.app-shell .pp .pp-secondary button.pp-danger {
+  flex: 0 0 auto;
+  min-height: var(--hit);
+  margin-left: auto;
+  padding: 0 var(--space-3);
+  border-color: transparent;
+  font-size: var(--text-caption);
+}
+
+@media (hover: hover) {
+  .app-shell .pp .pp-secondary button.pp-danger:hover {
+    border-color: var(--red-line);
+  }
+}
+
+/*
+  Three columns hold normal amounts. When an amount is long (more than eight
+  characters, like ₹1,03,456.79) a phone cannot show three of them without
+  cutting digits, so Remaining takes its own row below.
+*/
+@media (max-width: 439px) {
+  .app-shell .pp .pp-amounts--wide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--space-3);
+  }
+
+  .app-shell .pp .pp-amounts--wide > .pp-amount-left {
+    grid-column: 1 / -1;
+    padding: var(--space-3) 0 0;
+    border-top: 1px solid var(--border-subtle);
+    border-left: 0;
+  }
 }
