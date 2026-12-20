@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, memo, Suspense, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Info, TrendingUp } from "lucide-react";
 import EmptyState from "./EmptyState";
 import ChartBoundary from "./ChartBoundary";
 import ChartSkeleton from "./ChartSkeleton";
+import Skeleton from "./Skeleton";
 import MoneyText from "./MoneyText";
 import PlannerStartControl from "./PlannerStartControl";
 import {
@@ -17,13 +18,13 @@ import {
 import { formatDate, money } from "../services/format";
 import { fromPaise } from "../services/money";
 import { addDays } from "../services/recurrence";
-import { localToday } from "../services/pendingMath";
 import {
   balanceChangeRows,
   flowBarWidths,
   visibleBuckets
 } from "../services/forecastView";
 import { useMotion } from "../services/motionPref";
+import { useToday } from "../hooks/useToday";
 import {
   loadPlannerStart,
   savePlannerStart,
@@ -68,6 +69,19 @@ const bucketLabel = (bucket: Bucket): string =>
         year: "2-digit"
       });
 
+/**
+ * Class for the big balance. A very long amount (crores) gets a smaller size
+ * so it stays on one line on a narrow phone. Display only.
+ */
+const heroAmountClass = (text: string, pop: boolean): string =>
+  [
+    "pl-hero-amount",
+    text.length > 12 ? "pl-hero-amount--long" : "",
+    pop ? "pl-pop" : ""
+  ]
+    .filter(Boolean)
+    .join(" ");
+
 const KIND_LABEL: Record<ForecastItem["kind"], string> = {
   receipt: "Expected receipt",
   recurring_income: "Recurring income",
@@ -90,32 +104,56 @@ function WarningRow({ warning }: { warning: ForecastWarning }) {
   );
 }
 
-function ItemList({ items, empty }: { items: ForecastItem[]; empty: string }) {
+const LIST_PREVIEW = 12;
+
+const ItemList = memo(function ItemList({
+  items,
+  empty
+}: {
+  items: ForecastItem[];
+  empty: string;
+}) {
+  const [all, setAll] = useState(false);
+
   if (items.length === 0) return <p className="pl-muted">{empty}</p>;
 
+  const extra = items.length - LIST_PREVIEW;
+  const shown = all ? items : items.slice(0, LIST_PREVIEW);
+
   return (
-    <ul className="pl-list">
-      {items.slice(0, 12).map(item => (
-        <li key={item.id}>
-          <div>
-            <strong>{item.label}</strong>
-            <small>
-              {KIND_LABEL[item.kind]} · {formatDate(item.date)}
-              {item.dueDate ? ` (was due ${formatDate(item.dueDate)})` : ""}
-            </small>
-          </div>
+    <>
+      <ul className="pl-list">
+        {shown.map(item => (
+          <li key={item.id}>
+            <div>
+              <strong>{item.label}</strong>
+              <small>
+                {KIND_LABEL[item.kind]} · {formatDate(item.date)}
+                {item.dueDate ? ` (was due ${formatDate(item.dueDate)})` : ""}
+              </small>
+            </div>
 
-          <span className={item.direction === "in" ? "pl-in" : "pl-out"}>
-            {item.direction === "in" ? "+" : "-"}
-            {rupees(item.amountPaise)}
-          </span>
-        </li>
-      ))}
+            <span className={item.direction === "in" ? "pl-in" : "pl-out"}>
+              {item.direction === "in" ? "+" : "-"}
+              {rupees(item.amountPaise)}
+            </span>
+          </li>
+        ))}
+      </ul>
 
-      {items.length > 12 && <li className="pl-muted">and {items.length - 12} more</li>}
-    </ul>
+      {extra > 0 && (
+        <button
+          type="button"
+          className="pl-more"
+          aria-expanded={all}
+          onClick={() => setAll(value => !value)}
+        >
+          {all ? "Show fewer" : `Show all ${items.length} (${extra} more)`}
+        </button>
+      )}
+    </>
   );
-}
+});
 
 export default function Forecast(props: ForecastInput) {
   const {
@@ -126,13 +164,17 @@ export default function Forecast(props: ForecastInput) {
     deletedTransactionIds
   } = props;
 
-  const today = useMemo(() => localToday(), []);
+  const today = useToday();
   const { reduced } = useMotion();
   const [period, setPeriod] = useState<ForecastPeriod>("30d");
   const [customFrom, setCustomFrom] = useState(today);
   const [customTo, setCustomTo] = useState(() => addDays(today, 29));
   const [withEstimate, setWithEstimate] = useState(false);
   const [start, setStart] = useState<PlannerStart | null>(null);
+  // The saved starting amount is read from the device. Until it has been read,
+  // the forecast is not drawn, so the big balance never jumps from one amount
+  // to another.
+  const [startLoaded, setStartLoaded] = useState(false);
   const [undoStart, setUndoStart] = useState<PlannerStart | null>(null);
   const [popKey, setPopKey] = useState(0);
   const [announcement, setAnnouncement] = useState("");
@@ -143,7 +185,10 @@ export default function Forecast(props: ForecastInput) {
     let alive = true;
 
     void loadPlannerStart().then(saved => {
-      if (alive && saved) setStart(saved);
+      if (!alive) return;
+
+      if (saved) setStart(saved);
+      setStartLoaded(true);
     });
 
     return () => {
@@ -167,7 +212,7 @@ export default function Forecast(props: ForecastInput) {
 
   const result = useMemo(
     () =>
-      range
+      range && startLoaded
         ? buildForecast(
             {
               transactions,
@@ -181,6 +226,7 @@ export default function Forecast(props: ForecastInput) {
         : null,
     [
       range,
+      startLoaded,
       today,
       startPaise,
       transactions,
@@ -208,6 +254,13 @@ export default function Forecast(props: ForecastInput) {
   const flowShown = useMemo(() => visibleBuckets(result?.buckets ?? []), [result]);
 
   const changeRows = useMemo(() => balanceChangeRows(result?.rows ?? []), [result]);
+
+  const choosePeriod = (item: { id: ForecastPeriod; label: string }) => {
+    if (item.id === period) return;
+
+    setPeriod(item.id);
+    setAnnouncement(`Showing ${item.label}.`);
+  };
 
   const settle = (next: PlannerStart | null, message: string) => {
     setStart(next);
@@ -266,7 +319,7 @@ export default function Forecast(props: ForecastInput) {
             type="button"
             className="mx-chip"
             aria-pressed={period === item.id}
-            onClick={() => setPeriod(item.id)}
+            onClick={() => choosePeriod(item)}
           >
             {item.label}
           </button>
@@ -305,6 +358,10 @@ export default function Forecast(props: ForecastInput) {
 
       {range?.note && <p className="pl-notice">{range.note}</p>}
 
+      {range && !startLoaded && (
+        <Skeleton rows={3} variant="cards" label="Loading forecast" />
+      )}
+
       {/* With figures to show, the control sits under the projected balance. */}
       {result && result.status !== "ok" && startControl}
 
@@ -322,7 +379,7 @@ export default function Forecast(props: ForecastInput) {
 
       {result && result.status === "ok" && (
         <>
-          <article className="pl-hero mx-card mx-card--hero">
+          <article className="pl-hero mx-card mx-card--hero mx-fade-in">
             <p className="pl-badge">Forecast, not a record</p>
             {result.startOverridden && (
               <p className="pl-badge pl-badge-custom">Starts from your amount</p>
@@ -330,9 +387,10 @@ export default function Forecast(props: ForecastInput) {
             <span>Projected balance on {formatDate(result.window.to)}</span>
             <strong
               key={popKey}
-              className={
-                popKey > 0 && !reduced ? "pl-hero-amount pl-pop" : "pl-hero-amount"
-              }
+              className={heroAmountClass(
+                rupees(result.closingPaise),
+                popKey > 0 && !reduced
+              )}
             >
               <MoneyText text={rupees(result.closingPaise)} />
             </strong>
@@ -476,7 +534,9 @@ export default function Forecast(props: ForecastInput) {
               <dd>
                 <MoneyText text={rupees(result.receiptsPaise)} />
               </dd>
-              <small>Not part of your balance until received</small>
+              <dd className="pl-stat-note">
+                <small>Not part of your balance until received</small>
+              </dd>
             </div>
 
             <div>
@@ -484,7 +544,9 @@ export default function Forecast(props: ForecastInput) {
               <dd>
                 <MoneyText text={rupees(result.lowest.balancePaise)} />
               </dd>
-              <small>On {formatDate(result.lowest.date)}</small>
+              <dd className="pl-stat-note">
+                <small>On {formatDate(result.lowest.date)}</small>
+              </dd>
             </div>
           </dl>
 
