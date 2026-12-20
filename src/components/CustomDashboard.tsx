@@ -337,7 +337,7 @@ function CustomDashboard({
               <button
                 type="button"
                 onClick={() => toggleVisibility(id)}
-                aria-label={`${preferences.visible[id] ? "Hide" : "Show"} ${LABELS[id]}`}
+                aria-label={`Show ${LABELS[id]}`}
                 aria-pressed={preferences.visible[id]}
               >
                 {preferences.visible[id] ? (
