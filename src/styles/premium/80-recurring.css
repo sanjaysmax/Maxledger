@@ -485,3 +485,28 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- Small Android widths (360px and below) ---------- */
+
+@media (max-width: 360px) {
+  /* "Waiting for you": the Add and Skip buttons drop under the text, full width. */
+  .app-shell .rec.rec7 .rec-due li {
+    flex-wrap: wrap;
+  }
+
+  .app-shell .rec.rec7 .rec-due-text {
+    flex-basis: 100%;
+  }
+
+  .app-shell .rec.rec7 .rec-due-actions {
+    flex: 1 1 100%;
+  }
+
+  .app-shell .rec.rec7 .rec-due-actions button {
+    flex: 1 1 0;
+  }
+
+  .app-shell .rec.rec7 .rec-actions button {
+    padding: 0 var(--space-2);
+  }
+}
