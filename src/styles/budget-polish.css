@@ -319,19 +319,14 @@
 .budget-page.bm .bm-card-figures { display: grid; gap: 6px; min-width: 0; }
 
 
-/* ---------- Small Android widths (320 to 360px) ---------- */
-.budget-page.bm .bm-card-money { flex-wrap: wrap; min-width: 0; }
-.budget-page.bm .bm-hero-amount { overflow-wrap: anywhere; }
-
+/* ---------- Small Android widths (360px and below) ---------- */
+/* The premium layer sets the padding through --mx-pad at a higher specificity,
+   so these rules match it and add one class to win. */
 @media (max-width: 360px) {
-  .budget-page.bm { gap: 12px; }
-  .budget-page.bm .bm-hero { padding: 14px; }
-  .budget-page.bm .bm-card { padding: 12px 8px 12px 16px; }
-  .budget-page.bm .bm-card-main { gap: 10px; }
-  .budget-page.bm .bm-card-actions { gap: 0; }
-  .budget-page.bm .bm-hero-top > svg { display: none; }
+  .app-shell .budget-page.bm7.bm { gap: 12px; }
+  .app-shell .budget-page.bm7.bm .bm-hero { --mx-pad: var(--space-4); }
+  .app-shell .budget-page.bm7.bm .bm-card { --mx-pad: var(--space-3); }
+  .app-shell .budget-page.bm7.bm .bm-card-main { gap: 10px; }
+  .app-shell .budget-page.bm7.bm .bm-card-actions { gap: 0; }
+  .app-shell .budget-page.bm7.bm .bm-hero-top > svg { display: none; }
 }
-
-
-/* ---------- Status chips: 44px touch target ---------- */
-.budget-page.bm .chip-row .filter-chip { min-height: var(--tap-min); }
