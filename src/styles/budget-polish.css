@@ -317,3 +317,17 @@
 }
 
 .budget-page.bm .bm-card-figures { display: grid; gap: 6px; min-width: 0; }
+
+
+/* ---------- Small Android widths (320 to 360px) ---------- */
+.budget-page.bm .bm-card-money { flex-wrap: wrap; min-width: 0; }
+.budget-page.bm .bm-hero-amount { overflow-wrap: anywhere; }
+
+@media (max-width: 360px) {
+  .budget-page.bm { gap: 12px; }
+  .budget-page.bm .bm-hero { padding: 14px; }
+  .budget-page.bm .bm-card { padding: 12px 8px 12px 16px; }
+  .budget-page.bm .bm-card-main { gap: 10px; }
+  .budget-page.bm .bm-card-actions { gap: 0; }
+  .budget-page.bm .bm-hero-top > svg { display: none; }
+}
