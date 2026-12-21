@@ -1,5 +1,7 @@
 import { categoryPath, entryCategories, hasChildren } from "../services/categoryTree";
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
+import { useToday } from "../hooks/useToday";
+import { useStableCallback } from "../hooks/useStableCallback";
 import { useRecurringEntrance } from "../hooks/useRecurringEntrance";
 import {
   ArrowDownLeft,
@@ -176,16 +178,20 @@ export default function RecurringEntries({
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
 
-  const todayText = today();
+  // Changes at local midnight, so due and overdue wording never goes stale.
+  const todayText = useToday();
 
-  const counts = useMemo(
-    () => ({
-      active: entries.filter(item => item.status === "active").length,
-      paused: entries.filter(item => item.status === "paused").length,
-      completed: entries.filter(item => item.status === "completed").length
-    }),
-    [entries]
-  );
+  const counts = useMemo(() => {
+    const result: Record<RecurringStatus, number> = {
+      active: 0,
+      paused: 0,
+      completed: 0
+    };
+    entries.forEach(item => {
+      result[item.status] += 1;
+    });
+    return result;
+  }, [entries]);
 
   // Expected amounts: planned figures only, never added to real income or expenses.
   const expected = useMemo(() => {
@@ -369,7 +375,7 @@ export default function RecurringEntries({
     return null;
   }
 
-  function pauseEntry(item: RecurringEntry) {
+  const pauseEntry = useStableCallback((item: RecurringEntry) => {
     onChange(
       entries.map(entry =>
         entry.id === item.id
@@ -377,9 +383,9 @@ export default function RecurringEntries({
           : entry
       )
     );
-  }
+  });
 
-  function resumeEntry(item: RecurringEntry) {
+  const resumeEntry = useStableCallback((item: RecurringEntry) => {
     const schedule = resumeSchedule(item, today());
 
     onChange(
@@ -394,9 +400,9 @@ export default function RecurringEntries({
           : entry
       )
     );
-  }
+  });
 
-  async function deleteEntry(item: RecurringEntry) {
+  const deleteEntry = useStableCallback(async (item: RecurringEntry) => {
     const confirmed = await confirmAction(
       `Delete "${item.name}"? Transactions already created from it stay in your history.`,
       { title: "Delete recurring entry", confirmLabel: "Delete", danger: true }
@@ -405,7 +411,11 @@ export default function RecurringEntries({
     if (confirmed) {
       onChange(entries.filter(entry => entry.id !== item.id));
     }
-  }
+  });
+
+  const editEntry = useStableCallback((item: RecurringEntry) =>
+    setSheet({ kind: "edit", entry: item })
+  );
 
   const emptyForFilter = entries.length > 0 && visible.length === 0;
 
@@ -527,7 +537,7 @@ export default function RecurringEntries({
       {showTools && (
         <>
           <div className="transaction-search">
-            <Search size={18} strokeWidth={1.5} />
+            <Search size={18} strokeWidth={1.5} aria-hidden="true" />
             <input
               aria-label="Search recurring entries"
               value={search}
@@ -540,7 +550,7 @@ export default function RecurringEntries({
                 aria-label="Clear search"
                 onClick={() => setSearch("")}
               >
-                <X size={18} strokeWidth={1.5} />
+                <X size={18} strokeWidth={1.5} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -581,83 +591,18 @@ export default function RecurringEntries({
           className={`rec-list${entering ? " mx-stagger" : ""}`}
           aria-label="Recurring entries"
         >
-          {visible.map((item, index) => {
-            const due = nextDueInfo(item.nextDueDate, todayText);
-
-            return (
-              <li
-                className={`rec-item mx-card rec-item-${item.status}${entering && index < 6 ? " mx-rise-in" : ""}`}
-                key={item.id}
-              >
-                <div className="rec-item-main">
-                  <div className="rec-item-text">
-                    <strong>{item.name}</strong>
-                    <span>{describeFrequency(item)}</span>
-                  </div>
-                  <span className={`rec-amount rec-${item.type}`}>
-                    {item.type === "income" ? "+" : "-"}
-                    <MoneyText text={money(item.amount)} className="mx-money--fit" />
-                  </span>
-                </div>
-
-                <div className="rec-badges">
-                  <span className={`mx-badge rec-status rec-status-${item.status}`}>
-                    {STATUS_LABEL[item.status]}
-                  </span>
-                  {item.status === "active" && (
-                    <span
-                      className={`rec-next mx-badge rec-next-${due.tone} ${NEXT_BADGE[due.tone]}`}
-                    >
-                      <CalendarDays size={14} strokeWidth={1.5} aria-hidden="true" />{" "}
-                      {due.text}
-                    </span>
-                  )}
-                </div>
-
-                <p className="rec-meta">
-                  {item.category} ·{" "}
-                  {item.mode === "automatic" ? "Automatic" : "Confirm first"}
-                  {item.endDate ? ` · Ends ${formatDate(item.endDate)}` : ""}
-                </p>
-
-                <div className="rec-actions">
-                  <button
-                    type="button"
-                    aria-label={`Edit ${item.name}`}
-                    onClick={() => setSheet({ kind: "edit", entry: item })}
-                  >
-                    <Pencil size={18} strokeWidth={1.5} /> Edit
-                  </button>
-                  {item.status === "active" && (
-                    <button
-                      type="button"
-                      aria-label={`Pause ${item.name}`}
-                      onClick={() => pauseEntry(item)}
-                    >
-                      <Pause size={18} strokeWidth={1.5} /> Pause
-                    </button>
-                  )}
-                  {item.status === "paused" && (
-                    <button
-                      type="button"
-                      aria-label={`Resume ${item.name}`}
-                      onClick={() => resumeEntry(item)}
-                    >
-                      <Play size={18} strokeWidth={1.5} /> Resume
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="rec-danger"
-                    aria-label={`Delete ${item.name}`}
-                    onClick={() => void deleteEntry(item)}
-                  >
-                    <Trash2 size={18} strokeWidth={1.5} /> Delete
-                  </button>
-                </div>
-              </li>
-            );
-          })}
+          {visible.map((item, index) => (
+            <RecurringRow
+              key={item.id}
+              item={item}
+              todayText={todayText}
+              rise={entering && index < 6}
+              onEdit={editEntry}
+              onPause={pauseEntry}
+              onResume={resumeEntry}
+              onDelete={deleteEntry}
+            />
+          ))}
         </ul>
       )}
 
@@ -680,6 +625,100 @@ export default function RecurringEntries({
     </section>
   );
 }
+
+interface RowProps {
+  item: RecurringEntry;
+  todayText: string;
+  rise: boolean;
+  onEdit: (item: RecurringEntry) => void;
+  onPause: (item: RecurringEntry) => void;
+  onResume: (item: RecurringEntry) => void;
+  onDelete: (item: RecurringEntry) => Promise<void>;
+}
+
+/** One entry. Memoised: it only redraws when its own entry or today changes. */
+const RecurringRow = memo(function RecurringRow({
+  item,
+  todayText,
+  rise,
+  onEdit,
+  onPause,
+  onResume,
+  onDelete
+}: RowProps) {
+  const due = nextDueInfo(item.nextDueDate, todayText);
+
+  return (
+    <li
+      className={`rec-item mx-card rec-item-${item.status}${rise ? " mx-rise-in" : ""}`}
+    >
+      <div className="rec-item-main">
+        <div className="rec-item-text">
+          <strong>{item.name}</strong>
+          <span>{describeFrequency(item)}</span>
+        </div>
+        <span className={`rec-amount rec-${item.type}`}>
+          {item.type === "income" ? "+" : "-"}
+          <MoneyText text={money(item.amount)} className="mx-money--fit" />
+        </span>
+      </div>
+
+      <div className="rec-badges">
+        <span className={`mx-badge rec-status rec-status-${item.status}`}>
+          {STATUS_LABEL[item.status]}
+        </span>
+        {item.status === "active" && (
+          <span
+            className={`rec-next mx-badge rec-next-${due.tone} ${NEXT_BADGE[due.tone]}`}
+          >
+            <CalendarDays size={14} strokeWidth={1.5} aria-hidden="true" /> {due.text}
+          </span>
+        )}
+      </div>
+
+      <p className="rec-meta">
+        {item.category} · {item.mode === "automatic" ? "Automatic" : "Confirm first"}
+        {item.endDate ? ` · Ends ${formatDate(item.endDate)}` : ""}
+      </p>
+
+      <div className="rec-actions">
+        <button
+          type="button"
+          aria-label={`Edit ${item.name}`}
+          onClick={() => onEdit(item)}
+        >
+          <Pencil size={18} strokeWidth={1.5} aria-hidden="true" /> Edit
+        </button>
+        {item.status === "active" && (
+          <button
+            type="button"
+            aria-label={`Pause ${item.name}`}
+            onClick={() => onPause(item)}
+          >
+            <Pause size={18} strokeWidth={1.5} aria-hidden="true" /> Pause
+          </button>
+        )}
+        {item.status === "paused" && (
+          <button
+            type="button"
+            aria-label={`Resume ${item.name}`}
+            onClick={() => onResume(item)}
+          >
+            <Play size={18} strokeWidth={1.5} aria-hidden="true" /> Resume
+          </button>
+        )}
+        <button
+          type="button"
+          className="rec-danger"
+          aria-label={`Delete ${item.name}`}
+          onClick={() => void onDelete(item)}
+        >
+          <Trash2 size={18} strokeWidth={1.5} aria-hidden="true" /> Delete
+        </button>
+      </div>
+    </li>
+  );
+});
 
 /** The sheet's fields. Read back with FormData, so each input keeps its name. */
 function RecurringFields({
