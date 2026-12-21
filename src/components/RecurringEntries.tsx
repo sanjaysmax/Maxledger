@@ -738,6 +738,9 @@ function RecurringFields({
     entry?.frequency ?? "monthly"
   );
 
+  // The end date cannot be picked before the start date.
+  const [startDate, setStartDate] = useState(entry?.startDate ?? today());
+
   const options = categoryOptionsFor(categories, type, category);
   // If the chosen category does not belong to this type, fall back to the first one.
   const chosenCategory = options.some(item => item.name === category)
@@ -883,7 +886,8 @@ function RecurringFields({
             id="rec-start"
             name="startDate"
             type="date"
-            defaultValue={entry?.startDate ?? today()}
+            defaultValue={startDate}
+            onChange={event => setStartDate(event.target.value)}
           />
         </div>
         <div className="mx-field">
@@ -893,6 +897,7 @@ function RecurringFields({
             name="endDate"
             type="date"
             defaultValue={entry?.endDate ?? ""}
+            min={startDate || undefined}
           />
         </div>
       </div>
