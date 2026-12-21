@@ -1,21 +1,45 @@
-MIT License
+Proprietary License - All Rights Reserved
 
-Copyright (c) 2026 Sanjay S
+Copyright (c) 2026 Sanjay S. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This software, including its source code, object code, builds (including
+APK files), designs, assets and documentation (the "Software"), is the
+proprietary property of Sanjay S (the "Owner").
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+NO LICENSE IS GRANTED. Without the Owner's prior written permission, you
+may not:
+
+1. use, run or install the Software for any purpose, whether personal,
+   educational or commercial;
+2. copy, download, clone or reproduce the Software;
+3. modify, translate or create derivative works from the Software;
+4. publish, distribute, share, sublicense, rent, lease or sell the Software;
+5. host or deploy the Software, or offer it as a service;
+6. reverse engineer, decompile or disassemble the Software, except to the
+   extent that applicable law does not allow this to be prohibited;
+7. use the Software or any part of it to train or evaluate machine learning
+   or artificial intelligence models;
+8. remove or alter any copyright or ownership notice.
+
+Making the Software visible in a public repository does not grant any of
+these rights. One exception is the limited right that the hosting
+platform's terms of service require (for GitHub, viewing and forking within
+GitHub).
+
+The one other exception: people may use the official MaxLedger app that the
+Owner distributes, only as its Terms & Conditions allow. This gives no rights
+to the source code.
+
+Third-party components included in or used by the Software remain under
+their own licenses, and nothing here limits the rights those licenses give.
+
+This license applies to this version and later versions of the Software. It
+does not withdraw rights already granted for copies previously released
+under another license.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+OWNER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OF IT.
