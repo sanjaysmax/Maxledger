@@ -18,8 +18,14 @@ interface Props {
   /** A short line under the title, e.g. who the payment is from. */
   subtitle?: string;
   submitLabel: string;
-  /** Saves the form. Returns the message to show, or null when it was saved. */
-  onSubmit: (form: FormData) => string | null;
+  /**
+   * Saves the form. Returns the message to show, or null when it was saved.
+   * It may return a promise (for a save that asks "are you sure?" first): the
+   * sheet then waits, ignores a second tap, and closes only once it resolves.
+   * A promise may also resolve undefined: the person cancelled that question,
+   * so the sheet stays open as it was, with no message.
+   */
+  onSubmit: (form: FormData) => string | null | Promise<string | null | undefined>;
   /** Called once the sheet has finished closing: the screen then stops showing it. */
   onClosed: () => void;
   children: ReactNode;
@@ -49,6 +55,9 @@ export default function PendingSheet({
 }: Props) {
   const [closing, setClosing] = useState(false);
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const alive = useRef(true);
   const closeTimer = useRef<number | undefined>(undefined);
   const saved = useRef(false);
   // True once the person changes anything: a tap on the dim area then keeps the sheet open.
@@ -78,6 +87,13 @@ export default function PendingSheet({
     closeTimer.current = window.setTimeout(finish, SHEET_OUT_MS);
   }
 
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
   // The listeners below always call the latest close().
   const closeRef = useRef(close);
 
@@ -95,6 +111,9 @@ export default function PendingSheet({
   // Escape closes the sheet and Tab stays inside it.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      // A confirm dialog on top has already handled this key.
+      if (event.defaultPrevented) return;
+
       if (event.key === "Escape") {
         closeRef.current();
         return;
@@ -133,9 +152,33 @@ export default function PendingSheet({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (saved.current) return;
+    if (saved.current || savingRef.current) return;
 
-    const message = onSubmit(new FormData(event.currentTarget));
+    // Read the form now: it is gone from the event once we wait.
+    const result = onSubmit(new FormData(event.currentTarget));
+
+    if (typeof result === "string" || result === null) {
+      finish(result);
+      return;
+    }
+
+    savingRef.current = true;
+    setSaving(true);
+
+    result
+      .catch(() => "Could not save. Please try again.")
+      .then(message => {
+        savingRef.current = false;
+
+        if (!alive.current) return;
+
+        setSaving(false);
+        finish(message);
+      });
+  }
+
+  function finish(message: string | null | undefined) {
+    if (message === undefined) return;
 
     if (message) {
       setError(message);
@@ -169,6 +212,7 @@ export default function PendingSheet({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={subtitle ? subId : undefined}
+        aria-busy={saving || undefined}
         data-mode="add"
         tabIndex={-1}
         onSubmit={submit}
@@ -176,8 +220,10 @@ export default function PendingSheet({
           dirty.current = true;
         }}
         onClick={event => {
-          // Ticking a client is a button tap, not a field change.
-          if ((event.target as HTMLElement).closest(".client-picker")) {
+          // Ticking a client or picking a colour is a button tap, not a field change.
+          if (
+            (event.target as HTMLElement).closest(".client-picker, [data-dirty-on-click]")
+          ) {
             dirty.current = true;
           }
         }}
@@ -217,7 +263,11 @@ export default function PendingSheet({
           <button type="button" className="pp-sheet__cancel" onClick={close}>
             Cancel
           </button>
-          <button type="submit" className="submit-button">
+          <button
+            type="submit"
+            className="submit-button"
+            aria-disabled={saving || undefined}
+          >
             {submitLabel}
           </button>
         </div>
