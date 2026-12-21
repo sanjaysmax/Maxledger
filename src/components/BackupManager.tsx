@@ -451,6 +451,7 @@ export default function BackupManager({
 
                     <button
                       className="backup-restore-button"
+                      aria-label={`Restore backup from ${formatBackupDate(backup.createdAt)}`}
                       onClick={() => void handleRestore(backup)}
                       disabled={busy || !userId}
                     >
