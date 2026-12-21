@@ -1,424 +1,618 @@
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
+import { useBudgetsEntrance } from "../hooks/useBudgetsEntrance";
 import {
-  auth,
-  createCloudBackup,
-  getCloudBackupData,
-  getCloudBackups,
-  restoreCloudBackup
-} from "../services/supabase";
-import type { AppData } from "../types";
-import {
-  Cloud,
-  CloudDownload,
-  RefreshCw,
-  ShieldCheck,
-  Clock3,
-  Database,
-  HardDrive,
-  CheckCircle2,
-  FileSpreadsheet,
+  Plus,
+  Trash2,
+  Wallet,
+  AlertCircle,
+  AlertTriangle,
+  CalendarDays,
+  CheckCircle,
+  ChevronLeft,
+  ChevronRight,
   Download,
-  Upload
+  Pencil,
+  Search,
+  X
 } from "lucide-react";
+import type { Budget, Category, Transaction } from "../types";
 import { confirmAction } from "../services/confirm";
-import Skeleton from "./Skeleton";
-import { describeBackup, validateAppData } from "../services/restore";
-import { recordBackup } from "../services/backupReminder";
-import { formatDateTime12 } from "../services/format";
+import FilterChips from "./FilterChips";
+import EmptyState from "./EmptyState";
+import PendingSheet from "./PendingSheet";
+import { monthKey } from "../services/dateRanges";
+import { categoryPath, childrenOf } from "../services/categoryTree";
+import {
+  budgetPercent,
+  budgetSpent,
+  budgetStatus,
+  sortBudgets
+} from "../services/budgetView";
+import MoneyText from "./MoneyText";
+import { addMoney, subMoney, sumMoney } from "../services/money";
+import { parseMoney } from "../services/validation";
 
-type BackupItem = {
-  id: string;
-  createdAt: unknown;
-  kind: "automatic" | "manual" | "pre_restore";
-};
+export type { Budget } from "../types";
 
-type Props = {
-  currentData: AppData;
-  onRestore: (data: AppData) => void;
+const BUDGET_TOOLS_MIN = 6;
+
+type BudgetStatusFilter = "all" | "ok" | "near" | "over";
+
+interface Props {
+  budgets: Budget[];
+  categories: Category[];
+  transactions: Transaction[];
+  onChange: (budgets: Budget[]) => void;
   onExportExcel?: () => void;
-  /** Download a backup file to this device. */
-  onBackupFile?: () => void;
-  /** Pick a backup file from this device and restore it. */
-  onRestoreFile?: () => void;
-};
-
-/** Cloud dates arrive as ISO text; older records may hold a number or a Date. */
-function toDateValue(value: unknown): Date | null {
-  if (!value) return null;
-
-  if (typeof value === "object" && "toDate" in value) {
-    const convert = (value as { toDate?: unknown }).toDate;
-    return typeof convert === "function" ? (convert.call(value) as Date) : null;
-  }
-
-  if (typeof value === "string" || typeof value === "number") {
-    return new Date(value);
-  }
-
-  return value instanceof Date ? value : null;
 }
 
-function formatBackupDate(value: unknown) {
-  const date = toDateValue(value);
+const rupeeFormat = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  maximumFractionDigits: 0
+});
 
-  if (!date || Number.isNaN(date.getTime())) return "Date unavailable";
+const currency = (amount: number) => rupeeFormat.format(amount);
 
-  return formatDateTime12(date);
+/** Which budget form is open: a new budget, or one being changed. */
+type BudgetSheet = { kind: "add" } | { kind: "edit"; budget: Budget };
+
+function getCurrentMonth() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
 
-function isAppData(value: unknown): value is AppData {
-  if (!value || typeof value !== "object") return false;
-
-  const record = value as Record<string, unknown>;
-
-  return (
-    Array.isArray(record.transactions) &&
-    Array.isArray(record.pendingPayments) &&
-    Array.isArray(record.categories) &&
-    Array.isArray(record.accounts) &&
-    Array.isArray(record.budgets)
-  );
-}
-
-export default function BackupManager({
-  currentData,
-  onRestore,
-  onExportExcel,
-  onBackupFile,
-  onRestoreFile
+export default function BudgetManager({
+  budgets,
+  categories,
+  transactions,
+  onChange,
+  onExportExcel
 }: Props) {
-  const [backups, setBackups] = useState<BackupItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  const [messageError, setMessageError] = useState(false);
+  const [selectedMonth, setSelectedMonth] = useState(getCurrentMonth());
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<BudgetStatusFilter>("all");
+  const [sheet, setSheet] = useState<BudgetSheet | null>(null);
 
-  const userId = auth.currentUser?.uid;
-  const transactionCount = currentData.transactions.length;
-  const pendingCount = currentData.pendingPayments.length;
+  // First visit of the session only: the hero and cards rise in one after
+  // another (existing mx-rise-in and mx-stagger). Never replays, off in Reduced motion.
+  const entering = useBudgetsEntrance();
+  const rise = entering ? " mx-rise-in" : "";
 
-  async function refreshBackups() {
-    if (!userId) {
-      setBackups([]);
-      setLoading(false);
-      return;
-    }
+  const monthBudgets = budgets.filter(
+    item => (item.month || getCurrentMonth()) === selectedMonth
+  );
 
-    setLoading(true);
+  // Search and status chips only help once the list is long enough to need them.
+  const showTools = monthBudgets.length >= BUDGET_TOOLS_MIN;
 
-    try {
-      const items = await getCloudBackups(userId);
-      setBackups(items as BackupItem[]);
+  const spending = useMemo(() => {
+    const result: Record<string, number> = {};
 
-      // A manual backup made on another device (or before a reinstall) still
-      // counts for the 30-day backup reminder.
-      const newestManual = (items as BackupItem[]).find(item => item.kind === "manual");
+    transactions
+      .filter(
+        transaction =>
+          transaction.type === "expense" && transaction.date.slice(0, 7) === selectedMonth
+      )
+      .forEach(transaction => {
+        result[transaction.category] = addMoney(
+          result[transaction.category] || 0,
+          transaction.amount
+        );
+      });
 
-      if (newestManual) {
-        const date = toDateValue(newestManual.createdAt);
+    return result;
+  }, [transactions, selectedMonth]);
 
-        if (date && !Number.isNaN(date.getTime())) {
-          void recordBackup(date.getTime());
-        }
-      }
-      setMessage("");
-    } catch (error) {
-      console.error(error);
-      setMessage("Could not load cloud backups. Check your connection and try again.");
-      setMessageError(true);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const totalSpent = sumMoney(Object.values(spending));
 
-  useEffect(() => {
-    void refreshBackups();
-    // Reload only when the signed-in user changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
+  /** Saves the form. Returns the message to show in the sheet, or null when saved. */
+  function saveBudget(form: FormData): string | null {
+    // The category is locked while editing, and a locked field is not sent.
+    const editing = sheet?.kind === "edit" ? sheet.budget : null;
+    const category = editing
+      ? editing.category
+      : String(form.get("category") ?? "Overall");
+    const value = parseMoney(String(form.get("amount") ?? ""));
 
-  async function handleCreateBackup() {
-    if (!userId) {
-      setMessage("Please sign in first.");
-      setMessageError(true);
-      return;
-    }
+    if (value === null) return "Enter a valid budget amount.";
 
-    setBusy(true);
-    setMessage("");
-
-    try {
-      await createCloudBackup(userId, currentData);
-      void recordBackup();
-      setMessage("Your manual backup is safely stored in the cloud.");
-      setMessageError(false);
-      await refreshBackups();
-    } catch (error) {
-      console.error(error);
-      setMessage("Backup failed. Please try again.");
-      setMessageError(true);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleRestore(backup: BackupItem) {
-    if (!userId) {
-      setMessage("Please sign in first.");
-      setMessageError(true);
-      return;
-    }
-
-    // Load this one backup, check it and show what is inside before replacing
-    // anything. The list itself holds no ledger data.
-    let preview: string;
-
-    setBusy(true);
-    setMessage("");
-
-    try {
-      const validated = validateAppData(await getCloudBackupData(userId, backup.id));
-      const savedAt = toDateValue(backup.createdAt);
-
-      preview = describeBackup(
-        savedAt instanceof Date && !Number.isNaN(savedAt.getTime())
-          ? { ...validated, exportedAt: savedAt.toISOString() }
-          : validated,
-        currentData
-      );
-    } catch (error) {
-      console.error(error);
-      setMessage(
-        error instanceof Error
-          ? `This backup can't be restored. ${error.message}`
-          : "This backup can't be restored."
-      );
-      setMessageError(true);
-      setBusy(false);
-      return;
-    }
-
-    setBusy(false);
-
-    const confirmed = await confirmAction(
-      `${preview}\n\nYour current data is saved as a safety backup first.`,
-      { title: "Restore this backup?", confirmLabel: "Restore", danger: true }
+    const existing = budgets.find(
+      item =>
+        item.category === category && (item.month || getCurrentMonth()) === selectedMonth
     );
 
-    if (!confirmed) return;
+    // A main category's budget already includes its sub categories, so a
+    // budget on both would count the same spending twice.
+    const chosen = categories.find(c => c.name === category && c.type === "expense");
+    const overlapIds = chosen
+      ? [
+          chosen.parentId,
+          ...childrenOf(categories, chosen.id).map(child => child.id)
+        ].filter(Boolean)
+      : [];
+    const overlap = monthBudgets.find(item =>
+      overlapIds.some(id => categories.find(c => c.id === id)?.name === item.category)
+    );
 
-    setBusy(true);
-    setMessage("");
+    if (!existing && overlap) {
+      return chosen?.parentId
+        ? `"${overlap.category}" already has a budget that includes "${category}". Remove it first to budget "${category}" on its own.`
+        : `"${overlap.category}" has its own budget, which "${category}" already includes. Remove it first to budget the whole of "${category}".`;
+    }
 
-    try {
-      const restored = await restoreCloudBackup(userId, backup.id);
-
-      if (!isAppData(restored)) {
-        throw new Error("Invalid backup format.");
-      }
-
-      onRestore(restored);
-      setMessage("Backup restored successfully.");
-      setMessageError(false);
-      await refreshBackups();
-    } catch (error) {
-      console.error(error);
-      setMessage(
-        error instanceof Error && error.message
-          ? `Restore failed. ${error.message}`
-          : "Restore failed. Please try again."
+    if (existing) {
+      onChange(
+        budgets.map(item =>
+          item.id === existing.id
+            ? { ...item, amount: value, month: selectedMonth, updatedAt: Date.now() }
+            : item
+        )
       );
-      setMessageError(true);
-    } finally {
-      setBusy(false);
+    } else {
+      onChange([
+        ...budgets,
+        {
+          id: crypto.randomUUID(),
+          category,
+          amount: value,
+          month: selectedMonth,
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        }
+      ]);
+    }
+
+    return null;
+  }
+
+  async function removeBudget(id: string) {
+    const confirmed = await confirmAction("Remove this budget?", {
+      title: "Remove budget",
+      confirmLabel: "Remove",
+      danger: true
+    });
+
+    if (confirmed) {
+      onChange(budgets.filter(item => item.id !== id));
     }
   }
 
-  // Newest restore point, for the status line. Display only.
-  const newestBackup = backups.reduce<Date | null>((best, item) => {
-    const date = toDateValue(item.createdAt);
-    if (!date || Number.isNaN(date.getTime())) return best;
-    return !best || date > best ? date : best;
-  }, null);
+  // A main category counts its own entries plus all its sub categories.
+  const spentOf = (name: string) => budgetSpent(categories, spending, totalSpent, name);
+  const statusOf = (item: Budget) => budgetStatus(item.amount, spentOf(item.category));
+
+  const statusCounts = { all: monthBudgets.length, ok: 0, near: 0, over: 0 };
+  monthBudgets.forEach(item => {
+    statusCounts[statusOf(item)] += 1;
+  });
+
+  const query = showTools ? search.trim().toLowerCase() : "";
+
+  const monthlyBudgets = sortBudgets(
+    monthBudgets.filter(
+      item =>
+        (!showTools || statusFilter === "all" || statusOf(item) === statusFilter) &&
+        (!query || item.category.toLowerCase().includes(query))
+    ),
+    item => spentOf(item.category)
+  );
+
+  // Planning one month ahead is allowed, no further with the arrows.
+  const atLastMonth = selectedMonth >= monthKey(1);
+
+  const shiftMonth = (delta: number) => {
+    const [year, month] = selectedMonth.split("-").map(Number);
+
+    if (!year || !month) return;
+
+    const next = new Date(year, month - 1 + delta, 1);
+    setSelectedMonth(
+      `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`
+    );
+  };
+
+  const monthLabel = new Date(
+    Number(selectedMonth.slice(0, 4)),
+    Number(selectedMonth.slice(5, 7)) - 1
+  ).toLocaleDateString("en-IN", {
+    month: "long",
+    year: "numeric"
+  });
+
+  // The overall budget if there is one, otherwise the category budgets added up.
+  const overallBudget = monthBudgets.find(item => item.category === "Overall");
+  const budgeted = overallBudget
+    ? overallBudget.amount
+    : sumMoney(monthBudgets.map(item => item.amount));
+  const usedPercent = budgeted > 0 ? (totalSpent / budgeted) * 100 : 0;
+
+  const statusText = {
+    ok: "On track",
+    near: "Near limit",
+    over: "Over budget"
+  } as const;
+
+  // Status is a word and a mark (tick, circle, triangle), never colour alone.
+  const statusBadge = {
+    ok: "mx-badge--ok",
+    near: "mx-badge--warn",
+    over: "mx-badge--bad"
+  } as const;
 
   return (
-    <section className="backup-manager backup-redesign">
-      <div className="backup-hero">
-        <div className="backup-hero-top">
-          <div className="backup-hero-icon">
-            <Cloud size={18} strokeWidth={1.5} />
-          </div>
-          <span className="backup-secure">
-            <ShieldCheck size={18} strokeWidth={1.5} /> Cloud protected
-          </span>
-        </div>
-
-        <span className="backup-kicker">Data & security</span>
-        <h2>Your data, backed up.</h2>
-        <p className="bk9-status">
-          {loading
-            ? "Checking your cloud backups…"
-            : newestBackup
-              ? `Last cloud backup: ${formatDateTime12(newestBackup)}`
-              : "No cloud backup yet"}
-        </p>
-        <p>
-          Keep your ledger safe with automatic snapshots and manual backups whenever you
-          need them.
-        </p>
-
-        <button
-          className="backup-create-button"
-          onClick={() => void handleCreateBackup()}
-          disabled={busy || !userId}
-        >
-          <CloudDownload size={18} strokeWidth={1.5} />
-          {busy ? "Please wait…" : "Create manual backup"}
+    <section className={`budget-page bm bm7${entering ? " mx-stagger" : ""}`}>
+      <div className={`bm-month-nav${rise}`}>
+        <button type="button" aria-label="Previous month" onClick={() => shiftMonth(-1)}>
+          <ChevronLeft size={18} strokeWidth={1.5} />
         </button>
 
-        {(onExportExcel || onBackupFile || onRestoreFile) && (
-          <details className="bk9-more">
-            <summary>More ways to back up</summary>
+        <div className="budget-month-picker">
+          <CalendarDays size={18} strokeWidth={1.5} />
+          <div>
+            <label htmlFor="budget-month" className="mx-sr-only">
+              Select month
+            </label>
+            <input
+              id="budget-month"
+              type="month"
+              value={selectedMonth}
+              onChange={event => setSelectedMonth(event.target.value)}
+            />
+          </div>
+        </div>
 
-            {onExportExcel && (
-              <button
-                type="button"
-                className="backup-create-button backup-excel-button"
-                onClick={onExportExcel}
-              >
-                <FileSpreadsheet size={18} strokeWidth={1.5} />
-                Export all data to Excel
-              </button>
-            )}
+        <button
+          type="button"
+          aria-label="Next month"
+          disabled={atLastMonth}
+          onClick={() => shiftMonth(1)}
+        >
+          <ChevronRight size={18} strokeWidth={1.5} />
+        </button>
+      </div>
 
-            {(onBackupFile || onRestoreFile) && (
-              <div className="backup-file-actions">
-                {onBackupFile && (
-                  <button
-                    type="button"
-                    className="backup-create-button backup-excel-button"
-                    onClick={onBackupFile}
-                  >
-                    <Download size={18} strokeWidth={1.5} />
-                    Backup data
-                  </button>
-                )}
-                {onRestoreFile && (
-                  <button
-                    type="button"
-                    className="backup-create-button backup-excel-button"
-                    onClick={onRestoreFile}
-                  >
-                    <Upload size={18} strokeWidth={1.5} />
-                    Restore backup
-                  </button>
-                )}
-              </div>
-            )}
-          </details>
+      <div className={`bm-hero mx-card mx-card--hero${rise}`}>
+        <div className="bm-hero-top">
+          <div>
+            <span className="bm-eyebrow">Total spending · {monthLabel}</span>
+            <p className="bm-hero-amount">
+              <MoneyText text={currency(totalSpent)} className="mx-money--display" />
+            </p>
+            <span className="double-rule mx-grow-x" aria-hidden="true" />
+          </div>
+          <Wallet size={28} strokeWidth={1.5} aria-hidden="true" />
+        </div>
+
+        {budgeted > 0 ? (
+          <>
+            <div
+              className={`bm-bar${usedPercent > 100 ? " bm-bar-over" : usedPercent >= 80 ? " bm-bar-near" : ""}`}
+              role="progressbar"
+              aria-label="Share of total budget used"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(Math.min(100, usedPercent))}
+            >
+              <span
+                className="mx-grow-x"
+                style={{ width: `${Math.min(usedPercent, 100)}%` }}
+              />
+            </div>
+            <p className="bm-hero-note">
+              {Math.round(usedPercent)}% of <MoneyText text={currency(budgeted)} />{" "}
+              budgeted
+            </p>
+          </>
+        ) : (
+          <p className="bm-hero-note">No budgets set for this month yet.</p>
+        )}
+
+        {monthBudgets.length > 0 && !showTools && (
+          <div className="bm-counts">
+            <span className="bm-count bm-count-ok mx-badge mx-badge--ok">
+              <CheckCircle size={14} strokeWidth={1.5} aria-hidden="true" />
+              {statusCounts.ok} on track
+            </span>
+            <span className="bm-count bm-count-near mx-badge mx-badge--warn">
+              <AlertCircle size={14} strokeWidth={1.5} aria-hidden="true" />
+              {statusCounts.near} near
+            </span>
+            <span className="bm-count bm-count-over mx-badge mx-badge--bad">
+              <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />
+              {statusCounts.over} over
+            </span>
+          </div>
         )}
       </div>
 
-      <div className="backup-stats">
-        <div className="backup-stat">
-          <Database size={18} strokeWidth={1.5} />
-          <strong>{transactionCount}</strong>
-          <span>Transactions</span>
-        </div>
-        <div className="backup-stat">
-          <Clock3 size={18} strokeWidth={1.5} />
-          <strong>{pendingCount}</strong>
-          <span>Payment records</span>
-        </div>
-        <div className="backup-stat">
-          <HardDrive size={18} strokeWidth={1.5} />
-          <strong>{backups.length}</strong>
-          <span>Cloud backups</span>
-        </div>
-      </div>
+      <button
+        type="button"
+        className={`bm-add mx-btn mx-btn--primary mx-btn--block${rise}`}
+        aria-haspopup="dialog"
+        onClick={() => setSheet({ kind: "add" })}
+      >
+        <Plus size={18} strokeWidth={1.5} />
+        Set a budget
+      </button>
 
-      {message && (
-        <div className={`backup-message ${messageError ? "error" : "success"}`}>
-          {!messageError && <CheckCircle2 size={18} strokeWidth={1.5} />}
-          {message}
-        </div>
+      {showTools && (
+        <>
+          <div className="transaction-search">
+            <Search size={18} strokeWidth={1.5} />
+            <input
+              aria-label="Search budgets by category"
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+              placeholder="Search budgets by category"
+            />
+            {search && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setSearch("")}
+              >
+                <X size={18} strokeWidth={1.5} />
+              </button>
+            )}
+          </div>
+
+          <FilterChips
+            label="Budget status"
+            chips={[
+              { id: "all", label: "All", count: statusCounts.all },
+              { id: "ok", label: "On track", count: statusCounts.ok },
+              { id: "near", label: "Near limit", count: statusCounts.near },
+              { id: "over", label: "Over budget", count: statusCounts.over }
+            ]}
+            value={statusFilter}
+            onChange={setStatusFilter}
+          />
+        </>
       )}
 
-      <div className="backup-list-heading">
-        <div>
-          <span className="backup-kicker">History</span>
-          <h3>Backup history</h3>
-          <p>Your recent cloud restore points.</p>
-        </div>
-        <button
-          className="backup-refresh-button"
-          onClick={() => void refreshBackups()}
-          disabled={loading || busy}
-        >
-          <RefreshCw size={18} strokeWidth={1.5} /> Refresh
-        </button>
-      </div>
+      <div className={`bm-list${entering ? " mx-stagger" : ""}`}>
+        <div className={`bm-list-head${rise}`}>
+          <h3>Budgets</h3>
 
-      {loading ? (
-        <Skeleton rows={3} label="Loading backup history" />
-      ) : backups.length === 0 ? (
-        <div className="backup-empty">
-          <div className="backup-empty-icon">
-            <Cloud size={18} strokeWidth={1.5} />
-          </div>
-          <strong>No backups yet</strong>
-          <p>Your cloud restore points will appear here after the first backup.</p>
+          {onExportExcel && (
+            <button
+              type="button"
+              className="bm-export mx-btn mx-btn--secondary mx-btn--sm"
+              onClick={onExportExcel}
+              disabled={budgets.length === 0}
+            >
+              <Download size={18} strokeWidth={1.5} /> Excel
+            </button>
+          )}
         </div>
-      ) : (
-        <div className="backup-list">
-          {backups.map(backup => {
-            const automatic = backup.kind === "automatic";
-            const beforeRestore = backup.kind === "pre_restore";
-            const kindTitle = automatic
-              ? "Automatic backup"
-              : beforeRestore
-                ? "Before a restore"
-                : "Manual backup";
-            const kindTag = automatic ? "Auto" : beforeRestore ? "Safety" : "Manual";
+
+        {monthlyBudgets.length === 0 ? (
+          monthBudgets.length === 0 ? (
+            <EmptyState
+              icon={<Wallet />}
+              title="No budgets for this month"
+              hint="Tap Set a budget to start tracking."
+              actionLabel="Set a budget"
+              onAction={() => setSheet({ kind: "add" })}
+            />
+          ) : (
+            <EmptyState
+              icon={<Search />}
+              title="No budgets match these filters"
+              hint="Try another status or clear the search."
+              actionLabel="Clear filters"
+              onAction={() => {
+                setSearch("");
+                setStatusFilter("all");
+              }}
+            />
+          )
+        ) : (
+          monthlyBudgets.map((item, index) => {
+            const spent = spentOf(item.category);
+            const percentage = budgetPercent(item.amount, spent);
+            const remaining = subMoney(item.amount, spent);
+            const status = statusOf(item);
 
             return (
-              <article className="backup-item" key={backup.id}>
-                <div className={`backup-item-icon ${automatic ? "automatic" : "manual"}`}>
-                  {automatic ? (
-                    <Clock3 size={18} strokeWidth={1.5} />
-                  ) : (
-                    <CloudDownload size={18} strokeWidth={1.5} />
-                  )}
-                </div>
-
-                <div className="backup-item-info">
-                  <div className="backup-item-title">
-                    <strong>{kindTitle}</strong>
-                    <span className={`backup-kind ${automatic ? "auto" : "manual"}`}>
-                      {kindTag}
+              <article
+                className={`bm-card mx-card bm-${status}${entering && index < 6 ? " mx-rise-in" : ""}`}
+                key={item.id}
+              >
+                <div className="bm-card-top">
+                  <div className="bm-card-title">
+                    <h3>{item.category}</h3>
+                    <span
+                      className={`bm-badge mx-badge ${statusBadge[status]} bm-badge-${status}`}
+                    >
+                      {status === "ok" ? (
+                        <CheckCircle size={14} strokeWidth={1.5} aria-hidden="true" />
+                      ) : status === "near" ? (
+                        <AlertCircle size={14} strokeWidth={1.5} aria-hidden="true" />
+                      ) : (
+                        <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />
+                      )}
+                      {statusText[status]}
                     </span>
                   </div>
 
-                  <p>{formatBackupDate(backup.createdAt)}</p>
+                  <div className="bm-card-actions">
+                    <button
+                      type="button"
+                      aria-label={`Edit ${item.category} budget`}
+                      onClick={() => setSheet({ kind: "edit", budget: item })}
+                    >
+                      <Pencil size={18} strokeWidth={1.5} />
+                    </button>
+                    <button
+                      type="button"
+                      className="bm-danger"
+                      onClick={() => removeBudget(item.id)}
+                      aria-label={`Remove ${item.category} budget`}
+                    >
+                      <Trash2 size={18} strokeWidth={1.5} />
+                    </button>
+                  </div>
                 </div>
 
-                <button
-                  className="backup-restore-button"
-                  onClick={() => void handleRestore(backup)}
-                  disabled={busy || !userId}
+                <div className="bm-card-main">
+                  <div className="bm-card-figures">
+                    <div className="bm-card-money">
+                      <strong>
+                        <MoneyText text={currency(spent)} className="mx-money--fit" />
+                      </strong>
+                      <span>
+                        of <MoneyText text={currency(item.amount)} />
+                      </span>
+                    </div>
+
+                    <p className="bm-left">
+                      {remaining < 0 ? (
+                        <>
+                          <MoneyText text={currency(Math.abs(remaining))} /> over budget
+                        </>
+                      ) : (
+                        <>
+                          <MoneyText text={currency(remaining)} /> remaining
+                        </>
+                      )}
+                    </p>
+                  </div>
+
+                  <span className="bm-pct">{Math.round(percentage)}%</span>
+                </div>
+
+                <div
+                  className={`bm-bar${status === "over" ? " bm-bar-over" : status === "near" ? " bm-bar-near" : ""}`}
+                  role="progressbar"
+                  aria-label={`${item.category} budget used`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(Math.min(100, percentage))}
+                  aria-valuetext={`${Math.round(percentage)} percent used, ${statusText[status]}`}
                 >
-                  <RefreshCw size={18} strokeWidth={1.5} /> Restore
-                </button>
+                  <span
+                    className="mx-grow-x"
+                    style={{ width: `${Math.min(percentage, 100)}%` }}
+                  />
+                </div>
+
+                {(() => {
+                  const parts = childrenOf(
+                    categories,
+                    categories.find(c => c.name === item.category && c.type === "expense")
+                      ?.id ?? ""
+                  )
+                    .map(child => ({
+                      name: child.name,
+                      value: spending[child.name] || 0
+                    }))
+                    .filter(part => part.value > 0);
+
+                  return parts.length > 0 ? (
+                    <p className="cm-hint">
+                      Includes{" "}
+                      {parts
+                        .map(part => `${part.name} ${currency(part.value)}`)
+                        .join(" · ")}
+                    </p>
+                  ) : null;
+                })()}
               </article>
             );
-          })}
-        </div>
-      )}
+          })
+        )}
+      </div>
 
-      <p className="backup-footnote">
-        <ShieldCheck size={18} strokeWidth={1.5} />
-        Restoring creates a safety backup of your current data first.
-      </p>
+      {sheet && (
+        <PendingSheet
+          key={sheet.kind === "edit" ? `edit-${sheet.budget.id}` : "add"}
+          title={sheet.kind === "edit" ? "Edit budget" : "Set a budget"}
+          subtitle={
+            sheet.kind === "edit"
+              ? `${sheet.budget.category} · ${monthLabel}`
+              : monthLabel
+          }
+          submitLabel="Save budget"
+          onSubmit={saveBudget}
+          onClosed={() => setSheet(null)}
+        >
+          <BudgetFields
+            categories={categories}
+            budget={sheet.kind === "edit" ? sheet.budget : undefined}
+          />
+        </PendingSheet>
+      )}
     </section>
+  );
+}
+
+/** The sheet's fields. Read back with FormData, so each input keeps its name. */
+function BudgetFields({
+  categories,
+  budget
+}: {
+  categories: Category[];
+  budget?: Budget;
+}) {
+  const editing = budget !== undefined;
+  const current = categories.find(
+    c => c.name === budget?.category && c.type === "expense"
+  );
+
+  return (
+    <>
+      <div className="mx-field">
+        <label htmlFor="budget-sheet-category">Budget category</label>
+        {/* Changing the category would make a different budget, so it is locked. */}
+        <select
+          id="budget-sheet-category"
+          name="category"
+          defaultValue={budget?.category ?? "Overall"}
+          disabled={editing}
+        >
+          {editing ? (
+            <option value={budget.category}>
+              {budget.category === "Overall"
+                ? "Overall monthly budget"
+                : current
+                  ? categoryPath(categories, current)
+                  : budget.category}
+            </option>
+          ) : (
+            <>
+              <option value="Overall">Overall monthly budget</option>
+              {categories
+                .filter(item => item.type === "expense")
+                .map(item => (
+                  <option key={item.id} value={item.name}>
+                    {categoryPath(categories, item)}
+                  </option>
+                ))}
+            </>
+          )}
+        </select>
+      </div>
+
+      <div className="mx-field">
+        <label htmlFor="budget-sheet-amount">Budget amount (₹)</label>
+        <input
+          id="budget-sheet-amount"
+          name="amount"
+          type="number"
+          min="1"
+          step={budget && !Number.isInteger(budget.amount) ? "any" : "1"}
+          inputMode="numeric"
+          defaultValue={budget ? String(budget.amount) : undefined}
+          placeholder="Enter amount"
+          required
+        />
+      </div>
+
+      <p className="form-hint">
+        Saving again for the same category and month updates its amount.
+      </p>
+    </>
   );
 }
