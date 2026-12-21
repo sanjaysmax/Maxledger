@@ -244,3 +244,81 @@
 :root[data-motion="reduced"] .app-shell .settings-screen.st9 .backup-hero .backup-create-button:active {
   transform: none;
 }
+
+/* Guests have no cloud count, so the two local numbers share the row. */
+.app-shell .settings-screen.st9 .backup-stats.bk9-local {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* "Report a problem" sits inside its own wrapper: flatten it like its neighbours. */
+.app-shell .settings-screen.st9 .st9-general .fb-card > .help-settings-card {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* ---------- Switches ---------- */
+.app-shell .settings-screen.st9 .st9-switch {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  min-height: var(--hit);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.app-shell .settings-screen.st9 .st9-switch span {
+  display: block;
+  width: 48px;
+  height: 28px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-3);
+}
+
+.app-shell .settings-screen.st9 .st9-switch span::after {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--text-2);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.app-shell .settings-screen.st9 .st9-switch[aria-checked="true"] span {
+  border-color: var(--green);
+  background: var(--green);
+}
+
+.app-shell .settings-screen.st9 .st9-switch[aria-checked="true"] span::after {
+  background: var(--on-green);
+  transform: translateX(20px);
+}
+
+.app-shell .settings-screen.st9 .st9-switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+:root[data-motion="reduced"] .app-shell .settings-screen.st9 .st9-switch span::after {
+  transition: none;
+}
+
+.app-shell .settings-screen.st9 .st9-card-note {
+  margin: 0 0 var(--space-3);
+  color: var(--text-2);
+  font-size: var(--text-label);
+}
+
+.app-shell .settings-screen.st9 .st9-row-error {
+  margin: var(--space-2) 0 0;
+  color: var(--red);
+  font-size: var(--text-label);
+}
