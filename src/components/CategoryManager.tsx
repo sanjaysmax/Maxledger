@@ -1,14 +1,5 @@
-import { useState } from "react";
-import {
-  Plus,
-  Pencil,
-  Trash2,
-  X,
-  TrendingUp,
-  TrendingDown,
-  FolderOpen,
-  Search
-} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Plus, X, TrendingUp, TrendingDown, FolderOpen, Search } from "lucide-react";
 import type {
   Budget,
   Category,
@@ -18,9 +9,11 @@ import type {
 } from "../types";
 import { confirmAction } from "../services/confirm";
 import { showToast } from "../services/toast";
-import { emojiFor } from "../services/emoji";
+import CategoryRow from "./CategoryRow";
 import CategorySheet from "./CategorySheet";
 import EmptyState from "./EmptyState";
+import { buildCategoryList } from "../services/categoryList";
+import { deleteBlocker } from "../services/categoryDelete";
 import { childrenOf } from "../services/categoryTree";
 import { useCategoriesEntrance } from "../hooks/useCategoriesEntrance";
 
@@ -62,51 +55,15 @@ export default function CategoryManager({
   >(null);
 
   async function deleteCategory(category: Category) {
-    const transactionCount = transactions.filter(
-      t => t.category === category.name && t.type === category.type
-    ).length;
+    const blocker = deleteBlocker(category, {
+      transactions,
+      budgets,
+      recurringEntries,
+      pendingPayments
+    });
 
-    const budgetCount =
-      category.type === "expense"
-        ? budgets.filter(b => b.category === category.name).length
-        : 0;
-
-    if (transactionCount > 0) {
-      showToast(
-        `"${category.name}" is used by ${transactionCount} transaction${transactionCount === 1 ? "" : "s"}. Change those transactions to another category first.`
-      );
-      return;
-    }
-
-    if (budgetCount > 0) {
-      showToast(
-        `"${category.name}" has ${budgetCount} budget${budgetCount === 1 ? "" : "s"}. Remove ${budgetCount === 1 ? "it" : "them"} in Budgets first.`
-      );
-      return;
-    }
-
-    // Recurring entries and income pending payments also store the category
-    // name. Deleting it would leave them pointing at a category that is gone.
-    const recurringCount = recurringEntries.filter(
-      entry => entry.category === category.name && entry.type === category.type
-    ).length;
-
-    if (recurringCount > 0) {
-      showToast(
-        `"${category.name}" is used by ${recurringCount} recurring entr${recurringCount === 1 ? "y" : "ies"}. Change ${recurringCount === 1 ? "it" : "them"} in Recurring first.`
-      );
-      return;
-    }
-
-    const pendingCount =
-      category.type === "income"
-        ? pendingPayments.filter(p => p.category === category.name).length
-        : 0;
-
-    if (pendingCount > 0) {
-      showToast(
-        `"${category.name}" is used by ${pendingCount} pending payment${pendingCount === 1 ? "" : "s"}. Change ${pendingCount === 1 ? "its" : "their"} category in Pending first.`
-      );
+    if (blocker) {
+      showToast(blocker);
       return;
     }
 
@@ -137,44 +94,29 @@ export default function CategoryManager({
     );
   }
 
-  // How many transactions use each category, split by type like the delete check.
-  const usage: Record<string, number> = {};
-  transactions.forEach(t => {
-    const key = `${t.type}:${t.category}`;
-    usage[key] = (usage[key] || 0) + 1;
-  });
-
   const showSearch = categories.length >= CATEGORY_SEARCH_MIN;
   const query = showSearch ? search.trim().toLowerCase() : "";
-  const matches = (category: Category) => {
-    if (!query) return true;
 
-    const own = (item: Category) =>
-      item.name.toLowerCase().includes(query) ||
-      (item.subCategories ?? []).some(s => s.toLowerCase().includes(query));
+  // Usage counts, search matches and grouping in one pass, only when they change.
+  const { rows, incomeMatches, expenseMatches } = useMemo(
+    () => buildCategoryList(categories, transactions, view, query),
+    [categories, transactions, view, query]
+  );
 
-    const parent = category.parentId
-      ? categories.find(c => c.id === category.parentId)
-      : undefined;
+  // Stable handlers, so a memoised row is not redrawn when the screen is.
+  const deleteRef = useRef(deleteCategory);
 
-    return (
-      own(category) ||
-      Boolean(parent && own(parent)) ||
-      childrenOf(categories, category.id).some(own)
-    );
-  };
+  useEffect(() => {
+    deleteRef.current = deleteCategory;
+  });
 
-  const incomeMatches = categories.filter(c => c.type === "income" && matches(c)).length;
-  const expenseMatches = categories.filter(
-    c => c.type === "expense" && matches(c)
-  ).length;
-
-  const visible = categories.filter(c => c.type === view && matches(c));
-  const visibleIds = new Set(visible.map(c => c.id));
-  // Each main category is followed by its sub categories.
-  const items = visible
-    .filter(c => !c.parentId || !visibleIds.has(c.parentId))
-    .flatMap(root => [root, ...visible.filter(c => c.parentId === root.id)]);
+  const onDelete = useCallback((category: Category) => {
+    void deleteRef.current(category);
+  }, []);
+  const onEdit = useCallback(
+    (category: Category) => setSheet({ kind: "edit", category }),
+    []
+  );
 
   return (
     <section
@@ -187,7 +129,7 @@ export default function CategoryManager({
           aria-pressed={view === "expense"}
           onClick={() => setView("expense")}
         >
-          <TrendingDown size={18} strokeWidth={1.5} /> Expense{" "}
+          <TrendingDown size={18} strokeWidth={1.5} aria-hidden="true" /> Expense{" "}
           <span>{expenseMatches}</span>
         </button>
         <button
@@ -196,13 +138,14 @@ export default function CategoryManager({
           aria-pressed={view === "income"}
           onClick={() => setView("income")}
         >
-          <TrendingUp size={18} strokeWidth={1.5} /> Income <span>{incomeMatches}</span>
+          <TrendingUp size={18} strokeWidth={1.5} aria-hidden="true" /> Income{" "}
+          <span>{incomeMatches}</span>
         </button>
       </div>
 
       {showSearch && (
         <div className={`transaction-search${rise}`}>
-          <Search size={18} strokeWidth={1.5} />
+          <Search size={18} strokeWidth={1.5} aria-hidden="true" />
           <input
             aria-label="Search categories"
             value={search}
@@ -211,7 +154,7 @@ export default function CategoryManager({
           />
           {search && (
             <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
-              <X size={18} strokeWidth={1.5} />
+              <X size={18} strokeWidth={1.5} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -225,84 +168,25 @@ export default function CategoryManager({
         <Plus size={18} strokeWidth={1.5} aria-hidden="true" /> Add {view} category
       </button>
 
-      {items.length ? (
-        <div className={`cm-list mx-card${rise}`}>
-          {items.map(category => {
-            const kids = childrenOf(categories, category.id);
-            const parent = category.parentId
-              ? categories.find(c => c.id === category.parentId)
-              : undefined;
-            const own = usage[`${category.type}:${category.name}`] || 0;
-            const used = kids.reduce(
-              (sum, kid) => sum + (usage[`${kid.type}:${kid.name}`] || 0),
-              own
-            );
-            const categoryEmoji = emojiFor(category.name, categories, category.type);
-
-            return (
-              <article
-                className={`cm-row mx-row${parent ? " cm-row--sub" : ""}${kids.length ? " cm-row--parent" : ""}`}
-                key={category.id}
-              >
-                <span className="cm-lead" aria-hidden="true">
-                  {categoryEmoji ? (
-                    <span className="emoji-badge">{categoryEmoji}</span>
-                  ) : (
-                    <span
-                      className="cm-dot"
-                      style={{ background: category.color || "#91A86B" }}
-                    />
-                  )}
-                </span>
-                <div className="cm-info">
-                  <strong>{category.name}</strong>
-                  {parent ? (
-                    <span className="cm-sr">Sub category of {parent.name}. </span>
-                  ) : null}
-                  <span className={used === 0 ? "cm-unused" : undefined}>
-                    {used === 0
-                      ? "Not used yet"
-                      : `${used} transaction${used === 1 ? "" : "s"}`}
-                    {kids.length
-                      ? ` · ${kids.length} sub categor${kids.length === 1 ? "y" : "ies"}`
-                      : ""}
-                  </span>
-                  {kids.length && own > 0 ? (
-                    <span className="cm-sub-line">
-                      {own} older entr{own === 1 ? "y" : "ies"} kept on this heading
-                    </span>
-                  ) : null}
-                  {category.subCategories?.length ? (
-                    <span className="cm-sub-line">
-                      {category.subCategories.join(" · ")}
-                    </span>
-                  ) : null}
-                </div>
-                <div className="cm-actions">
-                  <button
-                    type="button"
-                    onClick={() => setSheet({ kind: "edit", category })}
-                    aria-label={`Edit ${category.name}`}
-                  >
-                    <Pencil size={18} strokeWidth={1.5} />
-                  </button>
-                  <button
-                    type="button"
-                    className="cm-danger"
-                    onClick={() => deleteCategory(category)}
-                    aria-label={`Delete ${category.name}`}
-                  >
-                    <Trash2 size={18} strokeWidth={1.5} />
-                  </button>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+      {rows.length ? (
+        <ul
+          className={`cm-list mx-card${rise}`}
+          role="list"
+          aria-label={`${view === "income" ? "Income" : "Expense"} categories`}
+        >
+          {rows.map(row => (
+            <CategoryRow
+              key={row.category.id}
+              row={row}
+              onEdit={onEdit}
+              onDelete={onDelete}
+            />
+          ))}
+        </ul>
       ) : query ? (
         <EmptyState
           compact
-          icon={<Search size={18} strokeWidth={1.5} />}
+          icon={<Search size={18} strokeWidth={1.5} aria-hidden="true" />}
           title={`No ${view} categories match`}
           hint="Try a different name."
           actionLabel="Clear search"
