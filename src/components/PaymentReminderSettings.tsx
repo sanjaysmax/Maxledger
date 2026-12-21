@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { BellRing } from "lucide-react";
+import SettingsSwitch from "./SettingsSwitch";
 import type { PendingPayment, RecurringEntry } from "../types";
 import {
   disablePaymentReminders,
@@ -23,9 +24,15 @@ export default function PaymentReminderSettings({ payments, recurring = [] }: Pr
   useEffect(() => {
     let active = true;
 
-    void isPaymentRemindersEnabled().then(value => {
-      if (active) setOn(value);
-    });
+    void isPaymentRemindersEnabled()
+      .then(value => {
+        if (active) setOn(value);
+      })
+      .catch(failure => {
+        console.error("Reading a reminder setting failed:", failure);
+        if (active)
+          setMessage("Could not read this setting. Reopen Settings to try again.");
+      });
 
     return () => {
       active = false;
@@ -56,47 +63,39 @@ export default function PaymentReminderSettings({ payments, recurring = [] }: Pr
       } else {
         setMessage("Reminders are not available on this device.");
       }
+    } catch (failure) {
+      console.error("Changing a reminder failed:", failure);
+      setMessage("Could not change this reminder. Please try again.");
     } finally {
       setBusy(false);
     }
   }
 
-  if (!paymentRemindersAvailable() || on === null) return null;
+  if (!paymentRemindersAvailable()) return null;
 
   return (
-    <section className="settings-card" aria-labelledby="settings-reminders-title">
-      <span className="backup-kicker">Reminders</span>
-      <h3 id="settings-reminders-title">Payment reminders</h3>
+    <li className="settings-row settings-row-block">
+      <div className="settings-row-line">
+        <span className="settings-row-icon">
+          <BellRing size={18} strokeWidth={1.5} />
+        </span>
+        <span className="settings-row-body">
+          <strong id="reminder-payment">Due and overdue payments</strong>
+          <span>On the due date, and again the next morning if still unpaid.</span>
+        </span>
+        <SettingsSwitch
+          labelId="reminder-payment"
+          checked={on ?? false}
+          disabled={busy || on === null}
+          onToggle={() => void toggle()}
+        />
+      </div>
 
-      <ul className="settings-rows">
-        <li className="settings-row settings-row-block">
-          <div className="settings-row-line">
-            <span className="settings-row-icon">
-              <BellRing size={18} strokeWidth={1.5} />
-            </span>
-            <span className="settings-row-body">
-              <strong>Due and overdue payments</strong>
-              <span>
-                A notification at 9 AM on the due date, and again the morning after if the
-                payment is still unpaid. Open the app now and then so reminders stay up to
-                date.
-              </span>
-            </span>
-            <span className={`settings-badge${on ? " good" : ""}`}>
-              {on ? "On" : "Off"}
-            </span>
-          </div>
-
-          <div className="app-lock-form">
-            <div className="app-lock-buttons">
-              <button type="button" disabled={busy} onClick={() => void toggle()}>
-                {on ? "Turn off" : "Turn on"}
-              </button>
-            </div>
-            {message && <p role="alert">{message}</p>}
-          </div>
-        </li>
-      </ul>
-    </section>
+      {message && (
+        <p className="st9-row-error" role="alert">
+          {message}
+        </p>
+      )}
+    </li>
   );
 }
