@@ -1,4 +1,7 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
+import { useBudgetsEntrance } from "../hooks/useBudgetsEntrance";
+import { useStableCallback } from "../hooks/useStableCallback";
+import { currency } from "../services/analyticsFormat";
 import {
   Plus,
   Trash2,
@@ -25,7 +28,8 @@ import {
   budgetPercent,
   budgetSpent,
   budgetStatus,
-  sortBudgets
+  sortBudgets,
+  type BudgetStatus
 } from "../services/budgetView";
 import MoneyText from "./MoneyText";
 import { addMoney, subMoney, sumMoney } from "../services/money";
@@ -45,14 +49,6 @@ interface Props {
   onExportExcel?: () => void;
 }
 
-const rupeeFormat = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  maximumFractionDigits: 0
-});
-
-const currency = (amount: number) => rupeeFormat.format(amount);
-
 /** Which budget form is open: a new budget, or one being changed. */
 type BudgetSheet = { kind: "add" } | { kind: "edit"; budget: Budget };
 
@@ -60,6 +56,19 @@ function getCurrentMonth() {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
+
+const statusText = {
+  ok: "On track",
+  near: "Near limit",
+  over: "Over budget"
+} as const;
+
+// Status is a word and a mark (tick, circle, triangle), never colour alone.
+const statusBadge = {
+  ok: "mx-badge--ok",
+  near: "mx-badge--warn",
+  over: "mx-badge--bad"
+} as const;
 
 export default function BudgetManager({
   budgets,
@@ -73,8 +82,14 @@ export default function BudgetManager({
   const [statusFilter, setStatusFilter] = useState<BudgetStatusFilter>("all");
   const [sheet, setSheet] = useState<BudgetSheet | null>(null);
 
-  const monthBudgets = budgets.filter(
-    item => (item.month || getCurrentMonth()) === selectedMonth
+  // First visit of the session only: the hero and cards rise in one after
+  // another (existing mx-rise-in and mx-stagger). Never replays, off in Reduced motion.
+  const entering = useBudgetsEntrance();
+  const rise = entering ? " mx-rise-in" : "";
+
+  const monthBudgets = useMemo(
+    () => budgets.filter(item => (item.month || getCurrentMonth()) === selectedMonth),
+    [budgets, selectedMonth]
   );
 
   // Search and status chips only help once the list is long enough to need them.
@@ -98,7 +113,7 @@ export default function BudgetManager({
     return result;
   }, [transactions, selectedMonth]);
 
-  const totalSpent = sumMoney(Object.values(spending));
+  const totalSpent = useMemo(() => sumMoney(Object.values(spending)), [spending]);
 
   /** Saves the form. Returns the message to show in the sheet, or null when saved. */
   function saveBudget(form: FormData): string | null {
@@ -172,25 +187,57 @@ export default function BudgetManager({
     }
   }
 
-  // A main category counts its own entries plus all its sub categories.
-  const spentOf = (name: string) => budgetSpent(categories, spending, totalSpent, name);
-  const statusOf = (item: Budget) => budgetStatus(item.amount, spentOf(item.category));
+  // One pass per budget: spent (a main category counts its sub categories),
+  // status and the sub category breakdown. Cards reuse it instead of redoing it.
+  const rows = useMemo(
+    () =>
+      monthBudgets.map(item => {
+        const spent = budgetSpent(categories, spending, totalSpent, item.category);
+        const parentId =
+          categories.find(c => c.name === item.category && c.type === "expense")?.id ??
+          "";
+        const parts = childrenOf(categories, parentId)
+          .map(child => ({ name: child.name, value: spending[child.name] || 0 }))
+          .filter(part => part.value > 0);
 
-  const statusCounts = { all: monthBudgets.length, ok: 0, near: 0, over: 0 };
-  monthBudgets.forEach(item => {
-    statusCounts[statusOf(item)] += 1;
-  });
+        return {
+          item,
+          amount: item.amount,
+          spent,
+          status: budgetStatus(item.amount, spent),
+          parts
+        };
+      }),
+    [monthBudgets, categories, spending, totalSpent]
+  );
+
+  const statusCounts = useMemo(() => {
+    const counts = { all: rows.length, ok: 0, near: 0, over: 0 };
+    rows.forEach(row => {
+      counts[row.status] += 1;
+    });
+    return counts;
+  }, [rows]);
 
   const query = showTools ? search.trim().toLowerCase() : "";
 
-  const monthlyBudgets = sortBudgets(
-    monthBudgets.filter(
-      item =>
-        (!showTools || statusFilter === "all" || statusOf(item) === statusFilter) &&
-        (!query || item.category.toLowerCase().includes(query))
-    ),
-    item => spentOf(item.category)
+  const visibleRows = useMemo(
+    () =>
+      sortBudgets(
+        rows.filter(
+          row =>
+            (!showTools || statusFilter === "all" || row.status === statusFilter) &&
+            (!query || row.item.category.toLowerCase().includes(query))
+        ),
+        row => row.spent
+      ),
+    [rows, showTools, statusFilter, query]
   );
+
+  const editBudget = useStableCallback((item: Budget) =>
+    setSheet({ kind: "edit", budget: item })
+  );
+  const askRemove = useStableCallback((id: string) => void removeBudget(id));
 
   // Planning one month ahead is allowed, no further with the arrows.
   const atLastMonth = selectedMonth >= monthKey(1);
@@ -221,22 +268,9 @@ export default function BudgetManager({
     : sumMoney(monthBudgets.map(item => item.amount));
   const usedPercent = budgeted > 0 ? (totalSpent / budgeted) * 100 : 0;
 
-  const statusText = {
-    ok: "On track",
-    near: "Near limit",
-    over: "Over budget"
-  } as const;
-
-  // Status is a word and a mark (tick, circle, triangle), never colour alone.
-  const statusBadge = {
-    ok: "mx-badge--ok",
-    near: "mx-badge--warn",
-    over: "mx-badge--bad"
-  } as const;
-
   return (
-    <section className="budget-page bm bm7">
-      <div className="bm-month-nav">
+    <section className={`budget-page bm bm7${entering ? " mx-stagger" : ""}`}>
+      <div className={`bm-month-nav${rise}`}>
         <button type="button" aria-label="Previous month" onClick={() => shiftMonth(-1)}>
           <ChevronLeft size={18} strokeWidth={1.5} />
         </button>
@@ -266,7 +300,7 @@ export default function BudgetManager({
         </button>
       </div>
 
-      <div className="bm-hero mx-card mx-card--hero">
+      <div className={`bm-hero mx-card mx-card--hero${rise}`}>
         <div className="bm-hero-top">
           <div>
             <span className="bm-eyebrow">Total spending · {monthLabel}</span>
@@ -287,6 +321,7 @@ export default function BudgetManager({
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(Math.min(100, usedPercent))}
+              aria-valuetext={`${Math.round(usedPercent)} percent of the budget used`}
             >
               <span
                 className="mx-grow-x"
@@ -322,7 +357,7 @@ export default function BudgetManager({
 
       <button
         type="button"
-        className="bm-add mx-btn mx-btn--primary mx-btn--block"
+        className={`bm-add mx-btn mx-btn--primary mx-btn--block${rise}`}
         aria-haspopup="dialog"
         onClick={() => setSheet({ kind: "add" })}
       >
@@ -365,8 +400,8 @@ export default function BudgetManager({
         </>
       )}
 
-      <div className="bm-list">
-        <div className="bm-list-head">
+      <div className={`bm-list${entering ? " mx-stagger" : ""}`}>
+        <div className={`bm-list-head${rise}`}>
           <h3>Budgets</h3>
 
           {onExportExcel && (
@@ -381,7 +416,7 @@ export default function BudgetManager({
           )}
         </div>
 
-        {monthlyBudgets.length === 0 ? (
+        {visibleRows.length === 0 ? (
           monthBudgets.length === 0 ? (
             <EmptyState
               icon={<Wallet />}
@@ -403,116 +438,18 @@ export default function BudgetManager({
             />
           )
         ) : (
-          monthlyBudgets.map(item => {
-            const spent = spentOf(item.category);
-            const percentage = budgetPercent(item.amount, spent);
-            const remaining = subMoney(item.amount, spent);
-            const status = statusOf(item);
-
-            return (
-              <article className={`bm-card mx-card bm-${status}`} key={item.id}>
-                <div className="bm-card-top">
-                  <div className="bm-card-title">
-                    <h3>{item.category}</h3>
-                    <span
-                      className={`bm-badge mx-badge ${statusBadge[status]} bm-badge-${status}`}
-                    >
-                      {status === "ok" ? (
-                        <CheckCircle size={14} strokeWidth={1.5} aria-hidden="true" />
-                      ) : status === "near" ? (
-                        <AlertCircle size={14} strokeWidth={1.5} aria-hidden="true" />
-                      ) : (
-                        <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />
-                      )}
-                      {statusText[status]}
-                    </span>
-                  </div>
-
-                  <div className="bm-card-actions">
-                    <button
-                      type="button"
-                      aria-label={`Edit ${item.category} budget`}
-                      onClick={() => setSheet({ kind: "edit", budget: item })}
-                    >
-                      <Pencil size={18} strokeWidth={1.5} />
-                    </button>
-                    <button
-                      type="button"
-                      className="bm-danger"
-                      onClick={() => removeBudget(item.id)}
-                      aria-label={`Remove ${item.category} budget`}
-                    >
-                      <Trash2 size={18} strokeWidth={1.5} />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="bm-card-main">
-                  <div className="bm-card-figures">
-                    <div className="bm-card-money">
-                      <strong>
-                        <MoneyText text={currency(spent)} className="mx-money--fit" />
-                      </strong>
-                      <span>
-                        of <MoneyText text={currency(item.amount)} />
-                      </span>
-                    </div>
-
-                    <p className="bm-left">
-                      {remaining < 0 ? (
-                        <>
-                          <MoneyText text={currency(Math.abs(remaining))} /> over budget
-                        </>
-                      ) : (
-                        <>
-                          <MoneyText text={currency(remaining)} /> remaining
-                        </>
-                      )}
-                    </p>
-                  </div>
-
-                  <span className="bm-pct">{Math.round(percentage)}%</span>
-                </div>
-
-                <div
-                  className={`bm-bar${status === "over" ? " bm-bar-over" : status === "near" ? " bm-bar-near" : ""}`}
-                  role="progressbar"
-                  aria-label={`${item.category} budget used`}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(Math.min(100, percentage))}
-                  aria-valuetext={`${Math.round(percentage)} percent used, ${statusText[status]}`}
-                >
-                  <span
-                    className="mx-grow-x"
-                    style={{ width: `${Math.min(percentage, 100)}%` }}
-                  />
-                </div>
-
-                {(() => {
-                  const parts = childrenOf(
-                    categories,
-                    categories.find(c => c.name === item.category && c.type === "expense")
-                      ?.id ?? ""
-                  )
-                    .map(child => ({
-                      name: child.name,
-                      value: spending[child.name] || 0
-                    }))
-                    .filter(part => part.value > 0);
-
-                  return parts.length > 0 ? (
-                    <p className="cm-hint">
-                      Includes{" "}
-                      {parts
-                        .map(part => `${part.name} ${currency(part.value)}`)
-                        .join(" · ")}
-                    </p>
-                  ) : null;
-                })()}
-              </article>
-            );
-          })
+          visibleRows.map((row, index) => (
+            <BudgetCard
+              key={row.item.id}
+              item={row.item}
+              spent={row.spent}
+              status={row.status}
+              parts={row.parts}
+              rise={entering && index < 6}
+              onEdit={editBudget}
+              onRemove={askRemove}
+            />
+          ))
         )}
       </div>
 
@@ -538,6 +475,113 @@ export default function BudgetManager({
     </section>
   );
 }
+
+interface CardProps {
+  item: Budget;
+  spent: number;
+  status: BudgetStatus;
+  parts: { name: string; value: number }[];
+  rise: boolean;
+  onEdit: (item: Budget) => void;
+  onRemove: (id: string) => void;
+}
+
+/** One budget. Memoised: it only redraws when its own figures change. */
+const BudgetCard = memo(function BudgetCard({
+  item,
+  spent,
+  status,
+  parts,
+  rise,
+  onEdit,
+  onRemove
+}: CardProps) {
+  const percentage = budgetPercent(item.amount, spent);
+  const remaining = subMoney(item.amount, spent);
+
+  return (
+    <article className={`bm-card mx-card bm-${status}${rise ? " mx-rise-in" : ""}`}>
+      <div className="bm-card-top">
+        <div className="bm-card-title">
+          <h3>{item.category}</h3>
+          <span className={`bm-badge mx-badge ${statusBadge[status]} bm-badge-${status}`}>
+            {status === "ok" ? (
+              <CheckCircle size={14} strokeWidth={1.5} aria-hidden="true" />
+            ) : status === "near" ? (
+              <AlertCircle size={14} strokeWidth={1.5} aria-hidden="true" />
+            ) : (
+              <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />
+            )}
+            {statusText[status]}
+          </span>
+        </div>
+
+        <div className="bm-card-actions">
+          <button
+            type="button"
+            aria-label={`Edit ${item.category} budget`}
+            onClick={() => onEdit(item)}
+          >
+            <Pencil size={18} strokeWidth={1.5} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="bm-danger"
+            onClick={() => onRemove(item.id)}
+            aria-label={`Remove ${item.category} budget`}
+          >
+            <Trash2 size={18} strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <div className="bm-card-main">
+        <div className="bm-card-figures">
+          <div className="bm-card-money">
+            <strong>
+              <MoneyText text={currency(spent)} className="mx-money--fit" />
+            </strong>
+            <span>
+              of <MoneyText text={currency(item.amount)} />
+            </span>
+          </div>
+
+          <p className="bm-left">
+            {remaining < 0 ? (
+              <>
+                <MoneyText text={currency(Math.abs(remaining))} /> over budget
+              </>
+            ) : (
+              <>
+                <MoneyText text={currency(remaining)} /> remaining
+              </>
+            )}
+          </p>
+        </div>
+
+        <span className="bm-pct">{Math.round(percentage)}%</span>
+      </div>
+
+      <div
+        className={`bm-bar${status === "over" ? " bm-bar-over" : status === "near" ? " bm-bar-near" : ""}`}
+        role="progressbar"
+        aria-label={`${item.category} budget used`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(Math.min(100, percentage))}
+        aria-valuetext={`${Math.round(percentage)} percent used, ${statusText[status]}`}
+      >
+        <span className="mx-grow-x" style={{ width: `${Math.min(percentage, 100)}%` }} />
+      </div>
+
+      {parts.length > 0 && (
+        <p className="cm-hint">
+          Includes {parts.map(part => `${part.name} ${currency(part.value)}`).join(" · ")}
+        </p>
+      )}
+    </article>
+  );
+});
 
 /** The sheet's fields. Read back with FormData, so each input keeps its name. */
 function BudgetFields({
