@@ -5,7 +5,6 @@ import {
   Trash2,
   X,
   Check,
-  Tags,
   TrendingUp,
   TrendingDown,
   FolderOpen,
@@ -28,6 +27,9 @@ import { isReducedMotion } from "../services/motionPref";
 import { childrenOf, hasChildren, parentProblem } from "../services/categoryTree";
 
 const MAX_SUBS = 30;
+
+// Search only helps once the list is long enough to need it.
+const CATEGORY_SEARCH_MIN = 8;
 
 /** Every colour offered in the picker. The first eight are the original soft shades. */
 const COLOR_OPTIONS: { name: string; hex: string }[] = [
@@ -426,6 +428,31 @@ export default function CategoryManager({
       return;
     }
 
+    // Recurring entries and income pending payments also store the category
+    // name. Deleting it would leave them pointing at a category that is gone.
+    const recurringCount = recurringEntries.filter(
+      entry => entry.category === category.name && entry.type === category.type
+    ).length;
+
+    if (recurringCount > 0) {
+      showToast(
+        `"${category.name}" is used by ${recurringCount} recurring entr${recurringCount === 1 ? "y" : "ies"}. Change ${recurringCount === 1 ? "it" : "them"} in Recurring first.`
+      );
+      return;
+    }
+
+    const pendingCount =
+      category.type === "income"
+        ? pendingPayments.filter(p => p.category === category.name).length
+        : 0;
+
+    if (pendingCount > 0) {
+      showToast(
+        `"${category.name}" is used by ${pendingCount} pending payment${pendingCount === 1 ? "" : "s"}. Change ${pendingCount === 1 ? "its" : "their"} category in Pending first.`
+      );
+      return;
+    }
+
     const childCount = childrenOf(categories, category.id).length;
 
     const confirmed = await confirmAction(
@@ -462,7 +489,8 @@ export default function CategoryManager({
     usage[key] = (usage[key] || 0) + 1;
   });
 
-  const query = search.trim().toLowerCase();
+  const showSearch = categories.length >= CATEGORY_SEARCH_MIN;
+  const query = showSearch ? search.trim().toLowerCase() : "";
   const matches = (category: Category) => {
     if (!query) return true;
 
@@ -514,20 +542,6 @@ export default function CategoryManager({
 
   return (
     <section className="category-manager category-redesign cm cm7">
-      <div className="cm-hero mx-card">
-        <div className="cm-hero-icon">
-          <Tags size={18} strokeWidth={1.5} />
-        </div>
-        <div className="cm-hero-copy">
-          <span>Your organisation</span>
-          <h2>Categories</h2>
-        </div>
-        <div className="cm-hero-total">
-          <strong>{categories.length}</strong>
-          <span>Total</span>
-        </div>
-      </div>
-
       <div className="cm-tabs" role="group" aria-label="Category type">
         <button
           type="button"
@@ -548,20 +562,22 @@ export default function CategoryManager({
         </button>
       </div>
 
-      <div className="transaction-search">
-        <Search size={18} strokeWidth={1.5} />
-        <input
-          aria-label="Search categories"
-          value={search}
-          onChange={event => setSearch(event.target.value)}
-          placeholder="Search categories"
-        />
-        {search && (
-          <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
-            <X size={18} strokeWidth={1.5} />
-          </button>
-        )}
-      </div>
+      {showSearch && (
+        <div className="transaction-search">
+          <Search size={18} strokeWidth={1.5} />
+          <input
+            aria-label="Search categories"
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+            placeholder="Search categories"
+          />
+          {search && (
+            <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
+              <X size={18} strokeWidth={1.5} />
+            </button>
+          )}
+        </div>
+      )}
 
       {showForm ? (
         <form id="category-form" className="cm-form" onSubmit={saveCategory}>
