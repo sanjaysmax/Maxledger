@@ -487,51 +487,9 @@
   gap: var(--space-3);
 }
 
-/* ---------- Header: quiet, no bright surface ---------- */
+/* ---------- Segmented control: the Expense / Income tabs ---------- */
 
-.app-shell .category-manager.cm7 .cm-hero {
-  --mx-pad: var(--space-4);
-  gap: var(--space-3);
-  padding: var(--mx-pad);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  box-shadow: var(--elev-0);
-}
-
-.app-shell .category-manager.cm7 .cm-hero-icon {
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-  color: var(--text-2);
-}
-
-.app-shell .category-manager.cm7 .cm-hero-copy span {
-  color: var(--text-subtle);
-  font-size: var(--text-label);
-  letter-spacing: 0;
-}
-
-.app-shell .category-manager.cm7 .cm-hero-copy h2 {
-  margin: var(--space-1) 0 0;
-  font-size: var(--text-title);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-title);
-}
-
-.app-shell .category-manager.cm7 .cm-hero-total strong {
-  font-size: var(--text-title);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
-}
-
-.app-shell .category-manager.cm7 .cm-hero-total span {
-  color: var(--text-subtle);
-}
-
-/* ---------- Segmented control: tabs and type toggle ---------- */
-
-.app-shell .category-manager.cm7 .cm-tabs,
-.app-shell .category-manager.cm7 .cm-type {
+.app-shell .category-manager.cm7 .cm-tabs {
   gap: var(--space-1);
   padding: var(--space-1);
   border: 1px solid var(--border);
@@ -540,8 +498,7 @@
 }
 
 /* Inner radius = outer 14 minus padding 4 = 10. */
-.app-shell .category-manager.cm7 .cm-tabs button,
-.app-shell .category-manager.cm7 .cm-type button {
+.app-shell .category-manager.cm7 .cm-tabs button {
   min-height: var(--hit);
   border-radius: var(--radius-sm);
   color: var(--text-2);
@@ -550,14 +507,12 @@
   transition: transform var(--duration-fast) var(--ease-press);
 }
 
-.app-shell .category-manager.cm7 .cm-tabs button:active,
-.app-shell .category-manager.cm7 .cm-type button:active {
+.app-shell .category-manager.cm7 .cm-tabs button:active {
   transform: scale(0.98);
 }
 
 /* Picked tab: a raised surface and full-strength text. aria-pressed is set too. */
-.app-shell .category-manager.cm7 .cm-tabs button.active,
-.app-shell .category-manager.cm7 .cm-type button.active {
+.app-shell .category-manager.cm7 .cm-tabs button.active {
   background: var(--surface-3);
   box-shadow: inset 0 0 0 1px var(--border-strong);
   color: var(--text);
@@ -585,95 +540,6 @@
   font-size: var(--text-body);
   font-weight: var(--weight-semibold);
   text-transform: none;
-}
-
-/* ---------- Form ---------- */
-
-.app-shell .category-manager.cm7 .cm-form {
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--surface-2);
-}
-
-.app-shell .category-manager.cm7 .category-kicker {
-  color: var(--text-subtle);
-  font-size: var(--text-label);
-  font-weight: var(--weight-medium);
-  letter-spacing: 0;
-}
-
-.app-shell .category-manager.cm7 .cm-form-head h3 {
-  font-size: var(--text-section);
-  font-weight: var(--weight-semibold);
-}
-
-.app-shell .category-manager.cm7 .cm-label,
-.app-shell .category-manager.cm7 .cm-form label {
-  color: var(--text-2);
-  font-size: var(--text-label);
-  font-weight: var(--weight-medium);
-  letter-spacing: 0;
-}
-
-/* 16 px text so the Android web view never zooms on focus. */
-.app-shell .category-manager.cm7 .cm-form input[type="text"],
-.app-shell .category-manager.cm7 .cm-form input:not([type]),
-.app-shell .category-manager.cm7 .cm-form select {
-  min-height: var(--hit);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  font-size: 1rem;
-}
-
-.app-shell .category-manager.cm7 .cm-form input:focus,
-.app-shell .category-manager.cm7 .cm-form select:focus {
-  border-color: var(--green-line);
-  box-shadow: none;
-}
-
-.app-shell .category-manager.cm7 .cm-form input:focus-visible,
-.app-shell .category-manager.cm7 .cm-form select:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
-}
-
-.app-shell .category-manager.cm7 .cm-submit {
-  border-radius: var(--radius-md);
-  background: var(--green);
-  box-shadow: none;
-  color: var(--on-green);
-  font-size: var(--text-body);
-  font-weight: var(--weight-semibold);
-}
-
-/* ---------- Swatches: 36 px look, 44 px touch area ---------- */
-
-.app-shell .category-manager.cm7 .cm-swatches {
-  gap: var(--space-3);
-}
-
-.app-shell .category-manager.cm7 .cm-swatches button {
-  position: relative;
-  transition: transform var(--duration-fast) var(--ease-press);
-}
-
-.app-shell .category-manager.cm7 .cm-swatches button::after {
-  position: absolute;
-  inset: calc((var(--hit) - 36px) / -2);
-  content: "";
-}
-
-.app-shell .category-manager.cm7 .cm-swatches button:active {
-  transform: scale(0.98);
-}
-
-/* The picked colour has a ring and an inner gap, so it never relies on hue. */
-.app-shell .category-manager.cm7 .cm-swatches button.active {
-  border-color: var(--text);
-  box-shadow: inset 0 0 0 2px var(--surface-2);
 }
 
 /* ---------- List: one card, ruled rows ---------- */
