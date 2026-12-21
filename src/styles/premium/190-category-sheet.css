@@ -161,3 +161,10 @@
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+
+/* ---------- Category list: a real <ul>, so it keeps list semantics ---------- */
+
+.app-shell .category-manager.cm7 ul.cm-list {
+  margin: 0;
+  list-style: none;
+}
