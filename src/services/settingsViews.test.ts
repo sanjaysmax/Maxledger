@@ -1,9 +1,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import BackupManager from "./BackupManager";
-import SecuritySettings from "./SecuritySettings";
-import SettingsSwitch from "./SettingsSwitch";
+import BackupManager from "../components/BackupManager";
+import SecuritySettings from "../components/SecuritySettings";
+import SettingsSwitch from "../components/SettingsSwitch";
 import type { AppData } from "../types";
 
 // A guest: nobody is signed in and no cloud call is possible.
