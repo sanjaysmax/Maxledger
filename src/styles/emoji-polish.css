@@ -101,7 +101,7 @@
 }
 
 /* The grid shows a whole group, so it gets more room and a soft pop on change. */
-.emoji-picker-grid { max-height: 260px; overscroll-behavior: contain; }
+.emoji-picker-grid { max-height: 260px; }
 .emoji-picker-grid button:active { transform: scale(0.92); }
 
 :root[data-motion="reduced"] .emoji-picker-tabs button:active,
