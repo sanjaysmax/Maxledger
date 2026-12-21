@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Lock } from "lucide-react";
 import {
   getAppLockInfo,
@@ -35,6 +35,19 @@ export default function AppLockSettings() {
   useEffect(() => {
     void isBiometricAvailable().then(setCanFingerprint);
   }, []);
+
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const formWasOpen = useRef(false);
+
+  // When the PIN form closes, keep keyboard and screen-reader users in place.
+  useEffect(() => {
+    if (mode !== "idle") {
+      formWasOpen.current = true;
+    } else if (formWasOpen.current) {
+      formWasOpen.current = false;
+      actionsRef.current?.focus();
+    }
+  }, [mode]);
 
   /** One lock change at a time; a failure is reported, never silent. */
   async function guarded(action: () => Promise<void>) {
@@ -191,7 +204,13 @@ export default function AppLockSettings() {
       </div>
 
       {mode === "idle" && info && (
-        <div className="app-lock-form">
+        <div
+          className="app-lock-form"
+          ref={actionsRef}
+          tabIndex={-1}
+          role="group"
+          aria-label="App lock options"
+        >
           {enabled && (
             <label>
               Lock the app
@@ -264,6 +283,7 @@ export default function AppLockSettings() {
                 type="password"
                 inputMode="numeric"
                 autoComplete="off"
+                autoFocus
                 value={current}
                 onChange={event => setCurrent(digits(event.target.value))}
               />
@@ -279,6 +299,7 @@ export default function AppLockSettings() {
                   type="password"
                   inputMode="numeric"
                   autoComplete="new-password"
+                  autoFocus={mode === "set"}
                   value={pin}
                   onChange={event => setPin(digits(event.target.value))}
                 />
