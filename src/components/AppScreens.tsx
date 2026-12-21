@@ -183,7 +183,6 @@ export default function AppScreens({
       {activeTab === "settings" && (
         <section className="pending-page">
           <section className="welcome">
-            <p>Settings</p>
             <h2>Settings</h2>
           </section>
 
