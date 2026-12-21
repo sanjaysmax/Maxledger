@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CheckCircle2, ChevronDown, MessageSquare } from "lucide-react";
 import FilterChips, { type FilterChip } from "./FilterChips";
 import { sendFeedback } from "../services/feedback";
+import { auth } from "../services/supabase";
 import {
   FEEDBACK_MAX_LENGTH,
   cleanFeedbackText,
@@ -84,7 +85,9 @@ export default function ReportProblem() {
 
       {open && (
         <div id="fb-panel" className="fb-panel">
-          {sent ? (
+          {!auth.currentUser ? (
+            <p className="fb-note">Sign in from the Account tab to send a report.</p>
+          ) : sent ? (
             <div className="fb-done" role="status">
               <CheckCircle2 size={28} strokeWidth={1.5} />
               <strong>Thank you! Your report was sent.</strong>
