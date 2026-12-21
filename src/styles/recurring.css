@@ -19,37 +19,6 @@
   cursor: pointer;
 }
 
-.app-shell .rec-add[aria-expanded="true"] {
-  color: var(--muted);
-  border-color: var(--border);
-  background: transparent;
-}
-
-.app-shell .rec-form {
-  margin: 0;
-  border: 1px solid rgba(66, 223, 152, 0.3);
-  border-radius: var(--radius-lg);
-}
-
-.app-shell .rec-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.app-shell .rec-row > div {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-
-.app-shell .rec-error {
-  margin: 0;
-  color: var(--red);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-medium);
-}
-
 .app-shell .rec-stats {
   display: grid;
   grid-template-columns: 1fr 1fr;
