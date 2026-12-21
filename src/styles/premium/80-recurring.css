@@ -142,19 +142,6 @@
   color: var(--text);
 }
 
-.app-shell .rec.rec7 .rec-add[aria-expanded="true"] {
-  border-color: var(--border);
-  background: transparent;
-  color: var(--text-2);
-}
-
-/* ---------- Form: tokens instead of the old green rgba ---------- */
-
-.app-shell .rec.rec7 .rec-form {
-  border-color: var(--green-line);
-  border-radius: var(--radius-card);
-}
-
 /*
   The lists are grids too, and a grid column grows to its widest row unless it is
   allowed to shrink. This is what let one long name stretch "Upcoming" past the screen.
@@ -163,11 +150,6 @@
 .app-shell .rec.rec7 .rec-upcoming ul,
 .app-shell .rec.rec7 .rec-list {
   grid-template-columns: minmax(0, 1fr);
-}
-
-/* The form's buttons were 40-43 px tall. 44 px minimum. */
-.app-shell .rec.rec7 .rec-form button {
-  min-height: var(--hit);
 }
 
 /* ---------- Waiting for you: neutral card, one green action ---------- */
