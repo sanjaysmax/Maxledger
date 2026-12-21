@@ -1,5 +1,6 @@
 import { categoryPath, entryCategories, hasChildren } from "../services/categoryTree";
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState } from "react";
+import { useRecurringEntrance } from "../hooks/useRecurringEntrance";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -39,8 +40,8 @@ import { upcomingEntries } from "../services/recurringView";
 import { confirmAction } from "../services/confirm";
 import FilterChips from "./FilterChips";
 import EmptyState from "./EmptyState";
+import PendingSheet from "./PendingSheet";
 import MoneyText from "./MoneyText";
-import { isReducedMotion } from "../services/motionPref";
 
 interface Props {
   entries: RecurringEntry[];
@@ -136,6 +137,28 @@ function nextDueInfo(
   return { text: `Next ${date}`, tone: "calm" };
 }
 
+/** Which form is open: a new entry, or one being changed. */
+type RecurringSheet = { kind: "add" } | { kind: "edit"; entry: RecurringEntry };
+
+/**
+ * Categories for an entry type. Heading-only main categories are left out. The
+ * category an entry already has stays selectable, so editing never silently
+ * changes it.
+ */
+function categoryOptionsFor(
+  categories: Category[],
+  type: TransactionType,
+  current: string
+) {
+  return [
+    ...entryCategories(categories, type),
+    ...categories.filter(
+      item =>
+        item.type === type && item.name === current && hasChildren(categories, item.id)
+    )
+  ];
+}
+
 export default function RecurringEntries({
   entries,
   categories,
@@ -144,40 +167,16 @@ export default function RecurringEntries({
   onConfirm,
   onSkip
 }: Props) {
-  const [showForm, setShowForm] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [name, setName] = useState("");
-  const [type, setType] = useState<TransactionType>("expense");
-  const [amount, setAmount] = useState("");
-  const [category, setCategory] = useState("");
-  const [accountId, setAccountId] = useState("");
-  const [notes, setNotes] = useState("");
-  const [frequency, setFrequency] = useState<RecurrenceFrequency>("monthly");
-  const [intervalText, setIntervalText] = useState("1");
-  const [intervalUnit, setIntervalUnit] = useState<RecurrenceUnit>("days");
-  const [startDate, setStartDate] = useState(today());
-  const [endDate, setEndDate] = useState("");
-  const [mode, setMode] = useState<RecurringMode>("manual");
-  const [error, setError] = useState("");
+  const [sheet, setSheet] = useState<RecurringSheet | null>(null);
+
+  // First visit of the session only: the blocks rise in one after another
+  // (existing mx-rise-in and mx-stagger). Never replays, off in Reduced motion.
+  const entering = useRecurringEntrance();
+  const rise = entering ? " mx-rise-in" : "";
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
 
   const todayText = today();
-
-  // Heading-only main categories are left out. The category an entry already
-  // has stays selectable, so editing never silently changes it.
-  const categoryOptions = [
-    ...entryCategories(categories, type),
-    ...categories.filter(
-      item =>
-        item.type === type && item.name === category && hasChildren(categories, item.id)
-    )
-  ];
-
-  // If the chosen category does not belong to this type, fall back to the first one.
-  const chosenCategory = categoryOptions.some(item => item.name === category)
-    ? category
-    : (categoryOptions[0]?.name ?? "");
 
   const counts = useMemo(
     () => ({
@@ -250,78 +249,37 @@ export default function RecurringEntries({
       });
   }, [entries, statusFilter, search, showTools]);
 
-  function resetForm() {
-    setEditingId(null);
-    setName("");
-    setType("expense");
-    setAmount("");
-    setCategory("");
-    setNotes("");
-    setAccountId("");
-    setFrequency("monthly");
-    setIntervalText("1");
-    setIntervalUnit("days");
-    setStartDate(today());
-    setEndDate("");
-    setMode("manual");
-    setError("");
-  }
+  /** Saves the sheet. Returns the message to show in it, or null when saved. */
+  function saveEntry(form: FormData): string | null {
+    const text = (key: string) => String(form.get(key) ?? "");
+    const editingId = sheet?.kind === "edit" ? sheet.entry.id : null;
 
-  function toggleForm() {
-    if (showForm) {
-      resetForm();
-      setShowForm(false);
-    } else {
-      setShowForm(true);
-    }
-  }
+    const cleanName = text("name").trim();
+    const type: TransactionType = text("type") === "income" ? "income" : "expense";
+    const value = parseMoney(text("amount"));
+    const frequency = text("frequency") as RecurrenceFrequency;
+    const intervalUnit = text("intervalUnit") as RecurrenceUnit;
+    const count = Number(text("interval"));
+    const startDate = text("startDate");
+    const endDate = text("endDate");
+    const mode: RecurringMode = text("mode") === "automatic" ? "automatic" : "manual";
+    const accountId = text("accountId");
+    const notes = text("notes");
+    const chosenCategory = text("category");
 
-  function startEdit(item: RecurringEntry) {
-    setEditingId(item.id);
-    setName(item.name);
-    setType(item.type);
-    setAmount(String(item.amount));
-    setCategory(item.category);
-    setAccountId(item.accountId ?? "");
-    setNotes(item.notes ?? "");
-    setFrequency(item.frequency);
-    setIntervalText(String(item.interval ?? 1));
-    setIntervalUnit(item.intervalUnit ?? "days");
-    setStartDate(item.startDate);
-    setEndDate(item.endDate ?? "");
-    setMode(item.mode);
-    setError("");
-    setShowForm(true);
-
-    requestAnimationFrame(() => {
-      const reduce = isReducedMotion();
-
-      document
-        .getElementById("recurring-form")
-        ?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-    });
-  }
-
-  function saveEntry(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    const cleanName = name.trim();
-    const value = parseMoney(amount);
-    const count = Number(intervalText);
-
-    if (!cleanName) return setError("Enter a name for this entry.");
-    if (value === null) return setError("Enter an amount greater than zero.");
-    if (!chosenCategory) return setError(`Add a ${type} category first.`);
-    if (!isValidIsoDate(startDate)) return setError("Choose a valid start date.");
-    if (endDate && !isValidIsoDate(endDate)) return setError("Choose a valid end date.");
+    if (!cleanName) return "Enter a name for this entry.";
+    if (value === null) return "Enter an amount greater than zero.";
+    if (!chosenCategory) return `Add a ${type} category first.`;
+    if (!isValidIsoDate(startDate)) return "Choose a valid start date.";
+    if (endDate && !isValidIsoDate(endDate)) return "Choose a valid end date.";
     if (endDate && endDate < startDate)
-      return setError("The end date cannot be before the start date.");
+      return "The end date cannot be before the start date.";
 
     if (
       frequency === "custom" &&
       (!Number.isInteger(count) || count < 1 || count > MAX_INTERVAL)
     ) {
-      return setError(`Repeat every must be a whole number from 1 to ${MAX_INTERVAL}.`);
+      return `Repeat every must be a whole number from 1 to ${MAX_INTERVAL}.`;
     }
 
     const custom = frequency === "custom";
@@ -336,12 +294,8 @@ export default function RecurringEntries({
 
     const existing = editingId ? entries.find(item => item.id === editingId) : undefined;
 
-    if (editingId && !existing) {
-      resetForm();
-      setShowForm(false);
-
-      return;
-    }
+    // The entry was removed while the sheet was open: nothing to save.
+    if (editingId && !existing) return null;
 
     let nextDueDate: string;
     let status: RecurringStatus = "active";
@@ -376,7 +330,7 @@ export default function RecurringEntries({
     } else {
       const first = firstDueDate(shape);
 
-      if (first === null) return setError("The start date is after the end date.");
+      if (first === null) return "The start date is after the end date.";
 
       nextDueDate = first;
     }
@@ -400,8 +354,7 @@ export default function RecurringEntries({
       updatedAt: now
     });
 
-    if (!entry)
-      return setError("This entry could not be saved. Please check the details.");
+    if (!entry) return "This entry could not be saved. Please check the details.";
 
     onChange(
       existing
@@ -412,8 +365,8 @@ export default function RecurringEntries({
     // Show the list the entry now belongs to, so it never seems to disappear.
     setStatusFilter(entry.status);
     setSearch("");
-    resetForm();
-    setShowForm(false);
+
+    return null;
   }
 
   function pauseEntry(item: RecurringEntry) {
@@ -451,23 +404,18 @@ export default function RecurringEntries({
 
     if (confirmed) {
       onChange(entries.filter(entry => entry.id !== item.id));
-
-      if (editingId === item.id) {
-        resetForm();
-        setShowForm(false);
-      }
     }
   }
 
   const emptyForFilter = entries.length > 0 && visible.length === 0;
 
   return (
-    <section className="rec rec7">
-      <h3 className="rec-title">Recurring entries</h3>
+    <section className={`rec rec7${entering ? " mx-stagger" : ""}`}>
+      <h3 className={`rec-title${rise}`}>Recurring entries</h3>
 
       {entries.length > 0 && (
         <>
-          <div className="rec-stats mx-card">
+          <div className={`rec-stats mx-card${rise}`}>
             <div className="rec-stat rec-stat-income">
               <span>Expected income / month</span>
               <strong>
@@ -490,213 +438,17 @@ export default function RecurringEntries({
 
       <button
         type="button"
-        className={`rec-add mx-btn mx-btn--block ${showForm ? "mx-btn--ghost" : "mx-btn--secondary"}`}
-        aria-expanded={showForm}
-        aria-controls="recurring-form"
-        onClick={toggleForm}
+        className={`rec-add mx-btn mx-btn--block mx-btn--secondary${rise}`}
+        aria-haspopup="dialog"
+        onClick={() => setSheet({ kind: "add" })}
       >
-        {showForm ? (
-          <X size={18} strokeWidth={1.5} />
-        ) : (
-          <Plus size={18} strokeWidth={1.5} />
-        )}
-        {showForm ? "Close" : "Add recurring entry"}
+        <Plus size={18} strokeWidth={1.5} aria-hidden="true" />
+        Add recurring entry
       </button>
-
-      {showForm && (
-        <form
-          id="recurring-form"
-          className="transaction-form rec-form"
-          onSubmit={saveEntry}
-          noValidate
-        >
-          <h3>{editingId ? "Edit recurring entry" : "New recurring entry"}</h3>
-
-          <label htmlFor="rec-name">Entry name</label>
-          <input
-            id="rec-name"
-            value={name}
-            maxLength={60}
-            onChange={event => setName(event.target.value)}
-            placeholder="For example: House rent"
-          />
-
-          <div className="type-toggle" role="group" aria-label="Entry type">
-            <button
-              type="button"
-              className={type === "income" ? "active income" : ""}
-              aria-pressed={type === "income"}
-              onClick={() => setType("income")}
-            >
-              <ArrowDownLeft size={18} strokeWidth={1.5} /> Income
-            </button>
-            <button
-              type="button"
-              className={type === "expense" ? "active expense" : ""}
-              aria-pressed={type === "expense"}
-              onClick={() => setType("expense")}
-            >
-              <ArrowUpRight size={18} strokeWidth={1.5} /> Expense
-            </button>
-          </div>
-
-          <label htmlFor="rec-amount">Amount (₹)</label>
-          <input
-            id="rec-amount"
-            type="number"
-            min="0.01"
-            step="0.01"
-            inputMode="decimal"
-            value={amount}
-            onChange={event => setAmount(event.target.value)}
-            placeholder="Enter amount"
-          />
-
-          <label htmlFor="rec-category">Category</label>
-          <select
-            id="rec-category"
-            value={chosenCategory}
-            onChange={event => setCategory(event.target.value)}
-          >
-            {categoryOptions.length === 0 && (
-              <option value="">No {type} categories</option>
-            )}
-            {categoryOptions.map(item => (
-              <option key={item.id} value={item.name}>
-                {categoryPath(categories, item)}
-              </option>
-            ))}
-          </select>
-
-          {accounts.length > 0 && (
-            <>
-              <label htmlFor="rec-account">UPI account (optional)</label>
-              <select
-                id="rec-account"
-                value={accountId}
-                onChange={event => setAccountId(event.target.value)}
-              >
-                <option value="">None</option>
-                {accounts.map(item => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </>
-          )}
-
-          <label htmlFor="rec-frequency">Repeats</label>
-          <select
-            id="rec-frequency"
-            value={frequency}
-            onChange={event => setFrequency(event.target.value as RecurrenceFrequency)}
-          >
-            {FREQUENCIES.map(item => (
-              <option key={item} value={item}>
-                {FREQUENCY_LABELS[item]}
-              </option>
-            ))}
-          </select>
-
-          {frequency === "custom" && (
-            <div className="rec-row">
-              <div>
-                <label htmlFor="rec-interval">Repeat every</label>
-                <input
-                  id="rec-interval"
-                  type="number"
-                  min="1"
-                  max={MAX_INTERVAL}
-                  step="1"
-                  inputMode="numeric"
-                  value={intervalText}
-                  onChange={event => setIntervalText(event.target.value)}
-                />
-              </div>
-              <div>
-                <label htmlFor="rec-unit">Unit</label>
-                <select
-                  id="rec-unit"
-                  value={intervalUnit}
-                  onChange={event =>
-                    setIntervalUnit(event.target.value as RecurrenceUnit)
-                  }
-                >
-                  {UNITS.map(item => (
-                    <option key={item} value={item}>
-                      {UNIT_LABELS[item]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          )}
-
-          <div className="rec-row">
-            <div>
-              <label htmlFor="rec-start">Start date</label>
-              <input
-                id="rec-start"
-                type="date"
-                value={startDate}
-                onChange={event => setStartDate(event.target.value)}
-              />
-            </div>
-            <div>
-              <label htmlFor="rec-end">End date (optional)</label>
-              <input
-                id="rec-end"
-                type="date"
-                value={endDate}
-                min={startDate || undefined}
-                onChange={event => setEndDate(event.target.value)}
-              />
-            </div>
-          </div>
-
-          <label htmlFor="rec-mode">When it is due</label>
-          <select
-            id="rec-mode"
-            value={mode}
-            onChange={event => setMode(event.target.value as RecurringMode)}
-          >
-            <option value="manual">Ask me to confirm</option>
-            <option value="automatic">Add automatically</option>
-          </select>
-
-          <label htmlFor="rec-notes">Notes (optional)</label>
-          <input
-            id="rec-notes"
-            value={notes}
-            maxLength={200}
-            onChange={event => setNotes(event.target.value)}
-          />
-
-          <p className="form-hint">
-            This only saves the schedule. It is not counted as income or expense until a
-            real transaction is created from it. A start date in the past creates the
-            missed transactions for automatic entries, or lists them for you to confirm.
-            {editingId &&
-              " Changing the schedule recalculates the next due date from today."}
-          </p>
-
-          {error && (
-            <p className="rec-error" role="alert">
-              {error}
-            </p>
-          )}
-
-          <button className="submit-button" type="submit">
-            <Plus size={18} strokeWidth={1.5} />
-            {editingId ? "Save changes" : "Save recurring entry"}
-          </button>
-        </form>
-      )}
 
       {dueNow.length > 0 && (
         <div
-          className="rec-due mx-card"
+          className={`rec-due mx-card${rise}`}
           role="region"
           aria-label="Waiting for your confirmation"
         >
@@ -743,7 +495,7 @@ export default function RecurringEntries({
       )}
 
       {upcoming.length > 0 && (
-        <div className="rec-upcoming mx-card">
+        <div className={`rec-upcoming mx-card${rise}`}>
           <h3>
             <CalendarDays size={18} strokeWidth={1.5} aria-hidden="true" /> Upcoming ·
             next {UPCOMING_DAYS} days
@@ -813,7 +565,7 @@ export default function RecurringEntries({
           title="No recurring entries yet"
           hint="Add rent, salary, subscriptions or any money that repeats."
           actionLabel="Add recurring entry"
-          onAction={() => setShowForm(true)}
+          onAction={() => setSheet({ kind: "add" })}
         />
       ) : emptyForFilter ? (
         <EmptyState
@@ -825,12 +577,18 @@ export default function RecurringEntries({
           }
         />
       ) : (
-        <ul className="rec-list" aria-label="Recurring entries">
-          {visible.map(item => {
+        <ul
+          className={`rec-list${entering ? " mx-stagger" : ""}`}
+          aria-label="Recurring entries"
+        >
+          {visible.map((item, index) => {
             const due = nextDueInfo(item.nextDueDate, todayText);
 
             return (
-              <li className={`rec-item mx-card rec-item-${item.status}`} key={item.id}>
+              <li
+                className={`rec-item mx-card rec-item-${item.status}${entering && index < 6 ? " mx-rise-in" : ""}`}
+                key={item.id}
+              >
                 <div className="rec-item-main">
                   <div className="rec-item-text">
                     <strong>{item.name}</strong>
@@ -866,7 +624,7 @@ export default function RecurringEntries({
                   <button
                     type="button"
                     aria-label={`Edit ${item.name}`}
-                    onClick={() => startEdit(item)}
+                    onClick={() => setSheet({ kind: "edit", entry: item })}
                   >
                     <Pencil size={18} strokeWidth={1.5} /> Edit
                   </button>
@@ -902,6 +660,228 @@ export default function RecurringEntries({
           })}
         </ul>
       )}
+
+      {sheet && (
+        <PendingSheet
+          key={sheet.kind === "edit" ? `edit-${sheet.entry.id}` : "add"}
+          title={sheet.kind === "edit" ? "Edit recurring entry" : "New recurring entry"}
+          subtitle={sheet.kind === "edit" ? sheet.entry.name : undefined}
+          submitLabel={sheet.kind === "edit" ? "Save changes" : "Save recurring entry"}
+          onSubmit={saveEntry}
+          onClosed={() => setSheet(null)}
+        >
+          <RecurringFields
+            categories={categories}
+            accounts={accounts}
+            entry={sheet.kind === "edit" ? sheet.entry : undefined}
+          />
+        </PendingSheet>
+      )}
     </section>
+  );
+}
+
+/** The sheet's fields. Read back with FormData, so each input keeps its name. */
+function RecurringFields({
+  categories,
+  accounts,
+  entry
+}: {
+  categories: Category[];
+  accounts: UpiAccount[];
+  entry?: RecurringEntry;
+}) {
+  // Only what changes what else is shown: the type picks the categories, the
+  // repeat picks whether the custom interval fields appear.
+  const [type, setType] = useState<TransactionType>(entry?.type ?? "expense");
+  const [category, setCategory] = useState(entry?.category ?? "");
+  const [frequency, setFrequency] = useState<RecurrenceFrequency>(
+    entry?.frequency ?? "monthly"
+  );
+
+  const options = categoryOptionsFor(categories, type, category);
+  // If the chosen category does not belong to this type, fall back to the first one.
+  const chosenCategory = options.some(item => item.name === category)
+    ? category
+    : (options[0]?.name ?? "");
+
+  return (
+    <>
+      <div className="mx-field">
+        <label htmlFor="rec-name">Entry name</label>
+        <input
+          id="rec-name"
+          name="name"
+          defaultValue={entry?.name ?? ""}
+          maxLength={60}
+          placeholder="For example: House rent"
+        />
+      </div>
+
+      <input type="hidden" name="type" value={type} />
+      <div className="type-toggle" role="group" aria-label="Entry type">
+        <button
+          type="button"
+          className={type === "income" ? "active income" : ""}
+          aria-pressed={type === "income"}
+          onClick={() => setType("income")}
+        >
+          <ArrowDownLeft size={18} strokeWidth={1.5} aria-hidden="true" /> Income
+        </button>
+        <button
+          type="button"
+          className={type === "expense" ? "active expense" : ""}
+          aria-pressed={type === "expense"}
+          onClick={() => setType("expense")}
+        >
+          <ArrowUpRight size={18} strokeWidth={1.5} aria-hidden="true" /> Expense
+        </button>
+      </div>
+
+      <div className="mx-field">
+        <label htmlFor="rec-amount">Amount (₹)</label>
+        <input
+          id="rec-amount"
+          name="amount"
+          type="number"
+          min="0.01"
+          step="0.01"
+          inputMode="decimal"
+          defaultValue={entry ? String(entry.amount) : undefined}
+          placeholder="Enter amount"
+        />
+      </div>
+
+      <div className="mx-field">
+        <label htmlFor="rec-category">Category</label>
+        <select
+          id="rec-category"
+          name="category"
+          value={chosenCategory}
+          onChange={event => setCategory(event.target.value)}
+        >
+          {options.length === 0 && <option value="">No {type} categories</option>}
+          {options.map(item => (
+            <option key={item.id} value={item.name}>
+              {categoryPath(categories, item)}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {accounts.length > 0 && (
+        <>
+          <div className="mx-field">
+            <label htmlFor="rec-account">UPI account (optional)</label>
+            <select
+              id="rec-account"
+              name="accountId"
+              defaultValue={entry?.accountId ?? ""}
+            >
+              <option value="">None</option>
+              {accounts.map(item => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </>
+      )}
+
+      <div className="mx-field">
+        <label htmlFor="rec-frequency">Repeats</label>
+        <select
+          id="rec-frequency"
+          name="frequency"
+          value={frequency}
+          onChange={event => setFrequency(event.target.value as RecurrenceFrequency)}
+        >
+          {FREQUENCIES.map(item => (
+            <option key={item} value={item}>
+              {FREQUENCY_LABELS[item]}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {frequency === "custom" && (
+        <div className="rec-row">
+          <div className="mx-field">
+            <label htmlFor="rec-interval">Repeat every</label>
+            <input
+              id="rec-interval"
+              name="interval"
+              type="number"
+              min="1"
+              max={MAX_INTERVAL}
+              step="1"
+              inputMode="numeric"
+              defaultValue={String(entry?.interval ?? 1)}
+            />
+          </div>
+          <div className="mx-field">
+            <label htmlFor="rec-unit">Unit</label>
+            <select
+              id="rec-unit"
+              name="intervalUnit"
+              defaultValue={entry?.intervalUnit ?? "days"}
+            >
+              {UNITS.map(item => (
+                <option key={item} value={item}>
+                  {UNIT_LABELS[item]}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      )}
+
+      <div className="rec-row">
+        <div className="mx-field">
+          <label htmlFor="rec-start">Start date</label>
+          <input
+            id="rec-start"
+            name="startDate"
+            type="date"
+            defaultValue={entry?.startDate ?? today()}
+          />
+        </div>
+        <div className="mx-field">
+          <label htmlFor="rec-end">End date (optional)</label>
+          <input
+            id="rec-end"
+            name="endDate"
+            type="date"
+            defaultValue={entry?.endDate ?? ""}
+          />
+        </div>
+      </div>
+
+      <div className="mx-field">
+        <label htmlFor="rec-mode">When it is due</label>
+        <select id="rec-mode" name="mode" defaultValue={entry?.mode ?? "manual"}>
+          <option value="manual">Ask me to confirm</option>
+          <option value="automatic">Add automatically</option>
+        </select>
+      </div>
+
+      <div className="mx-field">
+        <label htmlFor="rec-notes">Notes (optional)</label>
+        <input
+          id="rec-notes"
+          name="notes"
+          defaultValue={entry?.notes ?? ""}
+          maxLength={200}
+        />
+      </div>
+
+      <p className="form-hint">
+        This only saves the schedule. It is not counted as income or expense until a real
+        transaction is created from it. A start date in the past creates the missed
+        transactions for automatic entries, or lists them for you to confirm.
+        {entry && " Changing the schedule recalculates the next due date from today."}
+      </p>
+    </>
   );
 }
