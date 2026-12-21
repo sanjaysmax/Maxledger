@@ -35,6 +35,7 @@ import {
 } from "../services/recurrence";
 import { MAX_INTERVAL, normalizeRecurringEntry } from "../services/recurringModel";
 import { dueForConfirmation } from "../services/recurringGenerate";
+import { upcomingEntries } from "../services/recurringView";
 import { confirmAction } from "../services/confirm";
 import FilterChips from "./FilterChips";
 import EmptyState from "./EmptyState";
@@ -74,6 +75,16 @@ const UNIT_LABELS: Record<RecurrenceUnit, string> = {
 const FREQUENCIES = Object.keys(FREQUENCY_LABELS) as RecurrenceFrequency[];
 const UNITS = Object.keys(UNIT_LABELS) as RecurrenceUnit[];
 const UPCOMING_DAYS = 30;
+
+// Search and the status chips only help once the list is long enough to need them.
+// Below this, every entry is shown, with its status on the row.
+const RECURRING_TOOLS_MIN = 6;
+
+const STATUS_ORDER: Record<RecurringStatus, number> = {
+  active: 0,
+  paused: 1,
+  completed: 2
+};
 
 function describeFrequency(item: RecurringEntry): string {
   if (item.frequency !== "custom") return FREQUENCY_LABELS[item.frequency].split(" (")[0];
@@ -197,23 +208,26 @@ export default function RecurringEntries({
     [entries, todayText]
   );
 
-  const upcoming = useMemo(() => {
-    const limit = addDays(todayText, UPCOMING_DAYS);
+  // Entries under "Waiting for you" are not repeated in "Upcoming".
+  const upcoming = useMemo(
+    () =>
+      upcomingEntries(
+        entries,
+        todayText,
+        UPCOMING_DAYS,
+        5,
+        new Set(dueNow.map(item => item.entry.id))
+      ),
+    [entries, todayText, dueNow]
+  );
 
-    return entries
-      .filter(
-        item =>
-          item.status === "active" && item.nextDueDate !== "" && item.nextDueDate <= limit
-      )
-      .sort((a, b) => a.nextDueDate.localeCompare(b.nextDueDate))
-      .slice(0, 5);
-  }, [entries, todayText]);
+  const showTools = entries.length >= RECURRING_TOOLS_MIN;
 
   const visible = useMemo(() => {
-    const query = search.trim().toLowerCase();
+    const query = showTools ? search.trim().toLowerCase() : "";
 
     return entries
-      .filter(item => item.status === statusFilter)
+      .filter(item => !showTools || item.status === statusFilter)
       .filter(
         item =>
           !query ||
@@ -222,6 +236,11 @@ export default function RecurringEntries({
           (item.notes ?? "").toLowerCase().includes(query)
       )
       .sort((a, b) => {
+        // Without the status chips, active entries come first.
+        if (!showTools && a.status !== b.status) {
+          return STATUS_ORDER[a.status] - STATUS_ORDER[b.status];
+        }
+
         // Soonest due first; entries with no next date go last.
         if (a.nextDueDate === b.nextDueDate) return a.name.localeCompare(b.name);
         if (a.nextDueDate === "") return 1;
@@ -229,7 +248,7 @@ export default function RecurringEntries({
 
         return a.nextDueDate.localeCompare(b.nextDueDate);
       });
-  }, [entries, statusFilter, search]);
+  }, [entries, statusFilter, search, showTools]);
 
   function resetForm() {
     setEditingId(null);
@@ -444,12 +463,7 @@ export default function RecurringEntries({
 
   return (
     <section className="rec rec7">
-      <div className="section-heading">
-        <div>
-          <p>Repeating money</p>
-          <h2>Recurring entries</h2>
-        </div>
-      </div>
+      <h3 className="rec-title">Recurring entries</h3>
 
       {entries.length > 0 && (
         <>
@@ -468,8 +482,8 @@ export default function RecurringEntries({
             </div>
           </div>
           <p className="form-hint rec-note">
-            Average of your active entries. Planned figures only: they are not counted in
-            your real income or expenses.
+            Planned averages of your active entries. Not counted in your real income or
+            expenses.
           </p>
         </>
       )}
@@ -758,7 +772,7 @@ export default function RecurringEntries({
         </div>
       )}
 
-      {entries.length > 0 && (
+      {showTools && (
         <>
           <div className="transaction-search">
             <Search size={18} strokeWidth={1.5} />
