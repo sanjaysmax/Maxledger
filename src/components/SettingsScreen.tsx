@@ -79,39 +79,43 @@ export default function SettingsScreen({
         ))}
       </div>
 
-      {section === "backup" && (
-        <BackupManager
-          currentData={data}
-          onRestore={onRestore}
-          onExportExcel={onExportExcel}
-          onBackupFile={onBackupFile}
-          onRestoreFile={onRestoreFile}
-        />
-      )}
-      {section === "reminders" && (
-        <section className="settings-card" aria-labelledby="settings-reminders-title">
-          <h3 id="settings-reminders-title">Phone reminders</h3>
-          <p className="st9-card-note">
-            Sent at 9 AM. Open the app now and then so they stay up to date.
-          </p>
-          <ul className="settings-rows">
-            <PaymentReminderSettings
-              payments={data.pendingPayments}
-              recurring={data.recurringEntries ?? []}
-            />
-            <RecurringReminderSettings
-              recurring={data.recurringEntries ?? []}
-              payments={data.pendingPayments}
-            />
-            <PlannerReminderSettings
-              payments={data.pendingPayments}
-              recurring={data.recurringEntries ?? []}
-            />
-          </ul>
-        </section>
-      )}
-      {section === "security" && <SecuritySettings />}
-      {section === "account" && <AccountSettings currentData={data} />}
+      {/* Keyed so each section gets the app's usual 160 ms screen fade. */}
+      <div key={section} className="mx-screen">
+        {section === "backup" && (
+          <BackupManager
+            currentData={data}
+            onRestore={onRestore}
+            onExportExcel={onExportExcel}
+            onBackupFile={onBackupFile}
+            onRestoreFile={onRestoreFile}
+          />
+        )}
+        {section === "reminders" && (
+          <section className="settings-card" aria-labelledby="settings-reminders-title">
+            <h3 id="settings-reminders-title">Phone reminders</h3>
+            <p className="st9-card-note">
+              Sent at 9 AM. Open the app now and then so they stay up to date.
+            </p>
+            <ul className="settings-rows">
+              <PaymentReminderSettings
+                payments={data.pendingPayments}
+                recurring={data.recurringEntries ?? []}
+              />
+              <RecurringReminderSettings
+                recurring={data.recurringEntries ?? []}
+                payments={data.pendingPayments}
+              />
+              <PlannerReminderSettings
+                payments={data.pendingPayments}
+                recurring={data.recurringEntries ?? []}
+              />
+            </ul>
+          </section>
+        )}
+        {section === "security" && <SecuritySettings />}
+        {section === "account" && <AccountSettings currentData={data} />}
+      </div>
+
       <div className="st9-general" role="group" aria-label="General">
         {onOpenHelp && (
           <button type="button" className="help-settings-card" onClick={onOpenHelp}>
