@@ -25,6 +25,7 @@ import Skeleton from "./Skeleton";
 import { describeBackup, validateAppData } from "../services/restore";
 import { recordBackup } from "../services/backupReminder";
 import { formatDateTime12 } from "../services/format";
+import { describeCloudStatus, type CloudStatus } from "../services/settingsInfo";
 
 type BackupItem = {
   id: string;
@@ -80,6 +81,14 @@ function isAppData(value: unknown): value is AppData {
   );
 }
 
+const CLOUD_BADGE: Record<CloudStatus, string> = {
+  guest: "This device only",
+  checking: "Checking…",
+  protected: "Cloud protected",
+  unknown: "Cloud not checked",
+  none: "Not backed up yet"
+};
+
 export default function BackupManager({
   currentData,
   onRestore,
@@ -92,6 +101,7 @@ export default function BackupManager({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [messageError, setMessageError] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const userId = auth.currentUser?.uid;
   const transactionCount = currentData.transactions.length;
@@ -109,6 +119,7 @@ export default function BackupManager({
     try {
       const items = await getCloudBackups(userId);
       setBackups(items as BackupItem[]);
+      setLoadFailed(false);
 
       // A manual backup made on another device (or before a reinstall) still
       // counts for the 30-day backup reminder.
@@ -121,11 +132,9 @@ export default function BackupManager({
           void recordBackup(date.getTime());
         }
       }
-      setMessage("");
     } catch (error) {
       console.error(error);
-      setMessage("Could not load cloud backups. Check your connection and try again.");
-      setMessageError(true);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -241,6 +250,15 @@ export default function BackupManager({
     return !best || date > best ? date : best;
   }, null);
 
+  const status = describeCloudStatus({
+    signedIn: Boolean(userId),
+    loading,
+    failed: loadFailed,
+    hasBackup: backups.length > 0
+  });
+  // A failed first load: we do not know the history, so never call it empty.
+  const historyUnknown = loadFailed && backups.length === 0;
+
   return (
     <section className="backup-manager backup-redesign">
       <div className="backup-hero">
@@ -249,36 +267,43 @@ export default function BackupManager({
             <Cloud size={18} strokeWidth={1.5} />
           </div>
           <span className="backup-secure">
-            <ShieldCheck size={18} strokeWidth={1.5} /> Cloud protected
+            <ShieldCheck size={18} strokeWidth={1.5} /> {CLOUD_BADGE[status]}
           </span>
         </div>
 
         <span className="backup-kicker">Data & security</span>
-        <h2>Your data, backed up.</h2>
+        <h2>{userId ? "Your data, backed up." : "Keep a copy of your data."}</h2>
         <p className="bk9-status">
-          {loading
-            ? "Checking your cloud backups…"
-            : newestBackup
-              ? `Last cloud backup: ${formatDateTime12(newestBackup)}`
-              : "No cloud backup yet"}
+          {status === "guest"
+            ? "Cloud backup is off in guest mode"
+            : loading
+              ? "Checking your cloud backups…"
+              : newestBackup
+                ? `Last cloud backup: ${formatDateTime12(newestBackup)}`
+                : historyUnknown
+                  ? "Could not check your cloud backups"
+                  : "No cloud backup yet"}
         </p>
         <p>
-          Keep your ledger safe with automatic snapshots and manual backups whenever you
-          need them.
+          {userId
+            ? "Keep your ledger safe with automatic snapshots and manual backups whenever you need them."
+            : "Save a backup file below, or sign in from the Account tab to turn on cloud backup."}
         </p>
 
-        <button
-          className="backup-create-button"
-          onClick={() => void handleCreateBackup()}
-          disabled={busy || !userId}
-        >
-          <CloudDownload size={18} strokeWidth={1.5} />
-          {busy ? "Please wait…" : "Create manual backup"}
-        </button>
+        {userId && (
+          <button
+            className="backup-create-button"
+            onClick={() => void handleCreateBackup()}
+            disabled={busy}
+          >
+            <CloudDownload size={18} strokeWidth={1.5} />
+            {busy ? "Please wait…" : "Create manual backup"}
+          </button>
+        )}
 
         {(onExportExcel || onBackupFile || onRestoreFile) && (
-          <details className="bk9-more">
-            <summary>More ways to back up</summary>
+          <details className="bk9-more" open={!userId}>
+            <summary>{userId ? "More ways to back up" : "Backup file options"}</summary>
 
             {onExportExcel && (
               <button
@@ -319,7 +344,7 @@ export default function BackupManager({
         )}
       </div>
 
-      <div className="backup-stats">
+      <div className={`backup-stats${userId ? "" : " bk9-local"}`}>
         <div className="backup-stat">
           <Database size={18} strokeWidth={1.5} />
           <strong>{transactionCount}</strong>
@@ -330,95 +355,119 @@ export default function BackupManager({
           <strong>{pendingCount}</strong>
           <span>Payment records</span>
         </div>
-        <div className="backup-stat">
-          <HardDrive size={18} strokeWidth={1.5} />
-          <strong>{backups.length}</strong>
-          <span>Cloud backups</span>
-        </div>
+        {userId && (
+          <div className="backup-stat">
+            <HardDrive size={18} strokeWidth={1.5} />
+            <strong>{loading || historyUnknown ? "—" : backups.length}</strong>
+            <span>Cloud backups</span>
+          </div>
+        )}
       </div>
 
+      {loadFailed && (
+        <div className="backup-message error" role="alert">
+          Could not load cloud backups. Check your connection and try again.
+        </div>
+      )}
+
       {message && (
-        <div className={`backup-message ${messageError ? "error" : "success"}`}>
+        <div
+          className={`backup-message ${messageError ? "error" : "success"}`}
+          role={messageError ? "alert" : "status"}
+        >
           {!messageError && <CheckCircle2 size={18} strokeWidth={1.5} />}
           {message}
         </div>
       )}
 
-      <div className="backup-list-heading">
-        <div>
-          <span className="backup-kicker">History</span>
-          <h3>Backup history</h3>
-          <p>Your recent cloud restore points.</p>
-        </div>
-        <button
-          className="backup-refresh-button"
-          onClick={() => void refreshBackups()}
-          disabled={loading || busy}
-        >
-          <RefreshCw size={18} strokeWidth={1.5} /> Refresh
-        </button>
-      </div>
-
-      {loading ? (
-        <Skeleton rows={3} label="Loading backup history" />
-      ) : backups.length === 0 ? (
-        <div className="backup-empty">
-          <div className="backup-empty-icon">
-            <Cloud size={18} strokeWidth={1.5} />
+      {userId && (
+        <>
+          <div className="backup-list-heading">
+            <div>
+              <span className="backup-kicker">History</span>
+              <h3>Backup history</h3>
+              <p>Your recent cloud restore points.</p>
+            </div>
+            <button
+              className="backup-refresh-button"
+              onClick={() => {
+                setMessage("");
+                void refreshBackups();
+              }}
+              disabled={loading || busy}
+            >
+              <RefreshCw size={18} strokeWidth={1.5} /> Refresh
+            </button>
           </div>
-          <strong>No backups yet</strong>
-          <p>Your cloud restore points will appear here after the first backup.</p>
-        </div>
-      ) : (
-        <div className="backup-list">
-          {backups.map(backup => {
-            const automatic = backup.kind === "automatic";
-            const beforeRestore = backup.kind === "pre_restore";
-            const kindTitle = automatic
-              ? "Automatic backup"
-              : beforeRestore
-                ? "Before a restore"
-                : "Manual backup";
-            const kindTag = automatic ? "Auto" : beforeRestore ? "Safety" : "Manual";
 
-            return (
-              <article className="backup-item" key={backup.id}>
-                <div className={`backup-item-icon ${automatic ? "automatic" : "manual"}`}>
-                  {automatic ? (
-                    <Clock3 size={18} strokeWidth={1.5} />
-                  ) : (
-                    <CloudDownload size={18} strokeWidth={1.5} />
-                  )}
-                </div>
+          {loading ? (
+            <Skeleton rows={3} label="Loading backup history" />
+          ) : backups.length === 0 ? (
+            <div className="backup-empty">
+              <div className="backup-empty-icon">
+                <Cloud size={18} strokeWidth={1.5} />
+              </div>
+              <strong>{historyUnknown ? "History unavailable" : "No backups yet"}</strong>
+              <p>
+                {historyUnknown
+                  ? "Check your connection, then tap Refresh."
+                  : "Your cloud restore points will appear here after the first backup."}
+              </p>
+            </div>
+          ) : (
+            <div className="backup-list">
+              {backups.map(backup => {
+                const automatic = backup.kind === "automatic";
+                const beforeRestore = backup.kind === "pre_restore";
+                const kindTitle = automatic
+                  ? "Automatic backup"
+                  : beforeRestore
+                    ? "Before a restore"
+                    : "Manual backup";
+                const kindTag = automatic ? "Auto" : beforeRestore ? "Safety" : "Manual";
 
-                <div className="backup-item-info">
-                  <div className="backup-item-title">
-                    <strong>{kindTitle}</strong>
-                    <span className={`backup-kind ${automatic ? "auto" : "manual"}`}>
-                      {kindTag}
-                    </span>
-                  </div>
+                return (
+                  <article className="backup-item" key={backup.id}>
+                    <div
+                      className={`backup-item-icon ${automatic ? "automatic" : "manual"}`}
+                    >
+                      {automatic ? (
+                        <Clock3 size={18} strokeWidth={1.5} />
+                      ) : (
+                        <CloudDownload size={18} strokeWidth={1.5} />
+                      )}
+                    </div>
 
-                  <p>{formatBackupDate(backup.createdAt)}</p>
-                </div>
+                    <div className="backup-item-info">
+                      <div className="backup-item-title">
+                        <strong>{kindTitle}</strong>
+                        <span className={`backup-kind ${automatic ? "auto" : "manual"}`}>
+                          {kindTag}
+                        </span>
+                      </div>
 
-                <button
-                  className="backup-restore-button"
-                  onClick={() => void handleRestore(backup)}
-                  disabled={busy || !userId}
-                >
-                  <RefreshCw size={18} strokeWidth={1.5} /> Restore
-                </button>
-              </article>
-            );
-          })}
-        </div>
+                      <p>{formatBackupDate(backup.createdAt)}</p>
+                    </div>
+
+                    <button
+                      className="backup-restore-button"
+                      onClick={() => void handleRestore(backup)}
+                      disabled={busy || !userId}
+                    >
+                      <RefreshCw size={18} strokeWidth={1.5} /> Restore
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+
+          <p className="backup-footnote">
+            <ShieldCheck size={18} strokeWidth={1.5} />
+            Restoring creates a safety backup of your current data first.
+          </p>
+        </>
       )}
-
-      <p className="backup-footnote">
-        <ShieldCheck size={18} strokeWidth={1.5} />
-        Restoring creates a safety backup of your current data first.
-      </p>
     </section>
   );
 }
