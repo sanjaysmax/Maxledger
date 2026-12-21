@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Bug } from "lucide-react";
+import SettingsSwitch from "./SettingsSwitch";
 import {
   crashReportingAvailable,
   isCrashReportingEnabled,
@@ -10,16 +11,32 @@ import {
 export default function CrashReportSettings() {
   const [on, setOn] = useState<boolean | null>(null);
 
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
   useEffect(() => {
-    void isCrashReportingEnabled().then(setOn);
+    void isCrashReportingEnabled()
+      .then(setOn)
+      .catch(failure => console.error("Reading crash report setting failed:", failure));
   }, []);
 
   if (!crashReportingAvailable() || on === null) return null;
 
   async function toggle() {
     const next = !on;
+    setBusy(true);
+    setError("");
     setOn(next);
-    await setCrashReportingEnabled(next);
+
+    try {
+      await setCrashReportingEnabled(next);
+    } catch (failure) {
+      console.error("Saving crash report setting failed:", failure);
+      setOn(!next);
+      setError("Could not save this setting. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -29,22 +46,25 @@ export default function CrashReportSettings() {
           <Bug size={18} strokeWidth={1.5} />
         </span>
         <span className="settings-row-body">
-          <strong>Crash reports</strong>
+          <strong id="crash-reports-title">Crash reports</strong>
           <span>
             Send a short error note if the app crashes, so problems can be fixed. It never
             includes your entries, amounts or email.
           </span>
         </span>
-        <span className={`settings-badge${on ? " good" : ""}`}>{on ? "On" : "Off"}</span>
+        <SettingsSwitch
+          labelId="crash-reports-title"
+          checked={on}
+          disabled={busy}
+          onToggle={() => void toggle()}
+        />
       </div>
 
-      <div className="app-lock-form">
-        <div className="app-lock-buttons">
-          <button type="button" onClick={() => void toggle()}>
-            {on ? "Turn off" : "Turn on"}
-          </button>
-        </div>
-      </div>
+      {error && (
+        <p className="st9-row-error" role="alert">
+          {error}
+        </p>
+      )}
     </li>
   );
 }
