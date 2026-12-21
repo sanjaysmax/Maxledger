@@ -41,7 +41,11 @@ export default function SecuritySettings() {
           </span>
           <span className="settings-row-body">
             <strong>Sign-in</strong>
-            <span>Google{user?.email ? ` · ${user.email}` : ""}</span>
+            <span>
+              {user
+                ? `Google${user.email ? ` · ${user.email}` : ""}`
+                : "Guest mode. You are not signed in."}
+            </span>
           </span>
           {user?.emailVerified && <span className="settings-badge good">Verified</span>}
         </li>
@@ -53,7 +57,9 @@ export default function SecuritySettings() {
           <span className="settings-row-body">
             <strong>Where your data lives</strong>
             <span>
-              On this phone and in your cloud account. It is private to your sign-in.
+              {user
+                ? "On this phone and in your cloud account. It is private to your sign-in."
+                : "On this device only. Sign in from the Account tab to turn on cloud backup."}
             </span>
           </span>
         </li>
@@ -63,7 +69,7 @@ export default function SecuritySettings() {
             <Clock3 size={18} strokeWidth={1.5} />
           </span>
           <span className="settings-row-body">
-            <strong>Last backup file</strong>
+            <strong>Last manual backup</strong>
             <span>{backupAge ? backupAge.text : "Checking…"}</span>
           </span>
           {backupAge && backupAge.tone === "warn" && (
