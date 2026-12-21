@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { Lock } from "lucide-react";
 import {
   getAppLockInfo,
@@ -35,6 +35,22 @@ export default function AppLockSettings() {
   useEffect(() => {
     void isBiometricAvailable().then(setCanFingerprint);
   }, []);
+
+  /** One lock change at a time; a failure is reported, never silent. */
+  async function guarded(action: () => Promise<void>) {
+    if (busy) return;
+
+    setBusy(true);
+
+    try {
+      await action();
+    } catch (failure) {
+      console.error("App lock change failed:", failure);
+      showToast("Could not change the app lock. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function toggleFingerprint() {
     if (!info) return;
@@ -106,8 +122,7 @@ export default function AppLockSettings() {
 
   const digits = (value: string) => value.replace(/\D/g, "").slice(0, PIN_MAX_LENGTH);
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  async function submit() {
     setError("");
 
     if (mode !== "set") {
@@ -142,16 +157,12 @@ export default function AppLockSettings() {
       return;
     }
 
-    setBusy(true);
-
     try {
       await setAppLockPin(pin);
       showToast(mode === "set" ? "App lock turned on." : "PIN changed.");
       close();
     } catch {
       setError("Could not save the PIN. Please try again.");
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -186,7 +197,11 @@ export default function AppLockSettings() {
               Lock the app
               <select
                 value={info.delayMs}
-                onChange={event => void setAppLockDelay(Number(event.target.value))}
+                disabled={busy}
+                onChange={event => {
+                  const delay = Number(event.target.value);
+                  void guarded(() => setAppLockDelay(delay));
+                }}
               >
                 {LOCK_DELAYS.map(option => (
                   <option key={option.ms} value={option.ms}>
@@ -208,7 +223,8 @@ export default function AppLockSettings() {
               <button
                 type="button"
                 className={enabled ? "" : "primary"}
-                onClick={() => void toggleFingerprint()}
+                disabled={busy}
+                onClick={() => void guarded(toggleFingerprint)}
               >
                 {info.biometric
                   ? "Turn off fingerprint"
@@ -234,7 +250,13 @@ export default function AppLockSettings() {
       )}
 
       {mode !== "idle" && (
-        <form className="app-lock-form" onSubmit={event => void submit(event)}>
+        <form
+          className="app-lock-form"
+          onSubmit={event => {
+            event.preventDefault();
+            void guarded(submit);
+          }}
+        >
           {mode !== "set" && (
             <label>
               Current PIN
