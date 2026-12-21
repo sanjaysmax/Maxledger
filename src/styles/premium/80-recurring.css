@@ -461,3 +461,27 @@
 :root[data-motion="reduced"] .app-shell .rec.rec7 .rec-add:active {
   transform: none;
 }
+
+/* ---------- Section title: one heading, no eyebrow ---------- */
+
+.app-shell .rec.rec7 .rec-title {
+  margin: var(--space-2) 0 0;
+  color: var(--text);
+  font-size: var(--text-money);
+  font-weight: var(--weight-semibold);
+}
+
+/* ---------- Form sheet: two fields side by side ---------- */
+/* The sheet is drawn outside .app-shell, so it needs its own rule. */
+
+.mx-sheet-layer .mx-form-sheet .rec-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (max-width: 340px) {
+  .mx-sheet-layer .mx-form-sheet .rec-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
