@@ -7,57 +7,8 @@
   margin-top: 16px;
 }
 
-/* ---------- Hero ---------- */
-.category-manager.cm .cm-hero {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 18px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-}
-
-.category-manager.cm .cm-hero-icon {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  color: var(--green);
-  background: var(--green-dark);
-}
-
-.category-manager.cm .cm-hero-copy { flex: 1; min-width: 0; }
-
-.category-manager.cm .cm-hero-copy span,
-.category-manager.cm .category-kicker {
-  color: var(--green);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-medium);
-  letter-spacing: 0.6px;
-}
-
-.category-manager.cm .cm-hero-copy h2 {
-  margin: 4px 0 0;
-  color: var(--text);
-  font-size: 22px;
-  letter-spacing: -0.5px;
-}
-
-.category-manager.cm .cm-hero-total {
-  display: grid;
-  justify-items: center;
-  min-width: 52px;
-}
-
-.category-manager.cm .cm-hero-total strong { color: var(--text); font-size: 24px; }
-.category-manager.cm .cm-hero-total span { color: var(--muted); font-size: var(--text-caption); }
-
 /* ---------- Tabs ---------- */
-.category-manager.cm .cm-tabs,
-.category-manager.cm .cm-type {
+.category-manager.cm .cm-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
@@ -67,8 +18,7 @@
   background: var(--surface);
 }
 
-.category-manager.cm .cm-tabs button,
-.category-manager.cm .cm-type button {
+.category-manager.cm .cm-tabs button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -91,8 +41,7 @@
   font-size: var(--text-caption);
 }
 
-.category-manager.cm .cm-tabs button.active,
-.category-manager.cm .cm-type button.active {
+.category-manager.cm .cm-tabs button.active {
   color: var(--on-green);
   background: var(--green);
   font-weight: var(--weight-medium);
@@ -102,7 +51,7 @@
 
 .category-manager.cm .transaction-search { margin: 0; }
 
-/* ---------- Add button and form ---------- */
+/* ---------- Add button ---------- */
 .category-manager.cm .cm-add {
   display: flex;
   align-items: center;
@@ -118,130 +67,9 @@
   cursor: pointer;
 }
 
-.category-manager.cm .cm-form {
-  display: grid;
-  gap: 10px;
-  padding: 16px;
-  scroll-margin-top: 12px;
-  border: 1px solid rgba(66, 223, 152, 0.3);
-  border-radius: var(--radius-lg);
-  background: var(--surface-2);
-}
-
-.category-manager.cm .cm-form-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.category-manager.cm .cm-form-head h3 {
-  margin: 4px 0 0;
-  color: var(--text);
-  font-size: 17px;
-}
-
-.category-manager.cm .cm-close {
-  display: grid;
-  place-items: center;
-  width: var(--tap-min);
-  height: var(--tap-min);
-  margin: -8px -8px 0 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-md);
-  color: var(--muted);
-  background: transparent;
-  cursor: pointer;
-}
-
-.category-manager.cm .cm-label,
-.category-manager.cm .cm-form label {
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-medium);
-}
-
-.category-manager.cm .cm-swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.category-manager.cm .cm-swatches button {
-  width: 36px;
-  height: 36px;
-  min-height: 36px;
-  padding: 0;
-  border: 2px solid transparent;
-  border-radius: 50%;
-  cursor: pointer;
-}
-
 /* "Any colour" picker: a rainbow circle. The real colour input sits invisibly on top. */
-.category-manager.cm .cm-custom-color {
-  position: relative;
-  width: 36px;
-  height: 36px;
-  border: 2px solid transparent;
-  border-radius: 50%;
-  background: conic-gradient(#ef4444, #eab308, #22c55e, #06b6d4, #6366f1, #d946ef, #ef4444);
-  cursor: pointer;
-}
-
-.category-manager.cm .cm-custom-color::after {
-  position: absolute;
-  inset: -4px;
-  content: "";
-}
-
-.category-manager.cm .cm-custom-color input {
-  position: absolute;
-  inset: -4px;
-  width: calc(100% + 8px);
-  height: calc(100% + 8px);
-  padding: 0;
-  border: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.category-manager.cm .cm-custom-color:focus-within {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
 
 /* A colour another category already uses: dimmed, struck through, not tappable. */
-.category-manager.cm .cm-swatches button:disabled {
-  position: relative;
-  opacity: 0.3;
-  cursor: not-allowed;
-}
-
-.category-manager.cm .cm-swatches button:disabled::before {
-  position: absolute;
-  top: 15%;
-  bottom: 15%;
-  left: calc(50% - 1px);
-  width: 2px;
-  background: var(--text);
-  content: "";
-  transform: rotate(45deg);
-}
-
-.category-manager.cm .cm-swatches button.active {
-  border-color: var(--text);
-  box-shadow: 0 0 0 2px var(--surface-2) inset;
-}
-
-.category-manager.cm .cm-submit {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: var(--tap-min);
-}
 
 /* ---------- List ---------- */
 .category-manager.cm .cm-list {
