@@ -322,3 +322,34 @@
   color: var(--red);
   font-size: var(--text-label);
 }
+
+/* The avatar letter is a span inside the account box: keep it readable on green. */
+.app-shell .settings-screen.st9 .st-account .st-avatar {
+  color: var(--on-green);
+  font-size: var(--text-money);
+}
+
+/* Three short numbers fit side by side on every phone. */
+.app-shell .settings-screen.st9 .backup-stats:not(.bk9-local) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* ---------- Narrow phones: give the words the width ---------- */
+@media (max-width: 380px) {
+  .app-shell .settings-screen.st9 .settings-row-icon {
+    display: none;
+  }
+
+  .app-shell .settings-screen.st9 .backup-hero .backup-file-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-shell .settings-screen.st9 .backup-item {
+    flex-wrap: wrap;
+  }
+
+  .app-shell .settings-screen.st9 .backup-restore-button {
+    width: 100%;
+    justify-content: center;
+  }
+}
