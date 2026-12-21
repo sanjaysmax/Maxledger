@@ -215,4 +215,5 @@ release, create a separate upload key and keep it out of the repository.
 
 ## License
 
-[MIT](LICENSE) © 2026 Sanjay S
+Proprietary. © 2026 Sanjay S. All rights reserved. No permission is given to use,
+copy, modify or share this code. See [LICENSE](LICENSE).
