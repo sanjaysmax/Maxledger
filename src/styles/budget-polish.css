@@ -331,3 +331,7 @@
   .budget-page.bm .bm-card-actions { gap: 0; }
   .budget-page.bm .bm-hero-top > svg { display: none; }
 }
+
+
+/* ---------- Status chips: 44px touch target ---------- */
+.budget-page.bm .chip-row .filter-chip { min-height: var(--tap-min); }
