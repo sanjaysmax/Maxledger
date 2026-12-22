@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 
+import { isReducedMotion } from "../services/motionPref";
 import "./TechText.css";
 
 type Box = { x1: number; y1: number; x2: number; y2: number };
@@ -179,9 +180,9 @@ const TechText = ({
     const scratchCtx = scratch.getContext("2d");
     if (!container || !canvas || !ctx || !scratchCtx) return undefined;
 
-    const reducedMotion = window.matchMedia?.(
-      "(prefers-reduced-motion: reduce)"
-    )?.matches;
+    const phoneReduces = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    // Read when used: the saved in-app choice can load after the first render.
+    const reducedMotion = () => phoneReduces || isReducedMotion();
     let width = 1;
     let height = 1;
     let dpr = 1;
@@ -837,7 +838,7 @@ const TechText = ({
         introKind = s.intro;
         introClock = 0;
       }
-      const introOn = introKind !== "none" && !reducedMotion && glyphs.length > 0;
+      const introOn = introKind !== "none" && !reducedMotion() && glyphs.length > 0;
       if (introOn && fontsReady) introClock += dt;
       const progress = introOn
         ? clamp01((introClock - INTRO_DELAY) / Math.max(0.3, s.introDuration))
@@ -845,7 +846,7 @@ const TechText = ({
       introducing = introOn && progress < 1;
 
       const sweeping =
-        !introducing && s.sweep && !reducedMotion && !pointer.inside && dragging < 0;
+        !introducing && s.sweep && !reducedMotion() && !pointer.inside && dragging < 0;
       if (sweeping) clock += dt * s.speed;
       pulse += dt;
       let targetX = pointer.x;
@@ -1111,7 +1112,7 @@ const TechText = ({
         e.type === "pointerup" &&
         press.index >= 0 &&
         settingsRef.current?.clickKick &&
-        !reducedMotion &&
+        !reducedMotion() &&
         performance.now() - press.time < 450
       ) {
         const rect = container.getBoundingClientRect();
