@@ -717,3 +717,11 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Shown when more was received than expected, for example after two phones sync. */
+.app-shell .pp .pp-excess {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--amber);
+}
