@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type FormEvent,
+  type SetStateAction
+} from "react";
 import { createPortal } from "react-dom";
 import { useBackClose } from "../hooks/useBackClose";
 import { isReducedMotion } from "../services/motionPref";
@@ -245,7 +252,12 @@ export default function CashEventForm({
             </h3>
             {editingId && eventName && <p className="cx-pay-sub">{eventName}</p>}
           </div>
-          <button type="button" className="icon-button" aria-label="Close" onClick={close}>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Close"
+            onClick={close}
+          >
             <X size={18} strokeWidth={1.5} />
           </button>
         </div>
@@ -443,10 +455,7 @@ export default function CashEventForm({
                 placeholder="Member name"
                 autoComplete="off"
               />
-              <button
-                type="button"
-                onClick={onAddTeamMember}
-              >
+              <button type="button" onClick={onAddTeamMember}>
                 Add
               </button>
             </div>
