@@ -439,7 +439,7 @@ export default function CashEventForm({
             />
           </div>
 
-          <div className="mx-field">
+          <div className="mx-field client-picker">
             <label htmlFor="cash-new-member">Add Team Member</label>
             <div className="cp-add">
               <input
@@ -462,52 +462,54 @@ export default function CashEventForm({
           </div>
         </div>
 
-        <div className="cp-list">
-          {shownMembers.map(member => {
-            const isOn = selected.includes(member.id);
+        <div className="client-picker cx-team-picker">
+          <div className="cp-list">
+            {shownMembers.map(member => {
+              const isOn = selected.includes(member.id);
 
-            return (
-              <div className="cx-team-item" key={member.id}>
-                <label className={`cp-row${isOn ? " cp-row-on" : ""}`}>
-                  <input
-                    type="checkbox"
-                    checked={isOn}
-                    onChange={() => onToggleMember(member.id)}
-                  />
-                  <span>{member.name}</span>
-                </label>
+              return (
+                <div className="cx-team-item" key={member.id}>
+                  <label className={`cp-row${isOn ? " cp-row-on" : ""}`}>
+                    <input
+                      type="checkbox"
+                      checked={isOn}
+                      onChange={() => onToggleMember(member.id)}
+                    />
+                    <span>{member.name}</span>
+                  </label>
 
-                {split === "custom" && isOn && (
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    step="0.01"
-                    min="0"
-                    aria-label={`Allocation for ${member.name}`}
-                    value={amounts[member.id] ?? ""}
-                    onChange={e => {
-                      const value = e.target.value;
-                      setAmounts(previous => ({ ...previous, [member.id]: value }));
-                    }}
-                    placeholder="Allocation ₹"
-                  />
-                )}
-              </div>
-            );
-          })}
+                  {split === "custom" && isOn && (
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      step="0.01"
+                      min="0"
+                      aria-label={`Allocation for ${member.name}`}
+                      value={amounts[member.id] ?? ""}
+                      onChange={e => {
+                        const value = e.target.value;
+                        setAmounts(previous => ({ ...previous, [member.id]: value }));
+                      }}
+                      placeholder="Allocation ₹"
+                    />
+                  )}
+                </div>
+              );
+            })}
 
-          {teamMembers.length === 0 && (
-            <EmptyState
-              compact
-              icon={<Users size={18} strokeWidth={1.5} />}
-              title="No team members yet"
-              hint="Add the people you share event money with."
-            />
-          )}
+            {teamMembers.length === 0 && (
+              <EmptyState
+                compact
+                icon={<Users size={18} strokeWidth={1.5} />}
+                title="No team members yet"
+                hint="Add the people you share event money with."
+              />
+            )}
 
-          {teamMembers.length > 0 && shownMembers.length === 0 && (
-            <p className="cp-empty">No match.</p>
-          )}
+            {teamMembers.length > 0 && shownMembers.length === 0 && (
+              <p className="cp-empty">No match.</p>
+            )}
+          </div>
         </div>
 
         <div className="cx-pay-actions">
