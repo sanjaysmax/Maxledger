@@ -1,9 +1,10 @@
 name: MaxLedger Build Check
 
-# Runs on every push and pull request, so a commit made from the phone is
+# Runs on every push to main and on every pull request, so a commit made from the phone is
 # checked automatically. It can still be started by hand from the Actions tab.
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
