@@ -1,7 +1,7 @@
 # Extends the default gitleaks rules.
 # These files hold CLIENT keys that are public by design (they ship inside the
-# app). Access is controlled by Supabase row-level security, Firestore rules and
-# key restrictions in Google Cloud, not by hiding the key.
+# app). Access is controlled by Supabase row-level security and key
+# restrictions in Google Cloud, not by hiding the key.
 # Do NOT add private keys, keystores or passwords here.
 [extend]
 useDefault = true
