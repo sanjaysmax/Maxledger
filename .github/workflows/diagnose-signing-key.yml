@@ -70,6 +70,12 @@ jobs:
               CANDIDATE="$P"; export CANDIDATE
               say "- Key type: $(keytool -list -keystore "$KS" -storepass:env CANDIDATE 2>/dev/null | grep -i 'type:' | sed 's/.*: //')"
               say "- Alias found: $(keytool -list -keystore "$KS" -storepass:env CANDIDATE 2>/dev/null | grep -i 'PrivateKeyEntry' | cut -d, -f1 | tr '\n' ' ')"
+              # The certificate is public: it is inside every APK.
+              CERT=$(keytool -list -v -keystore "$KS" -alias androiddebugkey \
+                -storepass:env CANDIDATE 2>/dev/null)
+              say "- Certificate owner: $(echo "$CERT" | sed -n 's/^Owner: //p' | head -n 1)"
+              say "- Valid: $(echo "$CERT" | sed -n 's/^Valid from: //p' | head -n 1)"
+              say "- SHA-256: $(echo "$CERT" | awk '/SHA256:/{print $2; exit}')"
               break
             fi
           done
