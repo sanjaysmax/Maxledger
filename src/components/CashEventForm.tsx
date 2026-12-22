@@ -1,10 +1,14 @@
-import type { Dispatch, FormEvent, SetStateAction } from "react";
+import { useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
+import { createPortal } from "react-dom";
+import { useBackClose } from "../hooks/useBackClose";
+import { isReducedMotion } from "../services/motionPref";
+import { SHEET_OUT_MS } from "../services/motionTimings";
 import ClientPicker from "./ClientPicker";
 import EmptyState from "./EmptyState";
 import { CUSTOM_OPTION, MAX_CATEGORY_LENGTH } from "../services/eventCategories";
 import type { SplitMode } from "../services/cashEventEdits";
 import type { EventClient, TeamMember } from "../types";
-import { Users } from "lucide-react";
+import { Users, X } from "lucide-react";
 
 interface Props {
   /** The id of the event being edited, or null for a new one. */
@@ -62,8 +66,10 @@ interface Props {
 }
 
 /**
- * The Create / Edit Event form of Cash Distribution.
- * It keeps no state: the screen owns every value and passes setters and handlers in.
+ * The Create / Edit Event form of Cash Distribution, shown as a bottom sheet
+ * (the same as Edit payment on the Pending tab).
+ * The screen owns every value and passes setters and handlers in; the sheet
+ * itself only keeps its exit animation. `onCancel` runs once the sheet has closed.
  */
 export default function CashEventForm({
   editingId,
@@ -113,17 +119,139 @@ export default function CashEventForm({
     member.name.toLowerCase().includes(memberSearch.toLowerCase())
   );
 
-  return (
-    <section
-      className="cash-section"
-      id="cash-event-form"
-      aria-labelledby="cash-event-form-title"
-    >
-      <h3 id="cash-event-form-title">{editingId ? "Edit Event" : "Create Event"}</h3>
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<number | undefined>(undefined);
+  const sheetRef = useRef<HTMLFormElement>(null);
+  // True once the person changes anything: a tap on the dim area then keeps the sheet open.
+  const dirty = useRef(false);
 
-      <form className="cash-form" onSubmit={onSave} noValidate>
-        <div className="cash-form-grid">
-          <div className="cash-field cash-field-full">
+  function close() {
+    if (closeTimer.current !== undefined) return;
+
+    dirty.current = false;
+
+    const finish = () => {
+      closeTimer.current = undefined;
+      onCancel();
+    };
+
+    if (isReducedMotion()) {
+      finish();
+      return;
+    }
+
+    setClosing(true);
+    closeTimer.current = window.setTimeout(finish, SHEET_OUT_MS);
+  }
+
+  const closeRef = useRef(close);
+
+  useEffect(() => {
+    closeRef.current = close;
+  });
+
+  // While open: focus moves in, the page behind does not scroll, Escape closes,
+  // Tab stays inside, and focus returns to the button that opened it.
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+
+    document.body.style.overflow = "hidden";
+    sheetRef.current?.querySelector<HTMLInputElement>("#cash-event-name")?.focus({
+      preventScroll: true
+    });
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        closeRef.current();
+        return;
+      }
+
+      const sheet = sheetRef.current;
+
+      if (event.key !== "Tab" || !sheet) return;
+
+      const focusable = Array.from(
+        sheet.querySelectorAll<HTMLElement>(
+          "button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)"
+        )
+      );
+
+      if (focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+
+      if (event.shiftKey && (active === first || active === sheet)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+
+      if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimer.current !== undefined) window.clearTimeout(closeTimer.current);
+    };
+  }, []);
+
+  // The phone's Back button closes the sheet.
+  useBackClose(true, close);
+
+  return createPortal(
+    <div className="mx-sheet-layer" data-closing={closing ? "true" : undefined}>
+      <div
+        className="mx-scrim"
+        aria-hidden="true"
+        onClick={() => {
+          if (dirty.current) sheetRef.current?.focus({ preventScroll: true });
+          else close();
+        }}
+      />
+
+      <form
+        ref={sheetRef}
+        id="cash-event-form"
+        className="mx-sheet mx-form-sheet cx-event-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cash-event-form-title"
+        tabIndex={-1}
+        noValidate
+        onSubmit={onSave}
+        onChangeCapture={() => {
+          dirty.current = true;
+        }}
+      >
+        <span className="mx-sheet__handle" aria-hidden="true" />
+
+        <div className="form-heading">
+          <div>
+            <h3 id="cash-event-form-title" className="mx-sheet__title">
+              {editingId ? "Edit event" : "Create event"}
+            </h3>
+            {editingId && eventName && <p className="cx-pay-sub">{eventName}</p>}
+          </div>
+          <button type="button" className="icon-button" aria-label="Close" onClick={close}>
+            <X size={18} strokeWidth={1.5} />
+          </button>
+        </div>
+
+        <div className="cx-sheet-grid">
+          <div className="mx-field cx-full">
             <label htmlFor="cash-event-name">Event Name</label>
             <input
               id="cash-event-name"
@@ -134,7 +262,7 @@ export default function CashEventForm({
             />
           </div>
 
-          <div className="cash-field">
+          <div className="mx-field">
             <label htmlFor="cash-event-date">Event Date</label>
             <input
               id="cash-event-date"
@@ -144,7 +272,7 @@ export default function CashEventForm({
             />
           </div>
 
-          <div className="cash-field">
+          <div className="mx-field">
             <label htmlFor="cash-event-expected-date">
               Expected Payment Date (optional)
             </label>
@@ -156,7 +284,7 @@ export default function CashEventForm({
             />
           </div>
 
-          <div className="cash-field cash-field-full">
+          <div className="mx-field cx-full">
             <label htmlFor="cash-event-location">Location (optional)</label>
             <input
               id="cash-event-location"
@@ -167,7 +295,7 @@ export default function CashEventForm({
             />
           </div>
 
-          <div className="cash-field cash-field-full">
+          <div className="mx-field cx-full">
             <ClientPicker
               idPrefix="cash-event-client"
               clients={eventClients}
@@ -177,7 +305,7 @@ export default function CashEventForm({
             />
           </div>
 
-          <div className="cash-field">
+          <div className="mx-field">
             <label htmlFor="cash-event-category">Category (optional)</label>
             <select
               id="cash-event-category"
@@ -195,7 +323,7 @@ export default function CashEventForm({
           </div>
 
           {category === CUSTOM_OPTION && (
-            <div className="cash-field">
+            <div className="mx-field">
               <label htmlFor="cash-event-custom-category">Custom category name</label>
               <input
                 id="cash-event-custom-category"
@@ -209,7 +337,7 @@ export default function CashEventForm({
             </div>
           )}
 
-          <div className="cash-field">
+          <div className="mx-field">
             <label htmlFor="cash-event-in-time">In Time (optional)</label>
             <input
               id="cash-event-in-time"
@@ -219,7 +347,7 @@ export default function CashEventForm({
             />
           </div>
 
-          <div className="cash-field">
+          <div className="mx-field">
             <label htmlFor="cash-event-out-time">Out Time (optional)</label>
             <input
               id="cash-event-out-time"
@@ -229,7 +357,7 @@ export default function CashEventForm({
             />
           </div>
 
-          <div className="cash-field cash-field-full">
+          <div className="mx-field cx-full">
             <label htmlFor="cash-event-notes">Notes (optional)</label>
             <textarea
               id="cash-event-notes"
@@ -240,10 +368,10 @@ export default function CashEventForm({
           </div>
         </div>
 
-        <h4>Allocation Method</h4>
+        <h4 className="cx-sheet-sub-title">Allocation Method</h4>
 
-        <div className="cash-form-grid">
-          <div className="cash-field">
+        <div className="cx-sheet-grid">
+          <div className="mx-field">
             <label htmlFor="cash-event-split">Allocation Method</label>
             <select
               id="cash-event-split"
@@ -256,7 +384,7 @@ export default function CashEventForm({
           </div>
 
           {split === "equal" ? (
-            <div className="cash-field">
+            <div className="mx-field">
               <label htmlFor="cash-event-total">Total Amount (₹)</label>
               <input
                 id="cash-event-total"
@@ -270,7 +398,7 @@ export default function CashEventForm({
               />
             </div>
           ) : (
-            <div className="cash-field">
+            <div className="mx-field">
               <label htmlFor="cash-event-custom-total">Optional Total (₹)</label>
               <input
                 id="cash-event-custom-total"
@@ -278,17 +406,17 @@ export default function CashEventForm({
                 value={String(customTotal)}
                 aria-describedby="cash-event-custom-total-hint"
               />
-              <span id="cash-event-custom-total-hint" className="cash-event-meta">
+              <span id="cash-event-custom-total-hint" className="form-hint">
                 Adds up the amounts below.
               </span>
             </div>
           )}
         </div>
 
-        <h4>Select Team Members</h4>
+        <h4 className="cx-sheet-sub-title">Select Team Members</h4>
 
-        <div className="cash-form-grid">
-          <div className="cash-field">
+        <div className="cx-sheet-grid">
+          <div className="mx-field">
             <label htmlFor="cash-search-members">Search Members</label>
             <input
               id="cash-search-members"
@@ -299,9 +427,9 @@ export default function CashEventForm({
             />
           </div>
 
-          <div className="cash-field">
+          <div className="mx-field">
             <label htmlFor="cash-new-member">Add Team Member</label>
-            <div className="cash-actions">
+            <div className="cp-add">
               <input
                 id="cash-new-member"
                 value={newMemberName}
@@ -317,7 +445,6 @@ export default function CashEventForm({
               />
               <button
                 type="button"
-                className="cash-button cash-button-primary"
                 onClick={onAddTeamMember}
               >
                 Add
@@ -326,13 +453,13 @@ export default function CashEventForm({
           </div>
         </div>
 
-        <div className="cash-team-list">
+        <div className="cp-list">
           {shownMembers.map(member => {
             const isOn = selected.includes(member.id);
 
             return (
-              <div className="cash-team-row" key={member.id}>
-                <label className="cash-check">
+              <div className="cx-team-item" key={member.id}>
+                <label className={`cp-row${isOn ? " cp-row-on" : ""}`}>
                   <input
                     type="checkbox"
                     checked={isOn}
@@ -370,19 +497,20 @@ export default function CashEventForm({
           )}
 
           {teamMembers.length > 0 && shownMembers.length === 0 && (
-            <p className="cash-event-meta">No match.</p>
+            <p className="cp-empty">No match.</p>
           )}
         </div>
 
-        <div className="cash-actions">
-          <button type="submit" className="cash-button cash-button-primary">
-            Save Event
-          </button>
-          <button type="button" className="cash-button" onClick={onCancel}>
+        <div className="cx-pay-actions">
+          <button type="button" className="cx-pay-cancel" onClick={close}>
             Cancel
+          </button>
+          <button type="submit" className="submit-button">
+            Save event
           </button>
         </div>
       </form>
-    </section>
+    </div>,
+    document.body
   );
 }
