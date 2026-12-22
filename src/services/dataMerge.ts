@@ -2,6 +2,7 @@ import { carryCategoryRenames } from "./categoryRename";
 import { cleanParents } from "./categoryTree";
 import type {
   AppData,
+  Budget,
   CashDistribution,
   Category,
   DashboardPreferences,
@@ -240,6 +241,27 @@ export function mergeRecords<
   }
 
   return Array.from(records.values());
+}
+
+/**
+ * Two devices can each create a budget for the same category and month. Keeps
+ * the newest one, the same one on every device. Budgets without a month are
+ * compared only with each other. The older one is left out, not marked as
+ * deleted, so it can return if the kept one is removed before an old copy syncs.
+ */
+function oneBudgetPerMonth(budgets: Budget[], now: number): Budget[] {
+  const kept = new Map<string, Budget>();
+
+  for (const budget of budgets) {
+    const key = JSON.stringify([budget.category, budget.month || ""]);
+    const other = kept.get(key);
+
+    kept.set(key, other ? pickNewer(other, budget, now) : budget);
+  }
+
+  const winners = new Set(kept.values());
+
+  return budgets.filter(budget => winners.has(budget));
 }
 
 const stamp = (item: { updatedAt?: number; createdAt?: number }) => effectiveTime(item);
@@ -540,8 +562,13 @@ export function mergeData(
     )
   });
 
+  const renamed = carryCategoryRenames(merged, [
+    ...local.categories,
+    ...cloud.categories
+  ]);
+
   return settleDeletedIds(
-    carryCategoryRenames(merged, [...local.categories, ...cloud.categories]),
+    { ...renamed, budgets: oneBudgetPerMonth(renamed.budgets || [], now) },
     now
   );
 }
