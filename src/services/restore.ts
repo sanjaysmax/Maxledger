@@ -548,6 +548,18 @@ function checkPreferences(raw: unknown): DashboardPreferences | undefined {
   };
 }
 
+/** Keeps the delete date of each id that stays deleted. Valid numbers only. */
+function readDeletedAt(raw: unknown, ids: string[]): Record<string, number> | undefined {
+  if (!isObj(raw)) return undefined;
+
+  const dated = ids.flatMap(id => {
+    const stamp = raw[id];
+    return finiteNumber(stamp) && stamp >= 0 ? [[id, stamp] as const] : [];
+  });
+
+  return dated.length ? Object.fromEntries(dated) : undefined;
+}
+
 /**
  * Validates the `data` part of a backup (a file or a cloud snapshot).
  * Throws when it holds nothing usable; otherwise returns clean data.
@@ -643,6 +655,9 @@ export function validateAppData(raw: unknown): ValidatedBackup {
       )
     : [];
 
+  // Without its date, a delete would be remembered for another full year.
+  const deletedAt = readDeletedAt(raw.deletedAt, deletedTransactionIds);
+
   const data: AppData = {
     transactions,
     pendingPayments,
@@ -655,6 +670,7 @@ export function validateAppData(raw: unknown): ValidatedBackup {
     cashDistributions,
     ...(recurringEntries ? { recurringEntries } : {}),
     deletedTransactionIds,
+    ...(deletedAt ? { deletedAt } : {}),
     dashboardPreferences: checkPreferences(raw.dashboardPreferences),
     restoreEpoch: Date.now()
   };
