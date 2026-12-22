@@ -482,3 +482,72 @@ describe("amounts above the app limit", () => {
     expect(validateAppData(raw).data.transactions).toHaveLength(1);
   });
 });
+
+describe("validateAppData: delete dates", () => {
+  const DELETED_ON = new Date("2026-03-01T00:00:00Z").getTime();
+
+  it("keeps the date of each id that stays deleted", () => {
+    const { data } = validateAppData(
+      backupData({
+        deletedTransactionIds: ["gone", "undated"],
+        deletedAt: { gone: DELETED_ON }
+      })
+    );
+
+    expect(data.deletedTransactionIds).toEqual(["gone", "undated"]);
+    expect(data.deletedAt).toEqual({ gone: DELETED_ON });
+  });
+
+  it("drops dates for restored records and for ids that are not deleted", () => {
+    const { data } = validateAppData(
+      backupData({
+        deletedTransactionIds: ["t1", "gone"],
+        deletedAt: { t1: DELETED_ON, gone: DELETED_ON, stray: DELETED_ON }
+      })
+    );
+
+    expect(data.deletedAt).toEqual({ gone: DELETED_ON });
+  });
+
+  it("accepts valid numbers only", () => {
+    const { data } = validateAppData(
+      backupData({
+        deletedTransactionIds: ["a", "b", "c", "d"],
+        deletedAt: { a: "2026-03-01", b: -1, c: Number.NaN, d: DELETED_ON }
+      })
+    );
+
+    expect(data.deletedAt).toEqual({ d: DELETED_ON });
+  });
+
+  it("still restores a backup that has no usable dates", () => {
+    for (const deletedAt of [undefined, null, [], "bad"]) {
+      const { data } = validateAppData(
+        backupData({ deletedTransactionIds: ["gone"], deletedAt })
+      );
+
+      expect(data.deletedTransactionIds).toEqual(["gone"]);
+      expect(data.deletedAt).toBeUndefined();
+    }
+  });
+
+  it("keeps the dates when reading a backup file", async () => {
+    const ledger = encodeLedger(validateAppData(backupData()).data) as unknown as Record<
+      string,
+      unknown
+    >;
+    const file = fakeFile(
+      JSON.stringify({
+        app: "MaxLedger",
+        version: 2,
+        ledger: {
+          ...ledger,
+          deletedTransactionIds: ["gone"],
+          deletedAt: { gone: DELETED_ON }
+        }
+      })
+    );
+
+    expect((await readBackup(file)).data.deletedAt).toEqual({ gone: DELETED_ON });
+  });
+});
