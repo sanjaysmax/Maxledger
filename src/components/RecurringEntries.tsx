@@ -32,7 +32,7 @@ import { isValidIsoDate, parseMoney } from "../services/validation";
 import {
   addDays,
   firstDueDate,
-  monthlyEquivalent,
+  expectedPerMonth,
   nextOccurrenceOnOrAfter,
   resumeSchedule
 } from "../services/recurrence";
@@ -194,19 +194,7 @@ export default function RecurringEntries({
   }, [entries]);
 
   // Expected amounts: planned figures only, never added to real income or expenses.
-  const expected = useMemo(() => {
-    let income = 0;
-    let expense = 0;
-
-    entries
-      .filter(item => item.status === "active")
-      .forEach(item => {
-        if (item.type === "income") income += monthlyEquivalent(item);
-        else expense += monthlyEquivalent(item);
-      });
-
-    return { income, expense };
-  }, [entries]);
+  const expected = useMemo(() => expectedPerMonth(entries), [entries]);
 
   const dueNow = useMemo(
     () => dueForConfirmation(entries, todayText),
