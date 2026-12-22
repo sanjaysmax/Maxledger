@@ -3,6 +3,7 @@ package com.sanjays.maxledger.full;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyPermanentlyInvalidatedException;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
 
@@ -15,6 +16,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 
+import javax.crypto.AEADBadTagException;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -110,10 +112,17 @@ public class SecureStorePlugin extends Plugin {
         if (stored != null) {
             try {
                 result.put("value", decrypt(name, stored));
-            } catch (Exception e) {
+            } catch (AEADBadTagException
+                    | KeyPermanentlyInvalidatedException
+                    | IllegalArgumentException e) {
                 // The key was lost or the entry is damaged. Drop the entry so
                 // the person simply signs in again.
                 prefs().edit().remove(name).apply();
+            } catch (Exception e) {
+                // The Keystore may only be failing for now. Keep the entry so a
+                // later read can succeed, and tell the app this one failed.
+                call.reject("could not read");
+                return;
             }
         }
 
