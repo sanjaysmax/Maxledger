@@ -1,3 +1,4 @@
+import { carryCategoryRenames } from "./categoryRename";
 import { cleanParents } from "./categoryTree";
 import type {
   AppData,
@@ -494,53 +495,53 @@ export function mergeData(
     }
   }
 
-  return settleDeletedIds(
-    migrateData({
-      transactions,
-      pendingPayments: keep(
-        mergePendingPayments(
-          local.pendingPayments,
-          cloud.pendingPayments,
-          removedReceiptIds
-        )
-      ),
-      categories: cleanParents(keep(mergeRecords(local.categories, cloud.categories))),
-      accounts: keep(mergeRecords(local.accounts, cloud.accounts)),
-      budgets: keep(mergeRecords(local.budgets || [], cloud.budgets || [])),
-      teamMembers: keep(mergeRecords(local.teamMembers || [], cloud.teamMembers || [])),
-      // Left undefined when neither side has saved a list yet, so the starter
-      // categories are added once, by migrateData.
-      eventCategories:
-        local.eventCategories === undefined && cloud.eventCategories === undefined
-          ? undefined
-          : keep(mergeRecords(local.eventCategories || [], cloud.eventCategories || [])),
-      eventClients:
-        local.eventClients === undefined && cloud.eventClients === undefined
-          ? undefined
-          : keep(mergeRecords(local.eventClients || [], cloud.eventClients || [])),
-      cashDistributions: keep(
-        mergeCashDistributions(
-          local.cashDistributions || [],
-          cloud.cashDistributions || [],
-          deletedIds
-        )
-      ),
-      // Left undefined when neither side has any, so old data stays unchanged.
-      recurringEntries:
-        local.recurringEntries === undefined && cloud.recurringEntries === undefined
-          ? undefined
-          : keep(
-              mergeRecords(local.recurringEntries || [], cloud.recurringEntries || [])
-            ),
-      deletedTransactionIds: Array.from(deletedIds),
-      deletedAt: mergeDeletedAt(local.deletedAt, cloud.deletedAt),
-      // Keep the restore marker so it is not wiped by the next ordinary save.
-      restoreEpoch: localEpoch || undefined,
-      dashboardPreferences: newerPreferences(
-        local.dashboardPreferences,
-        cloud.dashboardPreferences
+  const merged = migrateData({
+    transactions,
+    pendingPayments: keep(
+      mergePendingPayments(
+        local.pendingPayments,
+        cloud.pendingPayments,
+        removedReceiptIds
       )
-    }),
+    ),
+    categories: cleanParents(keep(mergeRecords(local.categories, cloud.categories))),
+    accounts: keep(mergeRecords(local.accounts, cloud.accounts)),
+    budgets: keep(mergeRecords(local.budgets || [], cloud.budgets || [])),
+    teamMembers: keep(mergeRecords(local.teamMembers || [], cloud.teamMembers || [])),
+    // Left undefined when neither side has saved a list yet, so the starter
+    // categories are added once, by migrateData.
+    eventCategories:
+      local.eventCategories === undefined && cloud.eventCategories === undefined
+        ? undefined
+        : keep(mergeRecords(local.eventCategories || [], cloud.eventCategories || [])),
+    eventClients:
+      local.eventClients === undefined && cloud.eventClients === undefined
+        ? undefined
+        : keep(mergeRecords(local.eventClients || [], cloud.eventClients || [])),
+    cashDistributions: keep(
+      mergeCashDistributions(
+        local.cashDistributions || [],
+        cloud.cashDistributions || [],
+        deletedIds
+      )
+    ),
+    // Left undefined when neither side has any, so old data stays unchanged.
+    recurringEntries:
+      local.recurringEntries === undefined && cloud.recurringEntries === undefined
+        ? undefined
+        : keep(mergeRecords(local.recurringEntries || [], cloud.recurringEntries || [])),
+    deletedTransactionIds: Array.from(deletedIds),
+    deletedAt: mergeDeletedAt(local.deletedAt, cloud.deletedAt),
+    // Keep the restore marker so it is not wiped by the next ordinary save.
+    restoreEpoch: localEpoch || undefined,
+    dashboardPreferences: newerPreferences(
+      local.dashboardPreferences,
+      cloud.dashboardPreferences
+    )
+  });
+
+  return settleDeletedIds(
+    carryCategoryRenames(merged, [...local.categories, ...cloud.categories]),
     now
   );
 }
