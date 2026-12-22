@@ -1060,3 +1060,60 @@
 .app-shell .cash-page-midnight.cash7 .cash-filter-status {
   grid-column: 1 / -1;
 }
+
+/* ---------- Create / Edit Event sheet (mounted on <body>) ---------- */
+
+.mx-sheet-layer .cx-event-sheet .cx-sheet-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.mx-sheet-layer .cx-event-sheet .cx-full {
+  grid-column: 1 / -1;
+}
+
+.mx-sheet-layer .cx-event-sheet .cx-sheet-sub-title {
+  margin: var(--space-2) 0 0;
+  color: var(--text);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+}
+
+.mx-sheet-layer .cx-event-sheet textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+.mx-sheet-layer .cx-event-sheet .cx-team-item {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.mx-sheet-layer .cx-event-sheet .cp-add {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.mx-sheet-layer .cx-event-sheet .cp-add input {
+  flex: 1;
+  min-width: 0;
+}
+
+.mx-sheet-layer .cx-event-sheet .cp-list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+@media (max-width: 480px) {
+  .mx-sheet-layer .cx-event-sheet .cx-sheet-grid {
+    grid-template-columns: 1fr;
+  }
+}
