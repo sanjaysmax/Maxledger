@@ -4,6 +4,7 @@ import {
   addMonths,
   afterGenerating,
   dueOccurrences,
+  expectedPerMonth,
   firstDueDate,
   monthlyEquivalent,
   nextOccurrenceAfter,
@@ -280,5 +281,35 @@ describe("monthly equivalent", () => {
     expect(
       worth(24000, make("custom", "2026-01-01", { interval: 2, intervalUnit: "years" }))
     ).toBe(1000);
+  });
+});
+
+describe("money in the monthly estimates", () => {
+  const item = (amount: number, type: "income" | "expense" = "income") => ({
+    ...make("monthly", "2026-01-01"),
+    amount,
+    type,
+    status: "active" as const
+  });
+
+  it("rounds a half paisa up, like every other amount", () => {
+    const everyTwoMonths = make("custom", "2026-01-01", {
+      interval: 2,
+      intervalUnit: "months"
+    });
+
+    expect(monthlyEquivalent({ ...everyTwoMonths, amount: 2.01 })).toBe(1.01);
+  });
+
+  it("adds income and expense exactly, active entries only", () => {
+    const totals = expectedPerMonth([
+      item(0.1),
+      item(0.2),
+      item(0.1, "expense"),
+      item(0.2, "expense"),
+      { ...item(500), status: "paused" as const }
+    ]);
+
+    expect(totals).toEqual({ income: 0.3, expense: 0.3 });
   });
 });
