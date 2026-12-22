@@ -23,6 +23,13 @@ export const receivedTotal = (payment: PendingPayment): number =>
 export const remainingAmount = (payment: PendingPayment): number =>
   Math.max(0, subMoney(payment.expectedAmount, receivedTotal(payment)));
 
+/**
+ * Money received beyond the expected amount, or 0. One phone cannot record it,
+ * but merging receipts from two phones can.
+ */
+export const overReceivedAmount = (payment: PendingPayment): number =>
+  Math.max(0, subMoney(receivedTotal(payment), payment.expectedAmount));
+
 export function pendingStatusKey(
   payment: PendingPayment,
   today = localToday()
