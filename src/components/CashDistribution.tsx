@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import CashCategoryManager from "./CashCategoryManager";
 import CashClientManager from "./CashClientManager";
 import CashEventHistory from "./CashEventHistory";
@@ -9,7 +9,6 @@ import CashReports, { type ReportTab } from "./CashReports";
 import CashTeamManager from "./CashTeamManager";
 import CountUp from "./CountUp";
 import MoneyText from "./MoneyText";
-import { useBackClose } from "../hooks/useBackClose";
 import { useStableCallback } from "../hooks/useStableCallback";
 import {
   categoryNames,
@@ -186,8 +185,7 @@ export default function CashDistribution({
   // a new key each time it opens makes it start fresh.
   const [paymentTarget, setPaymentTarget] = useState<PaymentTarget | null>(null);
 
-  // The phone's Back button closes the event form (the payment sheet handles its own).
-  useBackClose(formOpen, resetForm);
+  // The event form and the payment sheet each handle their own Back button.
 
   const [reportTab, setReportTab] = useState<ReportTab>("events");
   const [periodMode, setPeriodMode] = useState<PeriodMode>("monthly");
@@ -197,18 +195,6 @@ export default function CashDistribution({
   const [customFrom, setCustomFrom] = useState(`${today().slice(0, 7)}-01`);
   const [customTo, setCustomTo] = useState(today());
   const [reportSearch, setReportSearch] = useState("");
-
-  // Opening the form (New Event, or Edit on a card far down the list) brings it into view.
-  useEffect(() => {
-    if (!formOpen) return;
-
-    document.getElementById("cash-event-form")?.scrollIntoView({
-      behavior: isReducedMotion() ? "auto" : "smooth",
-      block: "start"
-    });
-    // Keyboard and screen-reader users land in the form, not on the button.
-    document.getElementById("cash-event-name")?.focus({ preventScroll: true });
-  }, [formOpen]);
 
   const stats = useMemo(() => totalsForEvents(distributions), [distributions]);
 
