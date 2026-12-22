@@ -1117,3 +1117,9 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* The member list scrolls with the sheet: amount boxes would not fit a short box. */
+.mx-sheet-layer .cx-event-sheet .cx-team-picker .cp-list {
+  max-height: none;
+  overflow: visible;
+}
