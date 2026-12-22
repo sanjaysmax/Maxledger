@@ -8,6 +8,7 @@
  * and does not drift to the 28th for good.
  */
 import type { RecurringEntry } from "../types";
+import { round2, sumMoney } from "./money";
 import { stepOf } from "./recurringModel";
 
 type Shape = Pick<
@@ -216,5 +217,19 @@ export function monthlyEquivalent(entry: Shape & Pick<RecurringEntry, "amount">)
           ? 1 / every
           : 1 / (12 * every);
 
-  return Math.round(entry.amount * perMonth * 100) / 100;
+  return round2(entry.amount * perMonth);
+}
+
+/** Planned income and expense per month from the active entries. Display only. */
+export function expectedPerMonth(
+  entries: readonly (Shape & Pick<RecurringEntry, "amount" | "type" | "status">)[]
+): { income: number; expense: number } {
+  const total = (wanted: "income" | "expense") =>
+    sumMoney(
+      entries
+        .filter(item => item.status === "active" && item.type === wanted)
+        .map(monthlyEquivalent)
+    );
+
+  return { income: total("income"), expense: total("expense") };
 }
