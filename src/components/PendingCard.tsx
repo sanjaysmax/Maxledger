@@ -16,6 +16,7 @@ import { formatDate, formatTime12 } from "../services/format";
 import { exportPendingReceiptPdf } from "../services/pendingReceipt";
 import {
   PENDING_STATUS_LABELS,
+  overReceivedAmount,
   pendingStatusKey,
   receivedTotal,
   remainingAmount,
@@ -69,6 +70,7 @@ function PendingCard({
   const status = pendingStatusKey(payment, today);
   const received = receivedTotal(payment);
   const remaining = remainingAmount(payment);
+  const excess = overReceivedAmount(payment);
   const percent = progressPercent(payment.expectedAmount, received);
   const due = dueInfo(payment, status, today);
   const amountTexts = [
@@ -183,6 +185,16 @@ function PendingCard({
           </strong>
         </div>
       </div>
+
+      {excess > 0 && (
+        <p className="pp-excess">
+          <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />
+          <span>
+            Received {rupees(excess)} more than expected. If money was recorded twice,
+            delete the extra income entry.
+          </span>
+        </p>
+      )}
 
       {payment.receipts.length > 0 && (
         <details className="payment-history">
