@@ -1,5 +1,7 @@
 import type {
+  AppData,
   Budget,
+  Category,
   PendingPayment,
   RecurringEntry,
   Transaction,
@@ -79,4 +81,69 @@ export function renameCategoryEverywhere(input: RenameInput): RenameResult {
       : input.pendingPayments;
 
   return { transactions, budgets, recurringEntries, pendingPayments };
+}
+
+type Stamped = { updatedAt?: number; createdAt?: number };
+
+/**
+ * Gives every changed record the time it already had plus one. That beats the
+ * copy that still has the old name, gives the same result on every device, and
+ * never beats a real edit made later.
+ */
+function restamp<T extends Stamped>(before: T[], after: T[]): T[] {
+  return after.map((item, index) => {
+    const old = before[index];
+
+    return item === old
+      ? item
+      : { ...item, updatedAt: (old.updatedAt ?? old.createdAt ?? 0) + 1 };
+  });
+}
+
+/**
+ * Run after two copies are merged. A category renamed on one device keeps its
+ * id, but entries added on the other device still carry the old name; move them
+ * to the name that survived the merge. A name that another category now uses is
+ * left alone, because its entries may belong to that category.
+ */
+export function carryCategoryRenames(
+  merged: AppData,
+  copies: readonly Category[]
+): AppData {
+  let data = merged;
+
+  for (const old of copies) {
+    const next = merged.categories.find(c => c.id === old.id);
+
+    if (!next || next.type !== old.type || next.name === old.name) continue;
+
+    const nameTaken = merged.categories.some(
+      c => c.type === old.type && c.name === old.name
+    );
+
+    if (nameTaken) continue;
+
+    const budgets = data.budgets || [];
+    const recurringEntries = data.recurringEntries || [];
+    const renamed = renameCategoryEverywhere({
+      old,
+      next,
+      transactions: data.transactions,
+      budgets,
+      recurringEntries,
+      pendingPayments: data.pendingPayments,
+      now: 0
+    });
+
+    data = {
+      ...data,
+      transactions: restamp(data.transactions, renamed.transactions),
+      budgets: restamp(budgets, renamed.budgets),
+      recurringEntries:
+        data.recurringEntries && restamp(recurringEntries, renamed.recurringEntries),
+      pendingPayments: restamp(data.pendingPayments, renamed.pendingPayments)
+    };
+  }
+
+  return data;
 }
