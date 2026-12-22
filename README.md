@@ -106,6 +106,8 @@ numbers, a target.
      `0006_welcome_email_config.sql` is replaced by
      `0007_welcome_email_gmail.sql` (Resend to Gmail), and
      `0008_welcome_emails_grant.sql` lets the function write the table.
+   - `0009_lock_source_id_archive.sql`: removes app users' access to the archive
+     table left by `0003`. Run it even without the welcome email.
 3. In Authentication > Providers, turn on Google. In Authentication > URL
    Configuration, add the web address the app runs on to the allowed redirect
    URLs. The web app signs in with `redirectTo: window.location.origin`.
@@ -207,7 +209,7 @@ release, create a separate upload key and keep it out of the repository.
 - `android-debug-check.yml` builds a debug APK weekly and on pull requests that
   touch native files. It is the check that the Java plugins in `native/android/`
   compile.
-- Other workflows: `ci.yml` (checks on every push), `dependency-audit.yml`
+- Other workflows: `ci.yml` (checks on pushes to main and on pull requests), `dependency-audit.yml`
   (weekly `npm audit`), `secret-scan.yml`, `update-lockfile.yml` (opens a pull
   request), `diagnose-signing-key.yml` and `supabase-keepalive.yml`.
 - Decide the signing key before the first public release (see Android signing):
