@@ -31,11 +31,11 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
     coverage: {
       provider: "v8",
       include: ["src/services/**/*.ts"],
-      exclude: ["src/**/*.test.ts"],
+      exclude: ["src/**/*.test.ts", "src/**/*.test.tsx"],
       reporter: ["text-summary", "lcov"],
       // Coverage targets. The build fails if a file drops below its target.
       // Money, saved-data and backup code is held to a high bar because a
