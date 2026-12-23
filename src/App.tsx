@@ -176,23 +176,14 @@ export default function App() {
     setFilter("all");
   };
 
-  const {
-    handleDistributionsChange,
-    handleRestore,
-    handlePendingChange,
-    handleCategoriesChange,
-    handleBudgetsChange,
-    handleRecurringChange,
-    handleRecurringConfirm,
-    handleRecurringSkip,
-    handleDashboardPreferences,
-    handleReceive
-  } = useDataHandlers({
+  const handlers = useDataHandlers({
     setData,
     dataRef,
     applyUndoable,
     onRestored: resetHomeView
   });
+
+  const { handleRestore, handleDashboardPreferences } = handlers;
 
   useRecurringAutoAdd({
     loaded,
@@ -443,24 +434,15 @@ export default function App() {
           <AppScreens
             activeTab={activeTab}
             data={data}
-            setData={setData}
             analyticsView={analyticsView}
             onAnalyticsViewChange={setAnalyticsView}
             helpStart={helpStart}
-            handlePendingChange={handlePendingChange}
-            handleReceive={handleReceive}
-            handleCategoriesChange={handleCategoriesChange}
-            handleBudgetsChange={handleBudgetsChange}
-            handleRecurringChange={handleRecurringChange}
-            handleRecurringConfirm={handleRecurringConfirm}
-            handleRecurringSkip={handleRecurringSkip}
-            handleDistributionsChange={handleDistributionsChange}
+            handlers={handlers}
             deletePendingPayment={deletePendingPayment}
             openTransactionFromPlanner={openTransactionFromPlanner}
             onOpenSettings={() => setActiveTab("settings")}
             onOpenHelp={() => openHelp()}
             onRestoreFile={() => backupInputRef.current?.click()}
-            onRestored={resetHomeView}
           />
         </ScreenFrame>
       </ErrorBoundary>
