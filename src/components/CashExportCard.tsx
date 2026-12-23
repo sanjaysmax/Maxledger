@@ -1,45 +1,16 @@
-import type { Dispatch, SetStateAction } from "react";
 import { NO_CATEGORY } from "../services/eventCategories";
 import { NO_CLIENT, type ExportScopeMode } from "../services/cashExportScope";
 import type { PeriodMode } from "../services/periodRange";
 import type { EventClient } from "../types";
+import type { useCashExport } from "../hooks/useCashExport";
 
 interface Props {
-  exportContent: "events" | "team";
-  setExportContent: (value: "events" | "team") => void;
-  exportTeamAmounts: boolean;
-  setExportTeamAmounts: (value: boolean) => void;
-  exportMode: ExportScopeMode;
-  setExportMode: (value: ExportScopeMode) => void;
+  /** The export choices and the button that runs them. */
+  exporter: ReturnType<typeof useCashExport>;
   categoryChoices: string[];
   categoryLabel: (name: string) => string;
-  exportCategories: string[];
-  setExportCategories: Dispatch<SetStateAction<string[]>>;
   eventClients: EventClient[];
-  exportClients: string[];
-  setExportClients: Dispatch<SetStateAction<string[]>>;
-  exportMemberId: string;
-  setExportMemberId: (value: string) => void;
-  exportMemberOptions: { id: string; name: string }[];
-  exportPeriodChoice: "all" | PeriodMode;
-  setExportPeriodChoice: (value: "all" | PeriodMode) => void;
-  exportDay: string;
-  setExportDay: (value: string) => void;
-  exportMonth: string;
-  setExportMonth: (value: string) => void;
-  exportYear: string;
-  setExportYear: (value: string) => void;
   yearOptions: string[];
-  exportFrom: string;
-  setExportFrom: (value: string) => void;
-  exportTo: string;
-  setExportTo: (value: string) => void;
-  exportPeriodInvalid: boolean;
-  exportNeedsChoice: boolean;
-  exportTeamCount: number;
-  exportEventCount: number;
-  exportLabel: string;
-  runExport: (kind: "excel" | "pdf" | "csv") => void;
 }
 
 /**
@@ -47,43 +18,42 @@ interface Props {
  * scope, the period and the Excel / PDF / CSV buttons. It keeps no state of
  * its own.
  */
-export default function CashExportCard({
-  exportContent,
-  setExportContent,
-  exportTeamAmounts,
-  setExportTeamAmounts,
-  exportMode,
-  setExportMode,
-  categoryChoices,
-  categoryLabel,
-  exportCategories,
-  setExportCategories,
-  eventClients,
-  exportClients,
-  setExportClients,
-  exportMemberId,
-  setExportMemberId,
-  exportMemberOptions,
-  exportPeriodChoice,
-  setExportPeriodChoice,
-  exportDay,
-  setExportDay,
-  exportMonth,
-  setExportMonth,
-  exportYear,
-  setExportYear,
-  yearOptions,
-  exportFrom,
-  setExportFrom,
-  exportTo,
-  setExportTo,
-  exportPeriodInvalid,
-  exportNeedsChoice,
-  exportTeamCount,
-  exportEventCount,
-  exportLabel,
-  runExport
-}: Props) {
+export default function CashExportCard(props: Props) {
+  const { exporter, categoryChoices, categoryLabel, eventClients, yearOptions } = props;
+  const {
+    exportContent,
+    setExportContent,
+    exportTeamAmounts,
+    setExportTeamAmounts,
+    exportMode,
+    setExportMode,
+    exportCategories,
+    setExportCategories,
+    exportClients,
+    setExportClients,
+    exportMemberId,
+    setExportMemberId,
+    exportMemberOptions,
+    exportPeriodChoice,
+    setExportPeriodChoice,
+    exportDay,
+    setExportDay,
+    exportMonth,
+    setExportMonth,
+    exportYear,
+    setExportYear,
+    exportFrom,
+    setExportFrom,
+    exportTo,
+    setExportTo,
+    exportPeriodInvalid,
+    exportNeedsChoice,
+    exportTeamCount,
+    exportSelection,
+    runExport
+  } = exporter;
+  const exportEventCount = exportSelection.events.length;
+  const exportLabel = exportSelection.label;
   return (
     <section
       className="cash-section"
