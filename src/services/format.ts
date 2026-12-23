@@ -1,3 +1,5 @@
+import { fromPaise } from "./money";
+
 const ENTITIES: Record<string, string> = {
   "&": "&amp;",
   "<": "&lt;",
@@ -15,6 +17,17 @@ export const money = (value: number): string =>
   `₹${Number(value || 0).toLocaleString("en-IN", {
     maximumFractionDigits: 2
   })}`;
+
+/** A stored whole-paise amount, shown as rupees. */
+export const moneyFromPaise = (paise: number): string => money(fromPaise(paise));
+
+/** Like `money`, with the minus sign before the rupee sign (-₹1,250). */
+export const moneyWithSign = (value: number): string =>
+  value < 0 ? `-${money(-value)}` : money(value);
+
+/** "1 day", "3 days". Give `many` when adding an "s" is not enough. */
+export const plural = (count: number, one: string, many = `${one}s`): string =>
+  `${count} ${count === 1 ? one : many}`;
 
 /** Rupee amount, always two decimals (₹1,250.00). Used by ledger reports. */
 export const moneyFixed = (value: number): string =>
