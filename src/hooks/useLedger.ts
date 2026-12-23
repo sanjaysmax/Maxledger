@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { EMPTY_DATA } from "../appConfig";
 import { settleDeletedIds } from "../services/dataMerge";
+import { withListDefaults } from "../services/ledgerChanges";
 import { LocalDataUnreadableError, loadData } from "../services/storage";
 import type { AppData } from "../types";
 
@@ -28,16 +29,7 @@ export function useLedger() {
     loadData()
       .then(saved => {
         if (active) {
-          setData(
-            settleDeletedIds({
-              ...saved,
-              budgets: saved.budgets || [],
-              teamMembers: saved.teamMembers || [],
-              eventCategories: saved.eventCategories,
-              eventClients: saved.eventClients,
-              cashDistributions: saved.cashDistributions || []
-            })
-          );
+          setData(settleDeletedIds(withListDefaults(saved)));
           setLoaded(true);
         }
       })
