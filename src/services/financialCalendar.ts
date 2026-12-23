@@ -16,7 +16,7 @@ import { eventAllocated, eventPending } from "./distributionMath";
 import { fromPaise, sumMoney, toPaise } from "./money";
 import { money as formatRupees } from "./format";
 import { pendingStatusKey, remainingAmount } from "./pendingMath";
-import { addDays, addMonths, dueOccurrences } from "./recurrence";
+import { addDays, addMonths, dueOccurrences, isRealDate } from "./recurrence";
 import { isOccurrenceHandled } from "./recurringModel";
 
 export type CalendarInput = Pick<
@@ -105,11 +105,7 @@ const KIND_ORDER: CalendarKind[] = [
 ];
 
 const FAR_PAST = "1900-01-01";
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const fmt = (paise: number): string => formatRupees(fromPaise(paise));
-
-const isRealDate = (value: string | undefined): value is string =>
-  typeof value === "string" && ISO.test(value) && addDays(value, 0) === value;
 
 const FREQUENCY: Record<string, string> = {
   daily: "every day",
