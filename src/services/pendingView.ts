@@ -1,6 +1,6 @@
 import { daysBetween } from "./dates";
 import type { PendingPayment } from "../types";
-import { formatDate } from "./format";
+import { formatDate, plural } from "./format";
 import { localToday, type PendingStatusKey } from "./pendingMath";
 
 /** The income category a pending payment is filed under when none is chosen. */
@@ -9,9 +9,6 @@ export const DEFAULT_INCOME_CATEGORY = "Pending payment";
 /** Rupee text for this tab, e.g. ₹1,25,000. Display only. */
 export const rupees = (amount: number): string =>
   `₹${amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
-
-export const plural = (count: number, word: string): string =>
-  `${count} ${word}${count === 1 ? "" : "s"}`;
 
 /** Whole days from `todayIso` to the date. Negative means the date has passed. */
 export const daysUntil = (iso: string, todayIso: string = localToday()): number =>
