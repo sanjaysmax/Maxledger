@@ -8,6 +8,7 @@
  *    not ended, with how much of the limit is used so far.
  */
 import type { Budget, CashDistribution, Transaction } from "../types";
+import { atHour, dateKey, pad2 } from "./dates";
 import { formatDate, money } from "./format";
 import { fromPaise, sumMoney, toPaise } from "./money";
 import { addDays } from "./recurrence";
@@ -23,20 +24,10 @@ export interface PlannerReminderSource {
 /** Days before the end of the budget month that the reminder is sent. */
 export const BUDGET_REMINDER_DAYS_BEFORE = 2;
 
-const pad = (value: number) => String(value).padStart(2, "0");
-const dateKey = (date: Date) =>
-  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-
-function atHour(day: string, hour: number): Date {
-  const [year, month, date] = day.split("-").map(Number);
-
-  return new Date(year, month - 1, date, hour, 0, 0, 0);
-}
-
 function lastDayOf(month: string): string {
   const [year, number] = month.split("-").map(Number);
 
-  return `${month}-${pad(new Date(year, number, 0).getDate())}`;
+  return `${month}-${pad2(new Date(year, number, 0).getDate())}`;
 }
 
 export function buildPlannerReminderPlan(
