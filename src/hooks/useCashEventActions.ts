@@ -6,6 +6,7 @@ import { round2 } from "../services/money";
 import { showToast } from "../services/toast";
 import type { CashDistribution, DistributionMember, DistributionPayment } from "../types";
 import { useStableCallback } from "./useStableCallback";
+import { makeId } from "../services/ids";
 
 /** Which person's payment the Record Payment sheet is for (see CashPaymentSheet). */
 interface PaymentTarget {
@@ -14,8 +15,6 @@ interface PaymentTarget {
   memberId: string;
   initialAmount: string;
 }
-
-const makeId = () => crypto.randomUUID();
 
 /** What the event cards can do: open, duplicate, delete and record payments. */
 export function useCashEventActions({
