@@ -1,5 +1,4 @@
 import type { ChangeEvent, Dispatch, MutableRefObject, SetStateAction } from "react";
-import type { Budget } from "../components/BudgetManager";
 import { exportBackup } from "../services/backup";
 import { confirmAction } from "../services/confirm";
 import { nextRestoreEpoch, withDeletedPayments } from "../services/dataMerge";
@@ -14,6 +13,7 @@ import { dismissToast, showToast } from "../services/toast";
 import { describeRemoval } from "../services/undo";
 import type {
   AppData,
+  Budget,
   CashDistribution as DistributionRecord,
   DashboardPreferences,
   PaymentReceipt,
