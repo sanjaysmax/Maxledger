@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import type { CashDistribution, PendingPayment, Transaction } from "../types";
-import { formatDate, money, today } from "../services/format";
+import { formatDate, money, today, moneyWithSign } from "../services/format";
 import {
   eventProfit,
   expensesOfEvent,
@@ -35,8 +35,6 @@ interface Props {
   expenseCategories: string[];
   onAddExpense: (expense: Transaction) => void;
 }
-
-const signed = (value: number) => (value < 0 ? `-${money(-value)}` : money(value));
 
 /**
  * What this event earned. Actual figures (money received, team paid) are kept
@@ -153,7 +151,7 @@ export default function EventProfit({
             <div className="ep-profit">
               <dt>Actual profit</dt>
               <dd className={result.profit < 0 ? "ep-loss" : ""}>
-                {signed(result.profit)}
+                {moneyWithSign(result.profit)}
                 {result.profit < 0 && <span className="ep-flag">Loss</span>}
               </dd>
             </div>
