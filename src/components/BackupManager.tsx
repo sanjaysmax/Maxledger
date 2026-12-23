@@ -1,266 +1,473 @@
-import { useBudgetsEntrance } from "../hooks/useBudgetsEntrance";
-import { useBudgets } from "../hooks/useBudgets";
-import { currency } from "../services/analyticsFormat";
+import { useEffect, useState } from "react";
 import {
-  Plus,
-  Wallet,
-  AlertCircle,
-  AlertTriangle,
-  CalendarDays,
-  CheckCircle,
-  ChevronLeft,
-  ChevronRight,
+  auth,
+  createCloudBackup,
+  getCloudBackupData,
+  getCloudBackups,
+  restoreCloudBackup
+} from "../services/supabase";
+import type { AppData } from "../types";
+import {
+  Cloud,
+  CloudDownload,
+  RefreshCw,
+  ShieldCheck,
+  Clock3,
+  Database,
+  HardDrive,
+  CheckCircle2,
+  FileSpreadsheet,
   Download,
-  Search,
-  X
+  Upload
 } from "lucide-react";
-import type { Budget, Category, Transaction } from "../types";
-import BudgetCard from "./BudgetCard";
-import BudgetFields from "./BudgetFields";
-import FilterChips from "./FilterChips";
-import EmptyState from "./EmptyState";
-import PendingSheet from "./PendingSheet";
-import MoneyText from "./MoneyText";
+import { confirmAction } from "../services/confirm";
+import Skeleton from "./Skeleton";
+import { describeBackup, validateAppData } from "../services/restore";
+import { recordBackup } from "../services/backupReminder";
+import { formatDateTime12 } from "../services/format";
+import { describeCloudStatus, type CloudStatus } from "../services/settingsInfo";
 
-interface Props {
-  budgets: Budget[];
-  categories: Category[];
-  transactions: Transaction[];
-  onChange: (budgets: Budget[]) => void;
+type BackupItem = {
+  id: string;
+  createdAt: unknown;
+  kind: "automatic" | "manual" | "pre_restore";
+};
+
+type Props = {
+  currentData: AppData;
+  onRestore: (data: AppData) => void;
   onExportExcel?: () => void;
+  /** Download a backup file to this device. */
+  onBackupFile?: () => void;
+  /** Pick a backup file from this device and restore it. */
+  onRestoreFile?: () => void;
+};
+
+/** Cloud dates arrive as ISO text; older records may hold a number or a Date. */
+function toDateValue(value: unknown): Date | null {
+  if (!value) return null;
+
+  if (typeof value === "object" && "toDate" in value) {
+    const convert = (value as { toDate?: unknown }).toDate;
+    return typeof convert === "function" ? (convert.call(value) as Date) : null;
+  }
+
+  if (typeof value === "string" || typeof value === "number") {
+    return new Date(value);
+  }
+
+  return value instanceof Date ? value : null;
 }
 
-export default function BudgetManager({
-  budgets,
-  categories,
-  transactions,
-  onChange,
-  onExportExcel
-}: Props) {
-  const { month, filters, form, totals, monthBudgets, visibleRows } = useBudgets({
-    budgets,
-    categories,
-    transactions,
-    onChange
-  });
-  const { selectedMonth, setSelectedMonth, shiftMonth, monthLabel, atLastMonth } = month;
-  const {
-    search,
-    setSearch,
-    statusFilter,
-    setStatusFilter,
-    clearFilters,
-    showTools,
-    statusCounts
-  } = filters;
-  const { sheet, setSheet, saveBudget, editBudget, askRemove } = form;
-  const { totalSpent, budgeted, usedPercent } = totals;
+function formatBackupDate(value: unknown) {
+  const date = toDateValue(value);
 
-  // First visit of the session only: the hero and cards rise in one after
-  // another (existing mx-rise-in and mx-stagger). Never replays, off in Reduced motion.
-  const entering = useBudgetsEntrance();
-  const rise = entering ? " mx-rise-in" : "";
+  if (!date || Number.isNaN(date.getTime())) return "Date unavailable";
+
+  return formatDateTime12(date);
+}
+
+function isAppData(value: unknown): value is AppData {
+  if (!value || typeof value !== "object") return false;
+
+  const record = value as Record<string, unknown>;
 
   return (
-    <section className={`budget-page bm bm7${entering ? " mx-stagger" : ""}`}>
-      <div className={`bm-month-nav${rise}`}>
-        <button type="button" aria-label="Previous month" onClick={() => shiftMonth(-1)}>
-          <ChevronLeft size={18} strokeWidth={1.5} />
-        </button>
+    Array.isArray(record.transactions) &&
+    Array.isArray(record.pendingPayments) &&
+    Array.isArray(record.categories) &&
+    Array.isArray(record.accounts) &&
+    Array.isArray(record.budgets)
+  );
+}
 
-        <div className="budget-month-picker">
-          <CalendarDays size={18} strokeWidth={1.5} />
-          <div>
-            <label htmlFor="budget-month" className="mx-sr-only">
-              Select month
-            </label>
-            <input
-              id="budget-month"
-              type="month"
-              value={selectedMonth}
-              onChange={event => setSelectedMonth(event.target.value)}
-            />
+const CLOUD_BADGE: Record<CloudStatus, string> = {
+  guest: "This device only",
+  checking: "Checking…",
+  protected: "Cloud protected",
+  unknown: "Cloud not checked",
+  none: "Not backed up yet"
+};
+
+export default function BackupManager({
+  currentData,
+  onRestore,
+  onExportExcel,
+  onBackupFile,
+  onRestoreFile
+}: Props) {
+  const [backups, setBackups] = useState<BackupItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [messageError, setMessageError] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  const userId = auth.currentUser?.uid;
+  const transactionCount = currentData.transactions.length;
+  const pendingCount = currentData.pendingPayments.length;
+
+  async function refreshBackups() {
+    if (!userId) {
+      setBackups([]);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const items = await getCloudBackups(userId);
+      setBackups(items as BackupItem[]);
+      setLoadFailed(false);
+
+      // A manual backup made on another device (or before a reinstall) still
+      // counts for the 30-day backup reminder.
+      const newestManual = (items as BackupItem[]).find(item => item.kind === "manual");
+
+      if (newestManual) {
+        const date = toDateValue(newestManual.createdAt);
+
+        if (date && !Number.isNaN(date.getTime())) {
+          void recordBackup(date.getTime());
+        }
+      }
+    } catch (error) {
+      console.error(error);
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void refreshBackups();
+    // Reload only when the signed-in user changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+
+  async function handleCreateBackup() {
+    if (!userId) {
+      setMessage("Please sign in first.");
+      setMessageError(true);
+      return;
+    }
+
+    setBusy(true);
+    setMessage("");
+
+    try {
+      await createCloudBackup(userId, currentData);
+      void recordBackup();
+      setMessage("Your manual backup is safely stored in the cloud.");
+      setMessageError(false);
+      await refreshBackups();
+    } catch (error) {
+      console.error(error);
+      setMessage("Backup failed. Please try again.");
+      setMessageError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRestore(backup: BackupItem) {
+    if (!userId) {
+      setMessage("Please sign in first.");
+      setMessageError(true);
+      return;
+    }
+
+    // Load this one backup, check it and show what is inside before replacing
+    // anything. The list itself holds no ledger data.
+    let preview: string;
+
+    setBusy(true);
+    setMessage("");
+
+    try {
+      const validated = validateAppData(await getCloudBackupData(userId, backup.id));
+      const savedAt = toDateValue(backup.createdAt);
+
+      preview = describeBackup(
+        savedAt instanceof Date && !Number.isNaN(savedAt.getTime())
+          ? { ...validated, exportedAt: savedAt.toISOString() }
+          : validated,
+        currentData
+      );
+    } catch (error) {
+      console.error(error);
+      setMessage(
+        error instanceof Error
+          ? `This backup can't be restored. ${error.message}`
+          : "This backup can't be restored."
+      );
+      setMessageError(true);
+      setBusy(false);
+      return;
+    }
+
+    setBusy(false);
+
+    const confirmed = await confirmAction(
+      `${preview}\n\nYour current data is saved as a safety backup first.`,
+      { title: "Restore this backup?", confirmLabel: "Restore", danger: true }
+    );
+
+    if (!confirmed) return;
+
+    setBusy(true);
+    setMessage("");
+
+    try {
+      const restored = await restoreCloudBackup(userId, backup.id);
+
+      if (!isAppData(restored)) {
+        throw new Error("Invalid backup format.");
+      }
+
+      onRestore(restored);
+      setMessage("Backup restored successfully.");
+      setMessageError(false);
+      await refreshBackups();
+    } catch (error) {
+      console.error(error);
+      setMessage(
+        error instanceof Error && error.message
+          ? `Restore failed. ${error.message}`
+          : "Restore failed. Please try again."
+      );
+      setMessageError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Newest restore point, for the status line. Display only.
+  const newestBackup = backups.reduce<Date | null>((best, item) => {
+    const date = toDateValue(item.createdAt);
+    if (!date || Number.isNaN(date.getTime())) return best;
+    return !best || date > best ? date : best;
+  }, null);
+
+  const status = describeCloudStatus({
+    signedIn: Boolean(userId),
+    loading,
+    failed: loadFailed,
+    hasBackup: backups.length > 0
+  });
+  // A failed first load: we do not know the history, so never call it empty.
+  const historyUnknown = loadFailed && backups.length === 0;
+
+  return (
+    <section className="backup-manager backup-redesign">
+      <div className="backup-hero">
+        <div className="backup-hero-top">
+          <div className="backup-hero-icon">
+            <Cloud size={18} strokeWidth={1.5} />
           </div>
+          <span className="backup-secure">
+            <ShieldCheck size={18} strokeWidth={1.5} /> {CLOUD_BADGE[status]}
+          </span>
         </div>
 
-        <button
-          type="button"
-          aria-label="Next month"
-          disabled={atLastMonth}
-          onClick={() => shiftMonth(1)}
-        >
-          <ChevronRight size={18} strokeWidth={1.5} />
-        </button>
-      </div>
+        <span className="backup-kicker">Data & security</span>
+        <h2>{userId ? "Your data, backed up." : "Keep a copy of your data."}</h2>
+        <p className="bk9-status">
+          {status === "guest"
+            ? "Cloud backup is off in guest mode"
+            : loading
+              ? "Checking your cloud backups…"
+              : newestBackup
+                ? `Last cloud backup: ${formatDateTime12(newestBackup)}`
+                : historyUnknown
+                  ? "Could not check your cloud backups"
+                  : "No cloud backup yet"}
+        </p>
+        <p>
+          {userId
+            ? "Keep your ledger safe with automatic snapshots and manual backups whenever you need them."
+            : "Save a backup file below, or sign in from the Account tab to turn on cloud backup."}
+        </p>
 
-      <div className={`bm-hero mx-card mx-card--hero${rise}`}>
-        <div className="bm-hero-top">
-          <div>
-            <span className="bm-eyebrow">Total spending · {monthLabel}</span>
-            <p className="bm-hero-amount">
-              <MoneyText text={currency(totalSpent)} className="mx-money--display" />
-            </p>
-            <span className="double-rule mx-grow-x" aria-hidden="true" />
-          </div>
-          <Wallet size={28} strokeWidth={1.5} aria-hidden="true" />
-        </div>
-
-        {budgeted > 0 ? (
-          <>
-            <div
-              className={`bm-bar${usedPercent > 100 ? " bm-bar-over" : usedPercent >= 80 ? " bm-bar-near" : ""}`}
-              role="progressbar"
-              aria-label="Share of total budget used"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(Math.min(100, usedPercent))}
-              aria-valuetext={`${Math.round(usedPercent)} percent of the budget used`}
-            >
-              <span
-                className="mx-grow-x"
-                style={{ width: `${Math.min(usedPercent, 100)}%` }}
-              />
-            </div>
-            <p className="bm-hero-note">
-              {Math.round(usedPercent)}% of <MoneyText text={currency(budgeted)} />{" "}
-              budgeted
-            </p>
-          </>
-        ) : (
-          <p className="bm-hero-note">No budgets set for this month yet.</p>
+        {userId && (
+          <button
+            className="backup-create-button"
+            onClick={() => void handleCreateBackup()}
+            disabled={busy}
+          >
+            <CloudDownload size={18} strokeWidth={1.5} />
+            {busy ? "Please wait…" : "Create manual backup"}
+          </button>
         )}
 
-        {monthBudgets.length > 0 && !showTools && (
-          <div className="bm-counts">
-            <span className="bm-count bm-count-ok mx-badge mx-badge--ok">
-              <CheckCircle size={14} strokeWidth={1.5} aria-hidden="true" />
-              {statusCounts.ok} on track
-            </span>
-            <span className="bm-count bm-count-near mx-badge mx-badge--warn">
-              <AlertCircle size={14} strokeWidth={1.5} aria-hidden="true" />
-              {statusCounts.near} near
-            </span>
-            <span className="bm-count bm-count-over mx-badge mx-badge--bad">
-              <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />
-              {statusCounts.over} over
-            </span>
-          </div>
-        )}
-      </div>
+        {(onExportExcel || onBackupFile || onRestoreFile) && (
+          <details className="bk9-more" open={!userId}>
+            <summary>{userId ? "More ways to back up" : "Backup file options"}</summary>
 
-      <button
-        type="button"
-        className={`bm-add mx-btn mx-btn--primary mx-btn--block${rise}`}
-        aria-haspopup="dialog"
-        onClick={() => setSheet({ kind: "add" })}
-      >
-        <Plus size={18} strokeWidth={1.5} />
-        Set a budget
-      </button>
-
-      {showTools && (
-        <>
-          <div className="transaction-search">
-            <Search size={18} strokeWidth={1.5} />
-            <input
-              aria-label="Search budgets by category"
-              value={search}
-              onChange={event => setSearch(event.target.value)}
-              placeholder="Search budgets by category"
-            />
-            {search && (
+            {onExportExcel && (
               <button
                 type="button"
-                aria-label="Clear search"
-                onClick={() => setSearch("")}
+                className="backup-create-button backup-excel-button"
+                onClick={onExportExcel}
               >
-                <X size={18} strokeWidth={1.5} />
+                <FileSpreadsheet size={18} strokeWidth={1.5} />
+                Export all data to Excel
               </button>
             )}
-          </div>
 
-          <FilterChips
-            label="Budget status"
-            chips={[
-              { id: "all", label: "All", count: statusCounts.all },
-              { id: "ok", label: "On track", count: statusCounts.ok },
-              { id: "near", label: "Near limit", count: statusCounts.near },
-              { id: "over", label: "Over budget", count: statusCounts.over }
-            ]}
-            value={statusFilter}
-            onChange={setStatusFilter}
-          />
-        </>
-      )}
-
-      <div className={`bm-list${entering ? " mx-stagger" : ""}`}>
-        <div className={`bm-list-head${rise}`}>
-          <h3>Budgets</h3>
-
-          {onExportExcel && (
-            <button
-              type="button"
-              className="bm-export mx-btn mx-btn--secondary mx-btn--sm"
-              onClick={onExportExcel}
-              disabled={budgets.length === 0}
-            >
-              <Download size={18} strokeWidth={1.5} /> Excel
-            </button>
-          )}
-        </div>
-
-        {visibleRows.length === 0 ? (
-          monthBudgets.length === 0 ? (
-            <EmptyState
-              icon={<Wallet />}
-              title="No budgets for this month"
-              hint="Tap Set a budget to start tracking."
-              actionLabel="Set a budget"
-              onAction={() => setSheet({ kind: "add" })}
-            />
-          ) : (
-            <EmptyState
-              icon={<Search />}
-              title="No budgets match these filters"
-              hint="Try another status or clear the search."
-              actionLabel="Clear filters"
-              onAction={clearFilters}
-            />
-          )
-        ) : (
-          visibleRows.map((row, index) => (
-            <BudgetCard
-              key={row.item.id}
-              item={row.item}
-              spent={row.spent}
-              status={row.status}
-              parts={row.parts}
-              rise={entering && index < 6}
-              onEdit={editBudget}
-              onRemove={askRemove}
-            />
-          ))
+            {(onBackupFile || onRestoreFile) && (
+              <div className="backup-file-actions">
+                {onBackupFile && (
+                  <button
+                    type="button"
+                    className="backup-create-button backup-excel-button"
+                    onClick={onBackupFile}
+                  >
+                    <Download size={18} strokeWidth={1.5} />
+                    Backup data
+                  </button>
+                )}
+                {onRestoreFile && (
+                  <button
+                    type="button"
+                    className="backup-create-button backup-excel-button"
+                    onClick={onRestoreFile}
+                  >
+                    <Upload size={18} strokeWidth={1.5} />
+                    Restore backup
+                  </button>
+                )}
+              </div>
+            )}
+          </details>
         )}
       </div>
 
-      {sheet && (
-        <PendingSheet
-          key={sheet.kind === "edit" ? `edit-${sheet.budget.id}` : "add"}
-          title={sheet.kind === "edit" ? "Edit budget" : "Set a budget"}
-          subtitle={
-            sheet.kind === "edit"
-              ? `${sheet.budget.category} · ${monthLabel}`
-              : monthLabel
-          }
-          submitLabel="Save budget"
-          onSubmit={saveBudget}
-          onClosed={() => setSheet(null)}
+      <div className={`backup-stats${userId ? "" : " bk9-local"}`}>
+        <div className="backup-stat">
+          <Database size={18} strokeWidth={1.5} />
+          <strong>{transactionCount}</strong>
+          <span>Transactions</span>
+        </div>
+        <div className="backup-stat">
+          <Clock3 size={18} strokeWidth={1.5} />
+          <strong>{pendingCount}</strong>
+          <span>Payment records</span>
+        </div>
+        {userId && (
+          <div className="backup-stat">
+            <HardDrive size={18} strokeWidth={1.5} />
+            <strong>{loading || historyUnknown ? "—" : backups.length}</strong>
+            <span>Cloud backups</span>
+          </div>
+        )}
+      </div>
+
+      {loadFailed && (
+        <div className="backup-message error" role="alert">
+          Could not load cloud backups. Check your connection and try again.
+        </div>
+      )}
+
+      {message && (
+        <div
+          className={`backup-message ${messageError ? "error" : "success"}`}
+          role={messageError ? "alert" : "status"}
         >
-          <BudgetFields
-            categories={categories}
-            budget={sheet.kind === "edit" ? sheet.budget : undefined}
-          />
-        </PendingSheet>
+          {!messageError && <CheckCircle2 size={18} strokeWidth={1.5} />}
+          {message}
+        </div>
+      )}
+
+      {userId && (
+        <>
+          <div className="backup-list-heading">
+            <div>
+              <span className="backup-kicker">History</span>
+              <h3>Backup history</h3>
+              <p>Your recent cloud restore points.</p>
+            </div>
+            <button
+              className="backup-refresh-button"
+              onClick={() => {
+                setMessage("");
+                void refreshBackups();
+              }}
+              disabled={loading || busy}
+            >
+              <RefreshCw size={18} strokeWidth={1.5} /> Refresh
+            </button>
+          </div>
+
+          {loading ? (
+            <Skeleton rows={3} label="Loading backup history" />
+          ) : backups.length === 0 ? (
+            <div className="backup-empty">
+              <div className="backup-empty-icon">
+                <Cloud size={18} strokeWidth={1.5} />
+              </div>
+              <strong>{historyUnknown ? "History unavailable" : "No backups yet"}</strong>
+              <p>
+                {historyUnknown
+                  ? "Check your connection, then tap Refresh."
+                  : "Your cloud restore points will appear here after the first backup."}
+              </p>
+            </div>
+          ) : (
+            <div className="backup-list">
+              {backups.map(backup => {
+                const automatic = backup.kind === "automatic";
+                const beforeRestore = backup.kind === "pre_restore";
+                const kindTitle = automatic
+                  ? "Automatic backup"
+                  : beforeRestore
+                    ? "Before a restore"
+                    : "Manual backup";
+                const kindTag = automatic ? "Auto" : beforeRestore ? "Safety" : "Manual";
+
+                return (
+                  <article className="backup-item" key={backup.id}>
+                    <div
+                      className={`backup-item-icon ${automatic ? "automatic" : "manual"}`}
+                    >
+                      {automatic ? (
+                        <Clock3 size={18} strokeWidth={1.5} />
+                      ) : (
+                        <CloudDownload size={18} strokeWidth={1.5} />
+                      )}
+                    </div>
+
+                    <div className="backup-item-info">
+                      <div className="backup-item-title">
+                        <strong>{kindTitle}</strong>
+                        <span className={`backup-kind ${automatic ? "auto" : "manual"}`}>
+                          {kindTag}
+                        </span>
+                      </div>
+
+                      <p>{formatBackupDate(backup.createdAt)}</p>
+                    </div>
+
+                    <button
+                      className="backup-restore-button"
+                      aria-label={`Restore backup from ${formatBackupDate(backup.createdAt)}`}
+                      onClick={() => void handleRestore(backup)}
+                      disabled={busy || !userId}
+                    >
+                      <RefreshCw size={18} strokeWidth={1.5} /> Restore
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+
+          <p className="backup-footnote">
+            <ShieldCheck size={18} strokeWidth={1.5} />
+            Restoring creates a safety backup of your current data first.
+          </p>
+        </>
       )}
     </section>
   );
