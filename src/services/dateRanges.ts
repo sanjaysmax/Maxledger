@@ -1,3 +1,5 @@
+import { pad2 } from "./dates";
+
 export interface DateRange {
   from: string;
   to: string;
@@ -13,17 +15,15 @@ export const RANGE_PRESETS: { id: RangePreset; label: string }[] = [
   { id: "this-year", label: "This year" }
 ];
 
-const pad = (value: number) => String(value).padStart(2, "0");
-
 /** YYYY-MM-DD in the device's local time zone (never UTC). */
 export function toIsoDate(date: Date) {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
 }
 
 /** YYYY-MM for the month `offset` months away from `now` (0 = this month). */
 export function monthKey(offset = 0, now = new Date()) {
   const date = new Date(now.getFullYear(), now.getMonth() + offset, 1);
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}`;
 }
 
 export function monthRange(offset = 0, now = new Date()): DateRange {
