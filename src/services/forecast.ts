@@ -18,12 +18,13 @@
  *   forecast: guessing when they arrive would be misleading.
  * - "Usual spending" is a separate, optional estimate, never mixed in.
  */
+import { daysBetween } from "./dates";
 import type { AppData, Transaction } from "../types";
 import { eventPending } from "./distributionMath";
 import { money as formatRupees } from "./format";
 import { fromPaise, toPaise } from "./money";
 import { pendingStatusKey, remainingAmount } from "./pendingMath";
-import { addDays, addMonths, dueOccurrences } from "./recurrence";
+import { addDays, addMonths, dueOccurrences, isRealDate } from "./recurrence";
 import { isOccurrenceHandled } from "./recurringModel";
 import { calculateTotals } from "./totals";
 
@@ -49,20 +50,7 @@ const ESTIMATE_LOOKBACK_DAYS = 90;
 /** One single payment at or above this share of the balance is flagged. */
 const HIGH_PAYMENT_SHARE = 4; // balance / payment <= 4  => payment is 25% or more
 
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
-
 const fmt = (paise: number): string => formatRupees(fromPaise(paise));
-
-export function daysBetween(from: string, to: string): number {
-  const [fy, fm, fd] = from.split("-").map(Number);
-  const [ty, tm, td] = to.split("-").map(Number);
-
-  return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86_400_000);
-}
-
-function isRealDate(value: string | undefined): value is string {
-  return typeof value === "string" && ISO.test(value) && addDays(value, 0) === value;
-}
 
 /* ---------------------------------------------------------------- window */
 
