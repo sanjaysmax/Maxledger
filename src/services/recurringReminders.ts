@@ -12,6 +12,8 @@
  * Automatic entries are added when the app is opened (a phone cannot run the
  * app in the background reliably), so their wording says so.
  */
+import { toIsoDate } from "./dateRanges";
+import { atHour } from "./dates";
 import type { RecurringEntry } from "../types";
 import { formatDate, money } from "./format";
 import { addDays, nextOccurrenceAfter } from "./recurrence";
@@ -24,18 +26,6 @@ export type DaysBefore = 0 | 1 | 3;
 export const RECURRING_DIGEST_ID = 2;
 
 const OCCURRENCES_PLANNED = 3;
-
-const pad = (value: number) => String(value).padStart(2, "0");
-
-const dateKey = (date: Date) =>
-  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-
-/** The reminder hour on a YYYY-MM-DD day, in the phone's own time zone. */
-function atHour(day: string, hour: number, plusDays = 0): Date {
-  const [year, month, date] = day.split("-").map(Number);
-
-  return new Date(year, month - 1, date + plusDays, hour, 0, 0, 0);
-}
 
 function names(items: RecurringEntry[]): string {
   const shown = items.slice(0, 2).map(item => item.name);
@@ -57,7 +47,7 @@ export function buildRecurringReminderPlan(
   const now = options.now ?? new Date();
   const hour = options.hour ?? REMINDER_HOUR;
   const daysBefore = options.daysBefore ?? 1;
-  const today = dateKey(now);
+  const today = toIsoDate(now);
 
   const active = entries.filter(
     entry =>
