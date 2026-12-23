@@ -35,8 +35,6 @@ import MoneyText from "./MoneyText";
 import { addMoney, subMoney, sumMoney } from "../services/money";
 import { parseMoney } from "../services/validation";
 
-export type { Budget } from "../types";
-
 const BUDGET_TOOLS_MIN = 6;
 
 type BudgetStatusFilter = "all" | "ok" | "near" | "over";
