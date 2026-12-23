@@ -31,3 +31,26 @@ export const buttonNamed = (name: string): HTMLButtonElement | undefined =>
   Array.from(document.querySelectorAll("button")).find(
     button => (button.getAttribute("aria-label") ?? button.textContent?.trim()) === name
   );
+
+/** Runs a hook in a throwaway component. `result.current` is its latest value. */
+export function renderHook<T>(hook: () => T): { current: T } {
+  const result = {} as { current: T };
+
+  function Probe() {
+    result.current = hook();
+    return null;
+  }
+
+  render(<Probe />);
+  return result;
+}
+
+/** Types into a React-controlled input, as a person would. */
+export function type(input: Element | null | undefined, value: string): void {
+  if (!(input instanceof HTMLInputElement)) throw new Error("Nothing to type into");
+  const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+  act(() => {
+    set?.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
