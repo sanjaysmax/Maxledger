@@ -87,3 +87,14 @@ describe("architecture", () => {
     expect(findCycles(sources)).toEqual([]);
   });
 });
+
+// A change made outside services/ledgerChanges.ts can forget to record what it
+// removed, and sync then brings the record back.
+describe("ledger changes", () => {
+  it("are never written by a component", () => {
+    const writers = Object.keys(sources).filter(
+      path => path.startsWith("./components/") && /\bsetData\b/.test(sources[path])
+    );
+    expect(writers).toEqual([]);
+  });
+});
