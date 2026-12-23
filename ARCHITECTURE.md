@@ -20,6 +20,8 @@ Imports point downwards only.
 | Rule                                                 | Where                      |
 | ---------------------------------------------------- | -------------------------- |
 | A service never imports a component, a hook or `App` | `eslint.config.js`         |
+| A hook imports only types from a component or `App`  | `eslint.config.js`         |
+| A component never writes the ledger (`setData`)      | `src/architecture.test.ts` |
 | A source file has at most 600 lines                  | `eslint.config.js`         |
 | No import loops                                      | `src/architecture.test.ts` |
 
@@ -40,3 +42,9 @@ with a limit of 1,200. Do not add to that list; split the new code instead.
 - A new rule or calculation: a function in `services`, with a test.
 - New screen state: a hook in `hooks`, not more `useState` in `App.tsx`.
 - A new screen: a component, loaded lazily from `components/AppScreens.tsx`.
+
+## Changing the ledger
+
+Screens call a handler in `hooks/useDataHandlers.ts`. The change itself is a function in
+`services/ledgerChanges.ts`, which also records what it removes so sync keeps it removed.
+Both restores, from a file and from the cloud, end in `restoreLedger`.
