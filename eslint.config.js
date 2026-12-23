@@ -87,6 +87,25 @@ export default tseslint.config(
     }
   },
 
+  {
+    // Types may come from a component (they vanish when built). Code may not.
+    files: ["src/hooks/**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/components/**", "**/App"],
+              allowTypeImports: true,
+              message: "A hook must not import the screen. See ARCHITECTURE.md."
+            }
+          ]
+        }
+      ]
+    }
+  },
+
   // Must stay last: turns off style rules that Prettier handles.
   prettier
 );
