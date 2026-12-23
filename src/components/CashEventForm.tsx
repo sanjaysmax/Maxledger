@@ -30,45 +30,13 @@ interface Props {
 export default function CashEventForm(props: Props) {
   const { form, categoryChoices, categoryLabel, eventClients } = props;
   const { teamMembers, onCreateClient } = props;
-  const {
-    editingId,
-    eventName,
-    setEventName,
-    eventDate,
-    setEventDate,
-    expectedDate,
-    setExpectedDate,
-    location,
-    setLocation,
-    category,
-    setCategory,
-    customCategory,
-    setCustomCategory,
-    inTime,
-    setInTime,
-    outTime,
-    setOutTime,
-    notes,
-    setNotes,
-    split,
-    setSplit,
-    total,
-    setTotal,
-    customTotal,
-    selectedClients,
-    setSelectedClients,
-    selected,
-    amounts,
-    setAmounts,
-    memberSearch,
-    setMemberSearch,
-    newMemberName,
-    setNewMemberName,
-    addTeamMember: onAddTeamMember,
-    toggleMember: onToggleMember,
-    saveEvent: onSave,
-    resetForm: onCancel
-  } = form;
+  const { editingId, set, setMember, customTotal } = form;
+  const { eventName, eventDate, expectedDate, location, category } = form.values;
+  const { customCategory, inTime, outTime, notes, split, total } = form.values;
+  const { selectedClients, selected, amounts } = form.values;
+  const { search: memberSearch, newName: newMemberName } = form.member;
+  const { addTeamMember: onAddTeamMember, toggleMember: onToggleMember } = form;
+  const { saveEvent: onSave, resetForm: onCancel } = form;
   const shownMembers = teamMembers.filter(member =>
     member.name.toLowerCase().includes(memberSearch.toLowerCase())
   );
@@ -215,7 +183,7 @@ export default function CashEventForm(props: Props) {
             <input
               id="cash-event-name"
               value={eventName}
-              onChange={e => setEventName(e.target.value)}
+              onChange={e => set("eventName", e.target.value)}
               placeholder="e.g. Wedding reception"
               autoComplete="off"
             />
@@ -227,7 +195,7 @@ export default function CashEventForm(props: Props) {
               id="cash-event-date"
               type="date"
               value={eventDate}
-              onChange={e => setEventDate(e.target.value)}
+              onChange={e => set("eventDate", e.target.value)}
             />
           </div>
 
@@ -239,7 +207,7 @@ export default function CashEventForm(props: Props) {
               id="cash-event-expected-date"
               type="date"
               value={expectedDate}
-              onChange={e => setExpectedDate(e.target.value)}
+              onChange={e => set("expectedDate", e.target.value)}
             />
           </div>
 
@@ -248,7 +216,7 @@ export default function CashEventForm(props: Props) {
             <input
               id="cash-event-location"
               value={location}
-              onChange={e => setLocation(e.target.value)}
+              onChange={e => set("location", e.target.value)}
               placeholder="e.g. Grand Hall"
               autoComplete="off"
             />
@@ -259,7 +227,7 @@ export default function CashEventForm(props: Props) {
               idPrefix="cash-event-client"
               clients={eventClients}
               selected={selectedClients}
-              onChange={setSelectedClients}
+              onChange={clients => set("selectedClients", clients)}
               onCreate={onCreateClient}
             />
           </div>
@@ -269,7 +237,7 @@ export default function CashEventForm(props: Props) {
             <select
               id="cash-event-category"
               value={category}
-              onChange={e => setCategory(e.target.value)}
+              onChange={e => set("category", e.target.value)}
             >
               <option value="">No category</option>
               {categoryChoices.map(name => (
@@ -288,7 +256,7 @@ export default function CashEventForm(props: Props) {
                 id="cash-event-custom-category"
                 value={customCategory}
                 maxLength={MAX_CATEGORY_LENGTH}
-                onChange={e => setCustomCategory(e.target.value)}
+                onChange={e => set("customCategory", e.target.value)}
                 placeholder="e.g. Corporate"
                 autoComplete="off"
                 autoFocus
@@ -302,7 +270,7 @@ export default function CashEventForm(props: Props) {
               id="cash-event-in-time"
               type="time"
               value={inTime}
-              onChange={e => setInTime(e.target.value)}
+              onChange={e => set("inTime", e.target.value)}
             />
           </div>
 
@@ -312,7 +280,7 @@ export default function CashEventForm(props: Props) {
               id="cash-event-out-time"
               type="time"
               value={outTime}
-              onChange={e => setOutTime(e.target.value)}
+              onChange={e => set("outTime", e.target.value)}
             />
           </div>
 
@@ -321,7 +289,7 @@ export default function CashEventForm(props: Props) {
             <textarea
               id="cash-event-notes"
               value={notes}
-              onChange={e => setNotes(e.target.value)}
+              onChange={e => set("notes", e.target.value)}
               placeholder="Anything to remember about this event"
             />
           </div>
@@ -335,7 +303,9 @@ export default function CashEventForm(props: Props) {
             <select
               id="cash-event-split"
               value={split}
-              onChange={e => setSplit(e.target.value === "custom" ? "custom" : "equal")}
+              onChange={e =>
+                set("split", e.target.value === "custom" ? "custom" : "equal")
+              }
             >
               <option value="equal">Equal Split</option>
               <option value="custom">Custom Amount</option>
@@ -352,7 +322,7 @@ export default function CashEventForm(props: Props) {
                 step="0.01"
                 min="0"
                 value={total}
-                onChange={e => setTotal(e.target.value)}
+                onChange={e => set("total", e.target.value)}
                 placeholder="0.00"
               />
             </div>
@@ -380,7 +350,7 @@ export default function CashEventForm(props: Props) {
             <input
               id="cash-search-members"
               value={memberSearch}
-              onChange={e => setMemberSearch(e.target.value)}
+              onChange={e => setMember("search", e.target.value)}
               placeholder="Search members"
               autoComplete="off"
             />
@@ -392,7 +362,7 @@ export default function CashEventForm(props: Props) {
               <input
                 id="cash-new-member"
                 value={newMemberName}
-                onChange={e => setNewMemberName(e.target.value)}
+                onChange={e => setMember("newName", e.target.value)}
                 onKeyDown={e => {
                   if (e.key === "Enter") {
                     e.preventDefault();
@@ -435,7 +405,7 @@ export default function CashEventForm(props: Props) {
                       value={amounts[member.id] ?? ""}
                       onChange={e => {
                         const value = e.target.value;
-                        setAmounts(previous => ({ ...previous, [member.id]: value }));
+                        set("amounts", previous => ({ ...previous, [member.id]: value }));
                       }}
                       placeholder="Allocation ₹"
                     />
