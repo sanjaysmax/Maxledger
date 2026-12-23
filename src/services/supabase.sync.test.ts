@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Reply = { data?: unknown; error?: { code?: string; message: string } | null };
 
-const { script, log, sent } = vi.hoisted(() => ({
+const { script, log, sent, filters } = vi.hoisted(() => ({
+  filters: [] as Array<[string, unknown]>,
   sent: [] as unknown[],
   script: [] as Array<{
     data?: unknown;
@@ -28,7 +29,10 @@ vi.mock("@supabase/supabase-js", () => ({
     from: () => {
       const builder: Record<string, unknown> = {
         select: () => builder,
-        eq: () => builder,
+        eq: (column: string, value: unknown) => {
+          filters.push([column, value]);
+          return builder;
+        },
         update: (value: { version: number; data?: unknown }) => {
           sent.push(value.data);
           log.push(`update:${value.version}`);
@@ -78,6 +82,18 @@ describe("saveCloudDataMerged when another phone saves at the same time", () => 
     expect(merge.mock.calls[1][1]).toMatchObject({ note: "B" });
     expect(log).toEqual(["update:2", "update:3"]);
     expect(result.merged).toMatchObject({ seen: { note: "B" } });
+  });
+
+  it("only writes over the version it read", async () => {
+    filters.length = 0;
+    script.push(
+      { data: { data: ledger("old"), version: 7 } },
+      { data: [{ version: 8 }] }
+    );
+
+    await saveCloudDataMerged("u1", ledger("new"), (l: object) => l);
+
+    expect(filters).toContainEqual(["version", 7]);
   });
 
   it("skips the write when the merged copy equals the cloud copy", async () => {
