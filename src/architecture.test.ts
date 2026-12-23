@@ -1,0 +1,89 @@
+// Rules about how the files depend on each other. See ARCHITECTURE.md.
+import { readdirSync, readFileSync } from "node:fs";
+import ts from "typescript";
+import { describe, expect, it } from "vitest";
+
+// Read from disk, not through Vite: importing the files would skew coverage numbers.
+const sources = Object.fromEntries(
+  readdirSync("src", { recursive: true, encoding: "utf8" })
+    .map(name => name.replaceAll("\\", "/"))
+    .filter(name => /\.tsx?$/.test(name) && !/\.(test\.tsx?|d\.ts)$/.test(name))
+    .map(name => [`./${name}`, readFileSync(`src/${name}`, "utf8")])
+);
+
+/** The file a relative import points at, as a key of `files`. */
+function resolve(from: string, to: string, files: Record<string, string>) {
+  const parts = from.split("/").slice(0, -1);
+  for (const part of to.split("/")) {
+    if (part === "..") parts.pop();
+    else if (part !== ".") parts.push(part);
+  }
+  const base = parts.join("/");
+  return ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]
+    .map(end => base + end)
+    .find(path => path in files);
+}
+
+/** What a file loads when it runs. Type-only and lazy imports are left out. */
+function loads(path: string, files: Record<string, string>): string[] {
+  const source = ts.createSourceFile(path, files[path], ts.ScriptTarget.Latest);
+
+  return source.statements.flatMap(node => {
+    let typeOnly: boolean;
+    let from: ts.Expression | undefined;
+
+    if (ts.isImportDeclaration(node)) {
+      typeOnly = Boolean(node.importClause?.isTypeOnly);
+      from = node.moduleSpecifier;
+    } else if (ts.isExportDeclaration(node)) {
+      typeOnly = node.isTypeOnly;
+      from = node.moduleSpecifier;
+    } else {
+      return [];
+    }
+
+    if (typeOnly || !from || !ts.isStringLiteral(from)) return [];
+    if (!from.text.startsWith(".")) return [];
+    return resolve(path, from.text, files) ?? [];
+  });
+}
+
+/** Each import loop found, written as the chain of files. */
+function findCycles(files: Record<string, string>): string[] {
+  const done = new Set<string>();
+  const stack: string[] = [];
+  const found: string[] = [];
+
+  function visit(path: string) {
+    if (stack.includes(path)) {
+      found.push([...stack.slice(stack.indexOf(path)), path].join(" > "));
+      return;
+    }
+    if (done.has(path)) return;
+    stack.push(path);
+    loads(path, files).forEach(visit);
+    stack.pop();
+    done.add(path);
+  }
+
+  Object.keys(files).forEach(visit);
+  return found;
+}
+
+describe("architecture", () => {
+  it("finds a loop when there is one", () => {
+    const loop = {
+      "./a.ts": 'import { b } from "./b";',
+      "./b.ts": 'export * from "./a";'
+    };
+    expect(findCycles(loop)).toEqual(["./a.ts > ./b.ts > ./a.ts"]);
+    expect(findCycles({ ...loop, "./b.ts": 'import type { A } from "./a";' })).toEqual(
+      []
+    );
+  });
+
+  it("has no import loops in src", () => {
+    expect(Object.keys(sources).length).toBeGreaterThan(100);
+    expect(findCycles(sources)).toEqual([]);
+  });
+});
