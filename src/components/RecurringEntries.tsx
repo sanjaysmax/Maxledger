@@ -1,3 +1,4 @@
+import { daysBetween } from "../services/dates";
 import { categoryPath, entryCategories, hasChildren } from "../services/categoryTree";
 import { memo, useMemo, useState } from "react";
 import { useToday } from "../hooks/useToday";
@@ -96,16 +97,6 @@ function describeFrequency(item: RecurringEntry): string {
   const count = item.interval ?? 1;
 
   return count === 1 ? `Every ${unit}` : `Every ${count} ${unit}s`;
-}
-
-/** Whole days from `from` to `to` (both "YYYY-MM-DD"). Negative means past. */
-function daysBetween(from: string, to: string): number {
-  const day = (iso: string) => {
-    const [year, month, date] = iso.split("-").map(Number);
-    return Math.round(Date.UTC(year, month - 1, date) / 86400000);
-  };
-
-  return day(to) - day(from);
 }
 
 /** The next-due line: how soon it is, how urgent it looks, and the date. */
