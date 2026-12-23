@@ -124,102 +124,102 @@ afterEach(unmountAll);
 describe("CashDistribution screen", () => {
   it("edits an event, saves it and closes the form", async () => {
     await run(() => seen.history.openEditEvent(saved.events[1]));
-    expect(seen.form.editingId).toBe("b");
-    expect(seen.form.customTotal).toBe(500);
-    await run(() => seen.form.setEventName("Beta 2"));
-    await run(() => seen.form.onSave({ preventDefault: vi.fn() }));
-    expect(seen.history.sortedEvents).toHaveLength(2);
+    expect(seen.form.form.editingId).toBe("b");
+    expect(seen.form.form.customTotal).toBe(500);
+    await run(() => seen.form.form.setEventName("Beta 2"));
+    await run(() => seen.form.form.saveEvent({ preventDefault: vi.fn() }));
+    expect(seen.history.filters.sortedEvents).toHaveLength(2);
     expect(names(saved.events)).toContain("Beta 2");
   });
 
   it("adds a team member and selects them in the form", async () => {
     await run(() => seen.history.startNew());
-    await run(() => seen.form.setNewMemberName("Meena"));
-    await run(() => seen.form.onAddTeamMember());
+    await run(() => seen.form.form.setNewMemberName("Meena"));
+    await run(() => seen.form.form.addTeamMember());
     expect(seen.team.teamMembers).toHaveLength(2);
-    expect(seen.form.selected).toHaveLength(1);
-    expect(seen.form.newMemberName).toBe("");
-    await run(() => seen.team.onDelete(seen.form.selected[0]));
-    expect(seen.form.selected).toEqual([]);
+    expect(seen.form.form.selected).toHaveLength(1);
+    expect(seen.form.form.newMemberName).toBe("");
+    await run(() => seen.team.onDelete(seen.form.form.selected[0]));
+    expect(seen.form.form.selected).toEqual([]);
   });
 
   it("renames a client everywhere, including the open form", async () => {
     await run(() => seen.history.openEditEvent(saved.events[0]));
     await run(() => seen.clients.onRename("c1", "Zenith"));
     expect(saved.events.map(item => item.clientName)).toEqual(["Zenith", "Zenith"]);
-    expect(seen.form.selectedClients).toEqual(["Zenith"]);
+    expect(seen.form.form.selectedClients).toEqual(["Zenith"]);
     expect(saved.clientPayments).toEqual([]);
   });
 
   it("keeps the category filter and form in step with renames and deletes", async () => {
     await run(() => seen.history.openEditEvent(saved.events[0]));
-    await run(() => seen.history.setCategoryFilter("Wedding"));
+    await run(() => seen.history.filters.setCategoryFilter("Wedding"));
     await run(() => seen.categories.onRename("k1", "Party", ""));
-    expect(seen.history.categoryFilter).toBe("Party");
-    await run(() => seen.form.setCategory("Party"));
+    expect(seen.history.filters.categoryFilter).toBe("Party");
+    await run(() => seen.form.form.setCategory("Party"));
     await run(() => seen.categories.onDelete("k1"));
-    expect(seen.history.categoryFilter).toBe("all");
-    expect(seen.form.category).toBe("");
+    expect(seen.history.filters.categoryFilter).toBe("all");
+    expect(seen.form.form.category).toBe("");
     expect(saved.events.map(item => item.category || "")).toEqual(["", ""]);
   });
 
   it("filters, sorts and clears the event list", async () => {
-    await run(() => seen.history.setEventSort("oldest"));
-    expect(names(seen.history.sortedEvents)).toEqual(["Alpha", "Beta"]);
-    await run(() => seen.history.setEventSearch("bet"));
-    expect(names(seen.history.sortedEvents)).toEqual(["Beta"]);
-    expect(seen.history.activeFilters).toHaveLength(1);
-    await run(() => seen.history.onClearFilters());
-    expect(seen.history.filteredEventCount).toBe(2);
+    await run(() => seen.history.filters.setEventSort("oldest"));
+    expect(names(seen.history.filters.sortedEvents)).toEqual(["Alpha", "Beta"]);
+    await run(() => seen.history.filters.setEventSearch("bet"));
+    expect(names(seen.history.filters.sortedEvents)).toEqual(["Beta"]);
+    expect(seen.history.filters.activeFilters).toHaveLength(1);
+    await run(() => seen.history.filters.clearAllFilters());
+    expect(seen.history.filters.filteredEvents).toHaveLength(2);
   });
 
   it("records Pay All and removes a payment", async () => {
-    await run(() => seen.history.payAllPendingMembers(saved.events[1]));
+    await run(() => seen.history.actions.stablePayAll(saved.events[1]));
     const [payment] = saved.events[1].members[0].payments!;
     expect(payment.amount).toBe(500);
-    await run(() => seen.history.deletePayment("b", "b-m", payment.id));
+    await run(() => seen.history.actions.stableDeletePayment("b", "b-m", payment.id));
     expect(saved.events[1].members[0].payments).toEqual([]);
   });
 
   it("opens the payment sheet with the pending amount", async () => {
     await run(() =>
-      seen.history.openPayment(saved.events[1], saved.events[1].members[0])
+      seen.history.actions.stableOpenPayment(saved.events[1], saved.events[1].members[0])
     );
     expect(seen.sheet.initialAmount).toBe("500");
     await run(() => seen.sheet.onClosed());
   });
 
   it("duplicates without payments, then deletes", async () => {
-    await run(() => seen.history.duplicateEvent(saved.events[0]));
+    await run(() => seen.history.actions.stableDuplicate(saved.events[0]));
     const copy = saved.events[0];
     expect(copy.eventName).toBe("Alpha (Copy)");
     expect(copy.members[0].payments).toEqual([]);
-    expect(seen.history.expandedEventId).toBe(copy.id);
-    await run(() => seen.history.deleteEvent(copy.id));
+    expect(seen.history.actions.expandedEventId).toBe(copy.id);
+    await run(() => seen.history.actions.stableDelete(copy.id));
     expect(names(saved.events)).toEqual(["Alpha", "Beta"]);
-    expect(seen.history.expandedEventId).toBeNull();
+    expect(seen.history.actions.expandedEventId).toBeNull();
   });
 
   it("guards exports and passes the chosen events on", async () => {
-    await run(() => seen.exportCard.setExportMode("member"));
-    await run(() => seen.exportCard.runExport("excel"));
+    await run(() => seen.exportCard.exporter.setExportMode("member"));
+    await run(() => seen.exportCard.exporter.runExport("excel"));
     expect(toast).toHaveBeenLastCalledWith("Pick a team member to export.");
-    await run(() => seen.exportCard.setExportMode("all"));
-    await run(() => seen.exportCard.runExport("excel"));
+    await run(() => seen.exportCard.exporter.setExportMode("all"));
+    await run(() => seen.exportCard.exporter.runExport("excel"));
     expect(names(excel.mock.calls[0][0])).toEqual(["Alpha", "Beta"]);
-    await run(() => seen.exportCard.setExportContent("team"));
-    await run(() => seen.exportCard.runExport("csv"));
+    await run(() => seen.exportCard.exporter.setExportContent("team"));
+    await run(() => seen.exportCard.exporter.runExport("csv"));
     expect(teamCsv).toHaveBeenCalledOnce();
   });
 
   it("builds member and period reports", async () => {
-    const [ravi] = seen.reports.filteredMemberReports;
+    const [ravi] = seen.reports.reports.filteredMemberReports;
     expect([ravi.allocated, ravi.paid, ravi.pending]).toEqual([1000, 500, 500]);
-    await run(() => seen.reports.setReportSearch("zz"));
-    expect(seen.reports.filteredMemberReports).toEqual([]);
-    await run(() => seen.reports.setPeriodMode("yearly"));
-    await run(() => seen.reports.setSelectedYear("2026"));
-    expect(seen.reports.periodSummary.eventCount).toBe(2);
-    expect(seen.reports.periodPaymentCount).toBe(1);
+    await run(() => seen.reports.reports.setReportSearch("zz"));
+    expect(seen.reports.reports.filteredMemberReports).toEqual([]);
+    await run(() => seen.reports.reports.setPeriodMode("yearly"));
+    await run(() => seen.reports.reports.setSelectedYear("2026"));
+    expect(seen.reports.reports.periodSummary.eventCount).toBe(2);
+    expect(seen.reports.reports.periodPayments).toHaveLength(1);
   });
 });
