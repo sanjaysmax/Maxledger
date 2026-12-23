@@ -81,147 +81,32 @@ export default function CashDistribution({
   // The category name with its emoji, for dropdowns. The saved value stays the plain name.
   const categoryLabel = (name: string) => labelWithEmoji(name, eventCategories);
 
-  const {
-    eventSearch,
-    setEventSearch,
-    showFilters,
-    setShowFilters,
-    filterDate,
-    setFilterDate,
-    paymentFilter,
-    setPaymentFilter,
-    teamFilter,
-    setTeamFilter,
-    categoryFilter,
-    setCategoryFilter,
-    eventSort,
-    setEventSort,
-    activeFilters,
-    filteredEvents,
-    sortedEvents,
-    clearAllFilters
-  } = useCashEventFilters({ distributions, teamMembers });
+  const filters = useCashEventFilters({ distributions, teamMembers });
+  const { categoryFilter, setCategoryFilter } = filters;
 
-  const {
-    formOpen,
-    editingId,
-    eventName,
-    setEventName,
-    eventDate,
-    setEventDate,
-    expectedDate,
-    setExpectedDate,
-    selectedClients,
-    setSelectedClients,
-    location,
-    setLocation,
-    category,
-    setCategory,
-    customCategory,
-    setCustomCategory,
-    inTime,
-    setInTime,
-    outTime,
-    setOutTime,
-    notes,
-    setNotes,
-    split,
-    setSplit,
-    total,
-    setTotal,
-    selected,
-    setSelected,
-    amounts,
-    setAmounts,
-    newMemberName,
-    setNewMemberName,
-    memberSearch,
-    setMemberSearch,
-    customTotal,
-    resetForm,
-    startNew,
-    openEditEvent,
-    toggleMember,
-    addTeamMember,
-    saveEvent
-  } = useCashEventForm({
+  const form = useCashEventForm({
     distributions,
     teamMembers,
     categoryChoices,
     onDistributionsChange,
     onTeamMembersChange
   });
-
   const {
-    exportMode,
-    setExportMode,
-    exportContent,
-    setExportContent,
-    exportTeamAmounts,
-    setExportTeamAmounts,
-    exportPeriodChoice,
-    setExportPeriodChoice,
-    exportDay,
-    setExportDay,
-    exportMonth,
-    setExportMonth,
-    exportYear,
-    setExportYear,
-    exportFrom,
-    setExportFrom,
-    exportTo,
-    setExportTo,
-    exportCategories,
-    setExportCategories,
-    exportMemberId,
-    setExportMemberId,
-    exportClients,
-    setExportClients,
-    exportMemberOptions,
-    exportSelection,
-    exportTeamCount,
-    exportPeriodInvalid,
-    exportNeedsChoice,
-    runExport
-  } = useCashExport({ distributions, teamMembers });
+    formOpen,
+    startNew,
+    openEditEvent,
+    category,
+    setCategory,
+    setSelected,
+    setSelectedClients,
+    memberSearch,
+    setMemberSearch
+  } = form;
 
-  const {
-    reportTab,
-    setReportTab,
-    periodMode,
-    setPeriodMode,
-    selectedMonth,
-    setSelectedMonth,
-    selectedYear,
-    setSelectedYear,
-    selectedDay,
-    setSelectedDay,
-    customFrom,
-    setCustomFrom,
-    customTo,
-    setCustomTo,
-    reportSearch,
-    setReportSearch,
-    periodRange,
-    periodPayments,
-    periodSummary,
-    yearOptions,
-    filteredMemberReports
-  } = useCashReports({ distributions, teamMembers });
-
-  const {
-    expandedEventId,
-    setExpandedEventId,
-    moreMenuEventId,
-    setMoreMenuEventId,
-    paymentTarget,
-    setPaymentTarget,
-    stableOpenPayment,
-    stablePayAll,
-    stableDeletePayment,
-    stableDuplicate,
-    stableDelete
-  } = useCashEventActions({ distributions, onDistributionsChange });
+  const exporter = useCashExport({ distributions, teamMembers });
+  const reports = useCashReports({ distributions, teamMembers });
+  const actions = useCashEventActions({ distributions, onDistributionsChange });
+  const { paymentTarget, setPaymentTarget } = actions;
 
   const {
     categoryCounts,
@@ -353,155 +238,41 @@ export default function CashDistribution({
       {/* Event form */}
       {formOpen && (
         <CashEventForm
-          editingId={editingId}
-          eventName={eventName}
-          setEventName={setEventName}
-          eventDate={eventDate}
-          setEventDate={setEventDate}
-          expectedDate={expectedDate}
-          setExpectedDate={setExpectedDate}
-          location={location}
-          setLocation={setLocation}
-          category={category}
-          setCategory={setCategory}
-          customCategory={customCategory}
-          setCustomCategory={setCustomCategory}
+          form={form}
           categoryChoices={categoryChoices}
           categoryLabel={categoryLabel}
-          inTime={inTime}
-          setInTime={setInTime}
-          outTime={outTime}
-          setOutTime={setOutTime}
-          notes={notes}
-          setNotes={setNotes}
-          split={split}
-          setSplit={setSplit}
-          total={total}
-          setTotal={setTotal}
-          customTotal={customTotal}
           eventClients={eventClients}
-          selectedClients={selectedClients}
-          setSelectedClients={setSelectedClients}
-          onCreateClient={createClientFromForm}
           teamMembers={teamMembers}
-          selected={selected}
-          amounts={amounts}
-          setAmounts={setAmounts}
-          memberSearch={memberSearch}
-          setMemberSearch={setMemberSearch}
-          newMemberName={newMemberName}
-          setNewMemberName={setNewMemberName}
-          onAddTeamMember={addTeamMember}
-          onToggleMember={toggleMember}
-          onSave={saveEvent}
-          onCancel={resetForm}
+          onCreateClient={createClientFromForm}
         />
       )}
 
       {/* EVENT HISTORY */}
       <CashEventHistory
-        eventSearch={eventSearch}
-        setEventSearch={setEventSearch}
-        showFilters={showFilters}
-        setShowFilters={setShowFilters}
-        activeFilters={activeFilters}
-        clearAllFilters={clearAllFilters}
-        filterDate={filterDate}
-        setFilterDate={setFilterDate}
-        paymentFilter={paymentFilter}
-        setPaymentFilter={setPaymentFilter}
-        eventSort={eventSort}
-        setEventSort={setEventSort}
-        teamFilter={teamFilter}
-        setTeamFilter={setTeamFilter}
+        filters={filters}
+        actions={actions}
         teamMembers={teamMembers}
-        categoryFilter={categoryFilter}
-        setCategoryFilter={setCategoryFilter}
         categoryChoices={categoryChoices}
         categoryLabel={categoryLabel}
         distributions={distributions}
-        sortedEvents={sortedEvents}
         eventCategories={eventCategories}
         pendingPayments={pendingPayments}
         onPendingPaymentsChange={onPendingPaymentsChange}
         transactions={transactions}
         expenseCategories={expenseCategories}
         onAddEventExpense={onAddEventExpense}
-        expandedEventId={expandedEventId}
-        setExpandedEventId={setExpandedEventId}
-        moreMenuEventId={moreMenuEventId}
-        setMoreMenuEventId={setMoreMenuEventId}
         startNew={startNew}
-        openPayment={stableOpenPayment}
-        payAllPendingMembers={stablePayAll}
-        deletePayment={stableDeletePayment}
         openEditEvent={stableOpenEdit}
-        duplicateEvent={stableDuplicate}
-        deleteEvent={stableDelete}
-        filteredEventCount={filteredEvents.length}
-        onClearFilters={clearAllFilters}
       />
       {/* EXPORT (bottom of page) */}
       <CashExportCard
-        exportContent={exportContent}
-        setExportContent={setExportContent}
-        exportTeamAmounts={exportTeamAmounts}
-        setExportTeamAmounts={setExportTeamAmounts}
-        exportMode={exportMode}
-        setExportMode={setExportMode}
+        exporter={exporter}
         categoryChoices={categoryChoices}
         categoryLabel={categoryLabel}
-        exportCategories={exportCategories}
-        setExportCategories={setExportCategories}
         eventClients={eventClients}
-        exportClients={exportClients}
-        setExportClients={setExportClients}
-        exportMemberId={exportMemberId}
-        setExportMemberId={setExportMemberId}
-        exportMemberOptions={exportMemberOptions}
-        exportPeriodChoice={exportPeriodChoice}
-        setExportPeriodChoice={setExportPeriodChoice}
-        exportDay={exportDay}
-        setExportDay={setExportDay}
-        exportMonth={exportMonth}
-        setExportMonth={setExportMonth}
-        exportYear={exportYear}
-        setExportYear={setExportYear}
-        yearOptions={yearOptions}
-        exportFrom={exportFrom}
-        setExportFrom={setExportFrom}
-        exportTo={exportTo}
-        setExportTo={setExportTo}
-        exportPeriodInvalid={exportPeriodInvalid}
-        exportNeedsChoice={exportNeedsChoice}
-        exportTeamCount={exportTeamCount}
-        exportEventCount={exportSelection.events.length}
-        exportLabel={exportSelection.label}
-        runExport={runExport}
+        yearOptions={reports.yearOptions}
       />
-      <CashReports
-        reportTab={reportTab}
-        setReportTab={setReportTab}
-        filteredMemberReports={filteredMemberReports}
-        reportSearch={reportSearch}
-        setReportSearch={setReportSearch}
-        periodMode={periodMode}
-        setPeriodMode={setPeriodMode}
-        selectedDay={selectedDay}
-        setSelectedDay={setSelectedDay}
-        selectedMonth={selectedMonth}
-        setSelectedMonth={setSelectedMonth}
-        selectedYear={selectedYear}
-        setSelectedYear={setSelectedYear}
-        yearOptions={yearOptions}
-        customFrom={customFrom}
-        setCustomFrom={setCustomFrom}
-        customTo={customTo}
-        setCustomTo={setCustomTo}
-        periodRange={periodRange}
-        periodSummary={periodSummary}
-        periodPaymentCount={periodPayments.length}
-      />
+      <CashReports reports={reports} />
       {/* Team, client and category lists live together, closed until needed. */}
       <details className="cash-manage" id="cash-manage">
         <summary>
