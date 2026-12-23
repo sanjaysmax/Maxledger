@@ -126,7 +126,7 @@ describe("CashDistribution screen", () => {
     await run(() => seen.history.openEditEvent(saved.events[1]));
     expect(seen.form.form.editingId).toBe("b");
     expect(seen.form.form.customTotal).toBe(500);
-    await run(() => seen.form.form.setEventName("Beta 2"));
+    await run(() => seen.form.form.set("eventName", "Beta 2"));
     await run(() => seen.form.form.saveEvent({ preventDefault: vi.fn() }));
     expect(seen.history.filters.sortedEvents).toHaveLength(2);
     expect(names(saved.events)).toContain("Beta 2");
@@ -134,20 +134,20 @@ describe("CashDistribution screen", () => {
 
   it("adds a team member and selects them in the form", async () => {
     await run(() => seen.history.startNew());
-    await run(() => seen.form.form.setNewMemberName("Meena"));
+    await run(() => seen.form.form.setMember("newName", "Meena"));
     await run(() => seen.form.form.addTeamMember());
     expect(seen.team.teamMembers).toHaveLength(2);
-    expect(seen.form.form.selected).toHaveLength(1);
-    expect(seen.form.form.newMemberName).toBe("");
-    await run(() => seen.team.onDelete(seen.form.form.selected[0]));
-    expect(seen.form.form.selected).toEqual([]);
+    expect(seen.form.form.values.selected).toHaveLength(1);
+    expect(seen.form.form.member.newName).toBe("");
+    await run(() => seen.team.onDelete(seen.form.form.values.selected[0]));
+    expect(seen.form.form.values.selected).toEqual([]);
   });
 
   it("renames a client everywhere, including the open form", async () => {
     await run(() => seen.history.openEditEvent(saved.events[0]));
     await run(() => seen.clients.onRename("c1", "Zenith"));
     expect(saved.events.map(item => item.clientName)).toEqual(["Zenith", "Zenith"]);
-    expect(seen.form.form.selectedClients).toEqual(["Zenith"]);
+    expect(seen.form.form.values.selectedClients).toEqual(["Zenith"]);
     expect(saved.clientPayments).toEqual([]);
   });
 
@@ -156,10 +156,10 @@ describe("CashDistribution screen", () => {
     await run(() => seen.history.filters.setCategoryFilter("Wedding"));
     await run(() => seen.categories.onRename("k1", "Party", ""));
     expect(seen.history.filters.categoryFilter).toBe("Party");
-    await run(() => seen.form.form.setCategory("Party"));
+    await run(() => seen.form.form.set("category", "Party"));
     await run(() => seen.categories.onDelete("k1"));
     expect(seen.history.filters.categoryFilter).toBe("all");
-    expect(seen.form.form.category).toBe("");
+    expect(seen.form.form.values.category).toBe("");
     expect(saved.events.map(item => item.category || "")).toEqual(["", ""]);
   });
 
@@ -201,13 +201,13 @@ describe("CashDistribution screen", () => {
   });
 
   it("guards exports and passes the chosen events on", async () => {
-    await run(() => seen.exportCard.exporter.setExportMode("member"));
+    await run(() => seen.exportCard.exporter.set("mode", "member"));
     await run(() => seen.exportCard.exporter.runExport("excel"));
     expect(toast).toHaveBeenLastCalledWith("Pick a team member to export.");
-    await run(() => seen.exportCard.exporter.setExportMode("all"));
+    await run(() => seen.exportCard.exporter.set("mode", "all"));
     await run(() => seen.exportCard.exporter.runExport("excel"));
     expect(names(excel.mock.calls[0][0])).toEqual(["Alpha", "Beta"]);
-    await run(() => seen.exportCard.exporter.setExportContent("team"));
+    await run(() => seen.exportCard.exporter.set("content", "team"));
     await run(() => seen.exportCard.exporter.runExport("csv"));
     expect(teamCsv).toHaveBeenCalledOnce();
   });
@@ -215,10 +215,10 @@ describe("CashDistribution screen", () => {
   it("builds member and period reports", async () => {
     const [ravi] = seen.reports.reports.filteredMemberReports;
     expect([ravi.allocated, ravi.paid, ravi.pending]).toEqual([1000, 500, 500]);
-    await run(() => seen.reports.reports.setReportSearch("zz"));
+    await run(() => seen.reports.reports.set("search", "zz"));
     expect(seen.reports.reports.filteredMemberReports).toEqual([]);
-    await run(() => seen.reports.reports.setPeriodMode("yearly"));
-    await run(() => seen.reports.reports.setSelectedYear("2026"));
+    await run(() => seen.reports.reports.set("periodMode", "yearly"));
+    await run(() => seen.reports.reports.set("year", "2026"));
     expect(seen.reports.reports.periodSummary.eventCount).toBe(2);
     expect(seen.reports.reports.periodPayments).toHaveLength(1);
   });
