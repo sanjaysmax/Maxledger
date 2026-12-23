@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type Dispatch,
-  type FormEvent,
-  type SetStateAction
-} from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useBackClose } from "../hooks/useBackClose";
 import { isReducedMotion } from "../services/motionPref";
@@ -13,63 +6,19 @@ import { SHEET_OUT_MS } from "../services/motionTimings";
 import ClientPicker from "./ClientPicker";
 import EmptyState from "./EmptyState";
 import { CUSTOM_OPTION, MAX_CATEGORY_LENGTH } from "../services/eventCategories";
-import type { SplitMode } from "../services/cashEventEdits";
 import type { EventClient, TeamMember } from "../types";
 import { Users, X } from "lucide-react";
+import type { useCashEventForm } from "../hooks/useCashEventForm";
 
 interface Props {
-  /** The id of the event being edited, or null for a new one. */
-  editingId: string | null;
-
-  eventName: string;
-  setEventName: (value: string) => void;
-  eventDate: string;
-  setEventDate: (value: string) => void;
-  expectedDate: string;
-  setExpectedDate: (value: string) => void;
-  location: string;
-  setLocation: (value: string) => void;
-
-  category: string;
-  setCategory: (value: string) => void;
-  customCategory: string;
-  setCustomCategory: (value: string) => void;
+  /** Everything typed in the form, with its setters and handlers. */
+  form: ReturnType<typeof useCashEventForm>;
   categoryChoices: string[];
   /** The category name with its emoji, for the dropdown. */
   categoryLabel: (name: string) => string;
-
-  inTime: string;
-  setInTime: (value: string) => void;
-  outTime: string;
-  setOutTime: (value: string) => void;
-  notes: string;
-  setNotes: (value: string) => void;
-
-  split: SplitMode;
-  setSplit: (value: SplitMode) => void;
-  total: string;
-  setTotal: (value: string) => void;
-  /** In Custom Amount mode the total is the sum of the member amounts. */
-  customTotal: number;
-
   eventClients: EventClient[];
-  selectedClients: string[];
-  setSelectedClients: (names: string[]) => void;
-  onCreateClient: (name: string) => void;
-
   teamMembers: TeamMember[];
-  selected: string[];
-  amounts: Record<string, string>;
-  setAmounts: Dispatch<SetStateAction<Record<string, string>>>;
-  memberSearch: string;
-  setMemberSearch: (value: string) => void;
-  newMemberName: string;
-  setNewMemberName: (value: string) => void;
-  onAddTeamMember: () => void;
-  onToggleMember: (id: string) => void;
-
-  onSave: (event: FormEvent<HTMLFormElement>) => void;
-  onCancel: () => void;
+  onCreateClient: (name: string) => void;
 }
 
 /**
@@ -78,50 +27,48 @@ interface Props {
  * The screen owns every value and passes setters and handlers in; the sheet
  * itself only keeps its exit animation. `onCancel` runs once the sheet has closed.
  */
-export default function CashEventForm({
-  editingId,
-  eventName,
-  setEventName,
-  eventDate,
-  setEventDate,
-  expectedDate,
-  setExpectedDate,
-  location,
-  setLocation,
-  category,
-  setCategory,
-  customCategory,
-  setCustomCategory,
-  categoryChoices,
-  categoryLabel,
-  inTime,
-  setInTime,
-  outTime,
-  setOutTime,
-  notes,
-  setNotes,
-  split,
-  setSplit,
-  total,
-  setTotal,
-  customTotal,
-  eventClients,
-  selectedClients,
-  setSelectedClients,
-  onCreateClient,
-  teamMembers,
-  selected,
-  amounts,
-  setAmounts,
-  memberSearch,
-  setMemberSearch,
-  newMemberName,
-  setNewMemberName,
-  onAddTeamMember,
-  onToggleMember,
-  onSave,
-  onCancel
-}: Props) {
+export default function CashEventForm(props: Props) {
+  const { form, categoryChoices, categoryLabel, eventClients } = props;
+  const { teamMembers, onCreateClient } = props;
+  const {
+    editingId,
+    eventName,
+    setEventName,
+    eventDate,
+    setEventDate,
+    expectedDate,
+    setExpectedDate,
+    location,
+    setLocation,
+    category,
+    setCategory,
+    customCategory,
+    setCustomCategory,
+    inTime,
+    setInTime,
+    outTime,
+    setOutTime,
+    notes,
+    setNotes,
+    split,
+    setSplit,
+    total,
+    setTotal,
+    customTotal,
+    selectedClients,
+    setSelectedClients,
+    selected,
+    amounts,
+    setAmounts,
+    memberSearch,
+    setMemberSearch,
+    newMemberName,
+    setNewMemberName,
+    addTeamMember: onAddTeamMember,
+    toggleMember: onToggleMember,
+    saveEvent: onSave,
+    resetForm: onCancel
+  } = form;
   const shownMembers = teamMembers.filter(member =>
     member.name.toLowerCase().includes(memberSearch.toLowerCase())
   );
