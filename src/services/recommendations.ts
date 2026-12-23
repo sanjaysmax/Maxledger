@@ -19,7 +19,7 @@ import {
   monthsBetween,
   previousMonthKey
 } from "./insights";
-import { money as inr } from "./format";
+import { money as inr, plural } from "./format";
 import { addMoney, round2, subMoney, sumMoney } from "./money";
 import { pendingStatusKey, remainingAmount } from "./pendingMath";
 import { addDays } from "./recurrence";
@@ -105,9 +105,6 @@ export function median(values: readonly number[]): number {
     ? sorted[mid]
     : round2((sorted[mid - 1] + sorted[mid]) / 2);
 }
-
-const plural = (count: number, one: string, many = `${one}s`) =>
-  `${count} ${count === 1 ? one : many}`;
 
 /* ------------------------------------------------------------ the rules */
 
