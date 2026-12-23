@@ -21,8 +21,7 @@ import type {
   PendingPayment,
   TeamMember
 } from "../types";
-
-const makeId = () => crypto.randomUUID();
+import { makeId } from "../services/ids";
 
 /** Adding, renaming and deleting team members, clients and event categories. */
 export function useCashLists({
