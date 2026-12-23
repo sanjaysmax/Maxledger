@@ -1,15 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import MoneyText from "./MoneyText";
-import { formatDate, money } from "../services/format";
+import { formatDate, moneyFromPaise } from "../services/format";
 import { fromPaise } from "../services/money";
 import {
   formatAmountInput,
   parseStartAmount,
   type PlannerStart
 } from "../services/plannerStart";
-
-const rupees = (paise: number): string => money(fromPaise(paise));
 
 /** Characters that count when placing the caret (commas are added and removed). */
 const COUNTED = /[0-9.-]/;
@@ -118,7 +116,7 @@ export default function PlannerStartControl(props: Props) {
       ? "Enter an amount in rupees, like 100 or 250.50."
       : "That doesn’t look like an amount. Use digits only, like 100 or 250.50."
     : parsed !== null
-      ? `Projected on ${formatDate(closingDate)}: ${rupees(closingPaise + parsed - currentPaise)}`
+      ? `Projected on ${formatDate(closingDate)}: ${moneyFromPaise(closingPaise + parsed - currentPaise)}`
       : "Only the forecast changes. Your records and Home totals stay as they are.";
 
   return (
@@ -128,7 +126,7 @@ export default function PlannerStartControl(props: Props) {
           <small>Forecast starts from your balance today</small>
 
           <strong>
-            <MoneyText text={rupees(currentPaise)} />
+            <MoneyText text={moneyFromPaise(currentPaise)} />
             <span className="pl-start-tag">
               {custom ? "Your amount" : "Recorded balance"}
             </span>
@@ -136,7 +134,7 @@ export default function PlannerStartControl(props: Props) {
 
           {start && (
             <small className="pl-start-meta">
-              Recorded balance {rupees(actualPaise)} is unchanged.
+              Recorded balance {moneyFromPaise(actualPaise)} is unchanged.
               {stale
                 ? ` You set this on ${formatDate(start.setOn)}. Update it if your cash has changed.`
                 : ""}
@@ -212,7 +210,7 @@ export default function PlannerStartControl(props: Props) {
               className="mx-chip"
               onClick={() => setDraft(formatAmountInput(String(fromPaise(actualPaise))))}
             >
-              Recorded {rupees(actualPaise)}
+              Recorded {moneyFromPaise(actualPaise)}
             </button>
           </div>
 
