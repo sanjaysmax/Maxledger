@@ -10,6 +10,7 @@
  * Money is added and compared through money.ts, so amounts stay exact. Pending
  * money is expected money and is never treated as income here.
  */
+import { daysBetween } from "./dates";
 import type { Budget, PendingPayment, RecurringEntry, Transaction } from "../types";
 import {
   categoryIncreases,
@@ -92,13 +93,6 @@ export function monthLabel(month: string): string {
 }
 
 const dayOf = (date: string) => Number(date.slice(8, 10));
-
-function daysBetween(from: string, to: string): number {
-  const [fy, fm, fd] = from.split("-").map(Number);
-  const [ty, tm, td] = to.split("-").map(Number);
-
-  return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86_400_000);
-}
 
 /** Middle value. For an even count, the average of the two middle values, to the paisa. */
 export function median(values: readonly number[]): number {
