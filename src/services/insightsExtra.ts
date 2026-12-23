@@ -7,7 +7,7 @@
  * `buildInsights` returns these together with the original recommendations.
  */
 import type { PendingPayment, Transaction } from "../types";
-import { money as inr } from "./format";
+import { money as inr, plural } from "./format";
 import { monthlyTrend, previousMonthKey } from "./insights";
 import { addMoney, subMoney, sumMoney } from "./money";
 import { pendingStatusKey, remainingAmount } from "./pendingMath";
@@ -29,9 +29,6 @@ export const INCOME_MIX_MIN_ENTRIES = 3;
 export const INCOME_CHANGE_MIN_PERCENT = 10;
 export const INCOME_CHANGE_MIN_AMOUNT = 500;
 export const SAVINGS_TREND_MONTHS = 3;
-
-const plural = (count: number, one: string, many = `${one}s`) =>
-  `${count} ${count === 1 ? one : many}`;
 
 function groupTotals(rows: readonly Transaction[], keyOf: (row: Transaction) => string) {
   const map = new Map<string, { total: number; count: number }>();
