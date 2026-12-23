@@ -2,6 +2,10 @@
 
 export const pad2 = (value: number): string => String(value).padStart(2, "0");
 
+/** The local calendar date of a moment, as YYYY-MM-DD. */
+export const dateKey = (date: Date): string =>
+  `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+
 /** Whole days from one YYYY-MM-DD date to another. Negative if `to` is earlier. */
 export function daysBetween(from: string, to: string): number {
   const [fy, fm, fd] = from.split("-").map(Number);
