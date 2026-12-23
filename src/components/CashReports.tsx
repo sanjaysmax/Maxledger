@@ -27,29 +27,11 @@ interface Props {
  * state of its own.
  */
 export default function CashReports(props: Props) {
-  const {
-    reportTab,
-    setReportTab,
-    filteredMemberReports,
-    reportSearch,
-    setReportSearch,
-    periodMode,
-    setPeriodMode,
-    selectedDay,
-    setSelectedDay,
-    selectedMonth,
-    setSelectedMonth,
-    selectedYear,
-    setSelectedYear,
-    yearOptions,
-    customFrom,
-    setCustomFrom,
-    customTo,
-    setCustomTo,
-    periodRange,
-    periodSummary,
-    periodPayments
-  } = props.reports;
+  const { set, filteredMemberReports, yearOptions } = props.reports;
+  const { periodRange, periodSummary, periodPayments } = props.reports;
+  const { tab: reportTab, search: reportSearch, periodMode } = props.reports.choices;
+  const { day: selectedDay, month: selectedMonth } = props.reports.choices;
+  const { year: selectedYear, from: customFrom, to: customTo } = props.reports.choices;
   const periodPaymentCount = periodPayments.length;
   return (
     <section
@@ -67,14 +49,14 @@ export default function CashReports(props: Props) {
           <button
             type="button"
             className={`cash-tab ${reportTab === "members" ? "active" : ""}`}
-            onClick={() => setReportTab("members")}
+            onClick={() => set("tab", "members")}
           >
             Team Reports
           </button>
           <button
             type="button"
             className={`cash-tab ${reportTab === "events" ? "active" : ""}`}
-            onClick={() => setReportTab("events")}
+            onClick={() => set("tab", "events")}
           >
             Period Summary
           </button>
@@ -126,7 +108,7 @@ export default function CashReports(props: Props) {
                 className="cash-input cash-report-search"
                 placeholder="⌕  Search team member..."
                 value={reportSearch}
-                onChange={e => setReportSearch(e.target.value)}
+                onChange={e => set("search", e.target.value)}
               />
             </div>
 
@@ -137,7 +119,7 @@ export default function CashReports(props: Props) {
                 title="No report data found"
                 hint="Try another search or add team members to your roster."
                 actionLabel={reportSearch ? "Clear search" : undefined}
-                onAction={reportSearch ? () => setReportSearch("") : undefined}
+                onAction={reportSearch ? () => set("search", "") : undefined}
               />
             ) : (
               <div className="cash-report-table-wrap">
@@ -223,7 +205,7 @@ export default function CashReports(props: Props) {
                 aria-label="Report period"
                 className="cash-input"
                 value={periodMode}
-                onChange={e => setPeriodMode(e.target.value as PeriodMode)}
+                onChange={e => set("periodMode", e.target.value as PeriodMode)}
               >
                 <option value="daily">Day</option>
                 <option value="monthly">Month</option>
@@ -237,7 +219,7 @@ export default function CashReports(props: Props) {
                   type="date"
                   aria-label="Day"
                   value={selectedDay}
-                  onChange={e => setSelectedDay(e.target.value)}
+                  onChange={e => set("day", e.target.value)}
                 />
               )}
 
@@ -247,7 +229,7 @@ export default function CashReports(props: Props) {
                   type="month"
                   aria-label="Month"
                   value={selectedMonth}
-                  onChange={e => setSelectedMonth(e.target.value)}
+                  onChange={e => set("month", e.target.value)}
                 />
               )}
 
@@ -256,7 +238,7 @@ export default function CashReports(props: Props) {
                   className="cash-input"
                   aria-label="Year"
                   value={selectedYear}
-                  onChange={e => setSelectedYear(e.target.value)}
+                  onChange={e => set("year", e.target.value)}
                 >
                   {yearOptions.map(year => (
                     <option key={year} value={year}>
@@ -275,7 +257,7 @@ export default function CashReports(props: Props) {
                       type="date"
                       value={customFrom}
                       max={customTo || undefined}
-                      onChange={e => setCustomFrom(e.target.value)}
+                      onChange={e => set("from", e.target.value)}
                     />
                   </label>
                   <label className="cash-period-field">
@@ -285,7 +267,7 @@ export default function CashReports(props: Props) {
                       type="date"
                       value={customTo}
                       min={customFrom || undefined}
-                      onChange={e => setCustomTo(e.target.value)}
+                      onChange={e => set("to", e.target.value)}
                     />
                   </label>
                 </>
