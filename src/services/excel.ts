@@ -3,12 +3,18 @@ import type {
   Budget,
   CashDistribution,
   Category,
-  DistributionMember,
   PendingPayment,
   Transaction
 } from "../types";
 
 import { categoryPlace, rollUpByMain } from "./categoryTree";
+import {
+  eventAllocated,
+  eventPaid,
+  eventPending,
+  memberPaid,
+  memberPending
+} from "./distributionMath";
 import { saveFileToDevice } from "./files";
 import { localToday } from "./pendingMath";
 import { formatDateTime12, formatTime12 } from "./format";
@@ -79,19 +85,6 @@ export async function saveWorkbook(
 /* ------------------------------------------------------------------ */
 
 const sum = sumMoney;
-
-const memberPaid = (member: DistributionMember) =>
-  sum((member.payments || []).map(payment => Number(payment.amount || 0)));
-
-const memberPending = (member: DistributionMember) =>
-  Math.max(0, subMoney(member.allocatedAmount, memberPaid(member)));
-
-const eventAllocated = (event: CashDistribution) =>
-  sum(event.members.map(member => Number(member.allocatedAmount || 0)));
-
-const eventPaid = (event: CashDistribution) => sum(event.members.map(memberPaid));
-
-const eventPending = (event: CashDistribution) => sum(event.members.map(memberPending));
 
 function statusFor(allocated: number, paid: number): string {
   if (subMoney(allocated, paid) <= 0) return "Paid";
