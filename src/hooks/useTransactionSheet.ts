@@ -8,6 +8,11 @@ import {
   type SetStateAction
 } from "react";
 import { entryCategories, hasChildren } from "../services/categoryTree";
+import {
+  addTransaction,
+  editTransaction,
+  renameTransaction
+} from "../services/ledgerChanges";
 import { round2 as roundMoney } from "../services/money";
 import { isReducedMotion } from "../services/motionPref";
 import { SHEET_OUT_MS } from "../services/motionTimings";
@@ -206,12 +211,7 @@ export function useTransactionSheet({
     if (editingId && editingTransaction?.paymentId) {
       savingRef.current = true;
 
-      setData(current => ({
-        ...current,
-        transactions: current.transactions.map(item =>
-          item.id === editingId ? { ...item, title, updatedAt: now } : item
-        )
-      }));
+      setData(current => renameTransaction(current, editingId, title, now));
 
       closeForm();
       setSaveCheck(Date.now());
@@ -257,46 +257,27 @@ export function useTransactionSheet({
 
     savingRef.current = true;
 
+    const edit = {
+      title,
+      category,
+      subCategory,
+      amount,
+      type,
+      date,
+      eventAttendedDate
+    } as const;
+
     if (editingId) {
-      setData(current => ({
-        ...current,
-        transactions: current.transactions.map(item =>
-          item.id === editingId
-            ? {
-                ...item,
-                title,
-                category,
-                subCategory,
-                amount,
-                type,
-                date,
-                eventAttendedDate,
-                // The form no longer edits this; keep what an existing
-                // entry already has (e.g. set by a pending payment receipt).
-                paymentDate: type === "income" ? item.paymentDate : undefined,
-                updatedAt: now
-              }
-            : item
-        )
-      }));
+      setData(current => editTransaction(current, editingId, edit, now));
     } else {
       const transaction: Transaction = {
         id: crypto.randomUUID(),
-        title,
-        category,
-        subCategory,
-        amount,
-        type,
-        date,
-        eventAttendedDate,
+        ...edit,
         createdAt: now,
         updatedAt: now
       };
 
-      setData(current => ({
-        ...current,
-        transactions: [transaction, ...current.transactions]
-      }));
+      setData(current => addTransaction(current, transaction));
     }
 
     closeForm();
