@@ -15,7 +15,7 @@ import {
   type ForecastPeriod,
   type ForecastWarning
 } from "../services/forecast";
-import { formatDate, money } from "../services/format";
+import { formatDate, money, moneyFromPaise } from "../services/format";
 import { fromPaise } from "../services/money";
 import { addDays } from "../services/recurrence";
 import {
@@ -41,8 +41,6 @@ const PERIODS: { id: ForecastPeriod; label: string }[] = [
 
 // Loaded on demand so the chart library is not part of the first download.
 const ForecastBalanceChart = lazy(() => import("./ForecastBalanceChart"));
-
-const rupees = (paise: number): string => money(fromPaise(paise));
 
 const compact = (value: number): string => {
   const size = Math.abs(value);
@@ -131,7 +129,7 @@ const ItemList = memo(function ItemList({
 
             <span className={item.direction === "in" ? "pl-in" : "pl-out"}>
               {item.direction === "in" ? "+" : "-"}
-              {rupees(item.amountPaise)}
+              {moneyFromPaise(item.amountPaise)}
             </span>
           </li>
         ))}
@@ -271,7 +269,7 @@ export default function Forecast(props: ForecastInput) {
     setUndoStart(null);
     settle(
       { paise, setOn: today },
-      `Forecast now starts from ${rupees(paise)}. Projected balance on ${formatDate(result.window.to)}: ${rupees(result.closingPaise + paise - result.currentBalancePaise)}.`
+      `Forecast now starts from ${moneyFromPaise(paise)}. Projected balance on ${formatDate(result.window.to)}: ${moneyFromPaise(result.closingPaise + paise - result.currentBalancePaise)}.`
     );
   };
 
@@ -283,7 +281,7 @@ export default function Forecast(props: ForecastInput) {
   const undoReset = () => {
     if (!undoStart) return;
 
-    settle(undoStart, `Forecast starts from ${rupees(undoStart.paise)} again.`);
+    settle(undoStart, `Forecast starts from ${moneyFromPaise(undoStart.paise)} again.`);
     setUndoStart(null);
   };
 
@@ -303,7 +301,7 @@ export default function Forecast(props: ForecastInput) {
   ) : null;
 
   const chartSummary = result
-    ? `Projected balance from ${formatDate(result.window.from)} to ${formatDate(result.window.to)}. It starts at ${rupees(result.openingPaise)}, ends at ${rupees(result.closingPaise)}, and is lowest at ${rupees(result.lowest.balancePaise)} on ${formatDate(result.lowest.date)}.`
+    ? `Projected balance from ${formatDate(result.window.from)} to ${formatDate(result.window.to)}. It starts at ${moneyFromPaise(result.openingPaise)}, ends at ${moneyFromPaise(result.closingPaise)}, and is lowest at ${moneyFromPaise(result.lowest.balancePaise)} on ${formatDate(result.lowest.date)}.`
     : "";
 
   return (
@@ -384,11 +382,11 @@ export default function Forecast(props: ForecastInput) {
             <strong
               key={popKey}
               className={heroAmountClass(
-                rupees(result.closingPaise),
+                moneyFromPaise(result.closingPaise),
                 popKey > 0 && !reduced
               )}
             >
-              <MoneyText text={rupees(result.closingPaise)} />
+              <MoneyText text={moneyFromPaise(result.closingPaise)} />
             </strong>
 
             {result.closingPaise < 0 && (
@@ -402,21 +400,21 @@ export default function Forecast(props: ForecastInput) {
               <div>
                 <dt>Start of period</dt>
                 <dd>
-                  <MoneyText text={rupees(result.openingPaise)} />
+                  <MoneyText text={moneyFromPaise(result.openingPaise)} />
                 </dd>
               </div>
 
               <div>
                 <dt>Expected in</dt>
                 <dd>
-                  +<MoneyText text={rupees(result.incomePaise)} />
+                  +<MoneyText text={moneyFromPaise(result.incomePaise)} />
                 </dd>
               </div>
 
               <div>
                 <dt>Scheduled out</dt>
                 <dd>
-                  -<MoneyText text={rupees(result.expensesPaise)} />
+                  -<MoneyText text={moneyFromPaise(result.expensesPaise)} />
                 </dd>
               </div>
             </dl>
@@ -424,7 +422,7 @@ export default function Forecast(props: ForecastInput) {
             {showEstimate && (
               <p className="pl-estimate">
                 With your usual spending (estimate):{" "}
-                {rupees(result.closingWithEstimatePaise)}
+                {moneyFromPaise(result.closingWithEstimatePaise)}
               </p>
             )}
           </article>
@@ -485,7 +483,7 @@ export default function Forecast(props: ForecastInput) {
                   onChange={event => setWithEstimate(event.target.checked)}
                 />
                 Include my usual spending (estimate of{" "}
-                {rupees(result.estimate.dailyPaise)} a day)
+                {moneyFromPaise(result.estimate.dailyPaise)} a day)
               </label>
             ) : (
               <p className="pl-muted">
@@ -510,8 +508,10 @@ export default function Forecast(props: ForecastInput) {
                   {changeRows.rows.map(row => (
                     <tr key={row.date}>
                       <th scope="row">{formatDate(row.date)}</th>
-                      <td>{rupees(row.balancePaise)}</td>
-                      {showEstimate && <td>{rupees(row.balanceWithEstimatePaise)}</td>}
+                      <td>{moneyFromPaise(row.balancePaise)}</td>
+                      {showEstimate && (
+                        <td>{moneyFromPaise(row.balanceWithEstimatePaise)}</td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -528,7 +528,7 @@ export default function Forecast(props: ForecastInput) {
             <div>
               <dt>Customer receipts expected</dt>
               <dd>
-                <MoneyText text={rupees(result.receiptsPaise)} />
+                <MoneyText text={moneyFromPaise(result.receiptsPaise)} />
               </dd>
               <dd className="pl-stat-note">
                 <small>Not part of your balance until received</small>
@@ -538,7 +538,7 @@ export default function Forecast(props: ForecastInput) {
             <div>
               <dt>Lowest projected balance</dt>
               <dd>
-                <MoneyText text={rupees(result.lowest.balancePaise)} />
+                <MoneyText text={moneyFromPaise(result.lowest.balancePaise)} />
               </dd>
               <dd className="pl-stat-note">
                 <small>On {formatDate(result.lowest.date)}</small>
@@ -566,8 +566,8 @@ export default function Forecast(props: ForecastInput) {
                   </span>
 
                   <span className="pl-flow-nums">
-                    <span>In +{rupees(bucket.incomePaise)}</span>
-                    <span>Out -{rupees(bucket.expensePaise)}</span>
+                    <span>In +{moneyFromPaise(bucket.incomePaise)}</span>
+                    <span>Out -{moneyFromPaise(bucket.expensePaise)}</span>
                   </span>
                 </li>
               ))}
@@ -595,13 +595,13 @@ export default function Forecast(props: ForecastInput) {
                     <div>
                       <strong>{bucketLabel(month)}</strong>
                       <small>
-                        In +{rupees(month.incomePaise)} · Out -
-                        {rupees(month.expensePaise)}
+                        In +{moneyFromPaise(month.incomePaise)} · Out -
+                        {moneyFromPaise(month.expensePaise)}
                       </small>
                     </div>
 
                     <span className={month.endBalancePaise < 0 ? "pl-out" : ""}>
-                      {rupees(month.endBalancePaise)}
+                      {moneyFromPaise(month.endBalancePaise)}
                     </span>
                   </li>
                 ))}
@@ -636,9 +636,9 @@ export default function Forecast(props: ForecastInput) {
                     {formatDate(result.comparison.actual.to)}
                   </dt>
                   <dd>
-                    Net {rupees(result.comparison.actual.netPaise)} (in{" "}
-                    {rupees(result.comparison.actual.incomePaise)}, out{" "}
-                    {rupees(result.comparison.actual.expensePaise)})
+                    Net {moneyFromPaise(result.comparison.actual.netPaise)} (in{" "}
+                    {moneyFromPaise(result.comparison.actual.incomePaise)}, out{" "}
+                    {moneyFromPaise(result.comparison.actual.expensePaise)})
                   </dd>
                 </div>
 
@@ -648,7 +648,8 @@ export default function Forecast(props: ForecastInput) {
                     {formatDate(result.window.to)}
                   </dt>
                   <dd>
-                    Net {rupees(result.comparison.forecastNetPaise)} (known items only)
+                    Net {moneyFromPaise(result.comparison.forecastNetPaise)} (known items
+                    only)
                   </dd>
                 </div>
               </dl>
