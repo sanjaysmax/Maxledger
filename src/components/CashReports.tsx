@@ -2,7 +2,8 @@ import { FileText } from "lucide-react";
 import EmptyState from "./EmptyState";
 import { money } from "../services/format";
 import { sumMoney } from "../services/money";
-import type { PeriodMode, PeriodRange } from "../services/periodRange";
+import type { PeriodMode } from "../services/periodRange";
+import type { useCashReports } from "../hooks/useCashReports";
 
 export type ReportTab = "members" | "events";
 
@@ -17,56 +18,39 @@ export interface MemberReport {
 }
 
 interface Props {
-  reportTab: ReportTab;
-  setReportTab: (value: ReportTab) => void;
-  filteredMemberReports: MemberReport[];
-  reportSearch: string;
-  setReportSearch: (value: string) => void;
-  periodMode: PeriodMode;
-  setPeriodMode: (value: PeriodMode) => void;
-  selectedDay: string;
-  setSelectedDay: (value: string) => void;
-  selectedMonth: string;
-  setSelectedMonth: (value: string) => void;
-  selectedYear: string;
-  setSelectedYear: (value: string) => void;
-  yearOptions: string[];
-  customFrom: string;
-  setCustomFrom: (value: string) => void;
-  customTo: string;
-  setCustomTo: (value: string) => void;
-  periodRange: PeriodRange;
-  periodSummary: { allocated: number; paid: number; pending: number; eventCount: number };
-  periodPaymentCount: number;
+  /** The report tab, the period choice and the figures for them. */
+  reports: ReturnType<typeof useCashReports>;
 }
 
 /**
  * The Reports & Analytics section: Team Reports and Period Summary. It keeps no
  * state of its own.
  */
-export default function CashReports({
-  reportTab,
-  setReportTab,
-  filteredMemberReports,
-  reportSearch,
-  setReportSearch,
-  periodMode,
-  setPeriodMode,
-  selectedDay,
-  setSelectedDay,
-  selectedMonth,
-  setSelectedMonth,
-  selectedYear,
-  setSelectedYear,
-  yearOptions,
-  customFrom,
-  setCustomFrom,
-  customTo,
-  setCustomTo,
-  periodRange,
-  periodSummary,
-  periodPaymentCount
-}: Props) {
+export default function CashReports(props: Props) {
+  const {
+    reportTab,
+    setReportTab,
+    filteredMemberReports,
+    reportSearch,
+    setReportSearch,
+    periodMode,
+    setPeriodMode,
+    selectedDay,
+    setSelectedDay,
+    selectedMonth,
+    setSelectedMonth,
+    selectedYear,
+    setSelectedYear,
+    yearOptions,
+    customFrom,
+    setCustomFrom,
+    customTo,
+    setCustomTo,
+    periodRange,
+    periodSummary,
+    periodPayments
+  } = props.reports;
+  const periodPaymentCount = periodPayments.length;
   return (
     <section
       className="cash-section cash-report-shell"
