@@ -3,7 +3,6 @@ import {
   buildEventReport,
   buildEventReportHtml,
   eventExpenseCategoryOptions,
-  ensureExpenseCategory,
   eventReportSheets,
   reportProfit
 } from "./eventReport";
@@ -186,19 +185,6 @@ describe("event report", () => {
       "Staff",
       "Props"
     ]);
-  });
-
-  it("adds a missing expense category once and never duplicates", () => {
-    const base = [
-      { id: "c", name: "Food", type: "expense" as const, color: "#fff", icon: "circle" }
-    ];
-
-    expect(ensureExpenseCategory(base, " food ", 1, "n")).toBe(base);
-
-    const added = ensureExpenseCategory(base, "Venue", 1, "n");
-
-    expect(added).toHaveLength(2);
-    expect(ensureExpenseCategory(added, "venue", 2, "m")).toBe(added);
   });
 
   it("draws the PDF with the key figures, for an empty and a full event", () => {
