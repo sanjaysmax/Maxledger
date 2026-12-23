@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { ReportTab } from "../components/CashReports";
 import { paymentsInEvents, totalsForEvents } from "../services/cashReportData";
 import { memberPaid, memberPending } from "../services/distributionMath";
@@ -10,6 +10,18 @@ import {
   type PeriodMode
 } from "../services/periodRange";
 import type { CashDistribution, TeamMember } from "../types";
+import { useFields } from "./useFields";
+
+const startingChoices = () => ({
+  tab: "events" as ReportTab,
+  periodMode: "monthly" as PeriodMode,
+  month: today().slice(0, 7),
+  year: today().slice(0, 4),
+  day: today(),
+  from: `${today().slice(0, 7)}-01`,
+  to: today(),
+  search: ""
+});
 
 /** Member and period reports under the event list. */
 export function useCashReports({
@@ -19,25 +31,19 @@ export function useCashReports({
   distributions: CashDistribution[];
   teamMembers: TeamMember[];
 }) {
-  const [reportTab, setReportTab] = useState<ReportTab>("events");
-  const [periodMode, setPeriodMode] = useState<PeriodMode>("monthly");
-  const [selectedMonth, setSelectedMonth] = useState(today().slice(0, 7));
-  const [selectedYear, setSelectedYear] = useState(today().slice(0, 4));
-  const [selectedDay, setSelectedDay] = useState(today());
-  const [customFrom, setCustomFrom] = useState(`${today().slice(0, 7)}-01`);
-  const [customTo, setCustomTo] = useState(today());
-  const [reportSearch, setReportSearch] = useState("");
+  const [choices, set] = useFields(startingChoices);
+  const { periodMode, search } = choices;
 
   const periodRange = useMemo(
     () =>
       computePeriodRange(periodMode, {
-        day: selectedDay,
-        month: selectedMonth,
-        year: selectedYear,
-        from: customFrom,
-        to: customTo
+        day: choices.day,
+        month: choices.month,
+        year: choices.year,
+        from: choices.from,
+        to: choices.to
       }),
-    [periodMode, selectedDay, selectedMonth, selectedYear, customFrom, customTo]
+    [periodMode, choices.day, choices.month, choices.year, choices.from, choices.to]
   );
 
   const periodEvents = useMemo(
@@ -100,32 +106,16 @@ export function useCashReports({
   );
 
   const filteredMemberReports = memberReports.filter(member =>
-    member.name.toLowerCase().includes(reportSearch.toLowerCase())
+    member.name.toLowerCase().includes(search.toLowerCase())
   );
 
   return {
-    reportTab,
-    setReportTab,
-    periodMode,
-    setPeriodMode,
-    selectedMonth,
-    setSelectedMonth,
-    selectedYear,
-    setSelectedYear,
-    selectedDay,
-    setSelectedDay,
-    customFrom,
-    setCustomFrom,
-    customTo,
-    setCustomTo,
-    reportSearch,
-    setReportSearch,
+    choices,
+    set,
     periodRange,
-    periodEvents,
-    periodPayments,
     periodSummary,
+    periodPayments,
     yearOptions,
-    memberReports,
     filteredMemberReports
   };
 }
