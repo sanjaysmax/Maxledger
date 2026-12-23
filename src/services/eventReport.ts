@@ -16,7 +16,7 @@ import {
   type EventProfit
 } from "./eventProfit";
 import { memberPaid, memberPending, memberStatus, statusLabel } from "./distributionMath";
-import { escapeHtml, formatDate, formatTime12, money } from "./format";
+import { escapeHtml, formatDate, formatTime12, money, moneyWithSign } from "./format";
 import { subMoney } from "./money";
 import {
   pendingStatusKey,
@@ -152,8 +152,6 @@ export function buildEventReport(
 
 const marginText = (profit: EventProfit) =>
   profit.margin === null ? "n/a" : `${profit.margin.toFixed(1)}%`;
-const signed = (value: number) => (value < 0 ? `-${money(-value)}` : money(value));
-
 /** Excel sheets: Summary, Customer payments, Receipts, Expenses, Team, Team payments. */
 export function eventReportSheets(report: EventReport): SheetDefinition[] {
   const { event, profit } = report;
@@ -296,7 +294,10 @@ export function drawEventReport(w: PdfWriter, report: EventReport): void {
   w.summaryCards([
     { label: "Revenue received", value: money(profit.revenue) },
     { label: "Total costs", value: money(profit.teamPaid + profit.otherExpenses) },
-    { label: profit.profit < 0 ? "Loss so far" : "Profit", value: signed(profit.profit) },
+    {
+      label: profit.profit < 0 ? "Loss so far" : "Profit",
+      value: moneyWithSign(profit.profit)
+    },
     { label: "Margin", value: marginText(profit) }
   ]);
 
@@ -431,7 +432,7 @@ export function buildEventReportHtml(report: EventReport): string {
       { label: "Revenue received", value: money(profit.revenue) },
       {
         label: profit.profit < 0 ? "Loss so far" : "Profit",
-        value: signed(profit.profit)
+        value: moneyWithSign(profit.profit)
       },
       { label: "Margin", value: marginText(profit) },
       { label: "Still to collect", value: money(profit.outstanding) }
