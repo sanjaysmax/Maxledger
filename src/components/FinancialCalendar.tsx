@@ -22,8 +22,7 @@ import {
   type CalendarInput
 } from "../services/financialCalendar";
 import { eventAllocated, eventPaid } from "../services/distributionMath";
-import { formatDate, money } from "../services/format";
-import { fromPaise } from "../services/money";
+import { formatDate, money, moneyFromPaise } from "../services/format";
 import {
   getRecurringReminderPrefs,
   isPaymentRemindersEnabled,
@@ -56,8 +55,6 @@ const LEGEND: { colour: CalendarColour; label: string }[] = [
 ];
 
 const UPCOMING_DAYS = 30;
-
-const rupees = (paise: number): string => money(fromPaise(paise));
 
 const longDate = (date: string): string =>
   new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
@@ -398,7 +395,7 @@ function EntryRow(
             }
           >
             {sign}
-            {rupees(entry.amountPaise)}
+            {moneyFromPaise(entry.amountPaise)}
           </span>
         )}
       </button>
