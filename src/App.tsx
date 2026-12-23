@@ -1,18 +1,7 @@
 import AppHeader from "./components/AppHeader";
 import AppScreens from "./components/AppScreens";
 import BottomNav from "./components/BottomNav";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-  type FocusEvent,
-  type KeyboardEvent
-} from "react";
-import { entryCategories, hasChildren } from "./services/categoryTree";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import { Plus } from "lucide-react";
 
@@ -21,179 +10,59 @@ import TransactionFilters from "./components/TransactionFilters";
 import TransactionList from "./components/TransactionList";
 import Skeleton from "./components/Skeleton";
 
-import { LocalDataUnreadableError, loadData } from "./services/storage";
 import DataUnreadable from "./components/DataUnreadable";
-import type {
-  AppData,
-  DashboardPreferences,
-  Transaction,
-  TransactionType
-} from "./types";
+import type { DashboardPreferences, Transaction } from "./types";
 
-import { dueForConfirmation, generateAutomatic } from "./services/recurringGenerate";
-import type { AnalyticsView } from "./components/AnalyticsTab";
+import { dueForConfirmation } from "./services/recurringGenerate";
 import CustomDashboard from "./components/CustomDashboard";
-import { HELP_OPEN_EVENT, tutorialIdFromEvent } from "./services/helpLaunch";
 import BackupReminder from "./components/BackupReminder";
-import { settleDeletedIds } from "./services/dataMerge";
 
 import { exportBackup } from "./services/backup";
-import { showToast } from "./services/toast";
-import {
-  checkTransactionField,
-  fieldNameOf,
-  isTransactionFieldName
-} from "./services/transactionFieldCheck";
-import { trapTab } from "./services/sheetKeys";
-import { useSheetLifecycle } from "./hooks/useSheetLifecycle";
 import { useTransactionFilters } from "./hooks/useTransactionFilters";
-import { loadBalanceVisible, saveBalanceVisible } from "./services/balanceVisibility";
+import { useAppNavigation } from "./hooks/useAppNavigation";
+import { useBalanceVisibility } from "./hooks/useBalanceVisibility";
+import { useHomeListMotion } from "./hooks/useHomeListMotion";
+import { useLedger } from "./hooks/useLedger";
+import { useRecurringAutoAdd } from "./hooks/useRecurringAutoAdd";
+import { useTransactionSheet } from "./hooks/useTransactionSheet";
 import { useDataHandlers } from "./hooks/useDataHandlers";
 import { useUndoDelete } from "./hooks/useUndoDelete";
 import { useCloudSync } from "./hooks/useCloudSync";
 import { useReminderSync } from "./hooks/useReminderSync";
-import { EMPTY_DATA, NAV_TABS, type Tab } from "./appConfig";
+import { NAV_TABS } from "./appConfig";
 import { today } from "./services/format";
-import { round2 as roundMoney } from "./services/money";
 import { calculateTotals } from "./services/totals";
-import { useBackClose } from "./hooks/useBackClose";
 import { useFlip } from "./hooks/useFlip";
 import SuccessCheck from "./components/SuccessCheck";
-import { isReducedMotion } from "./services/motionPref";
-import { SHEET_OUT_MS } from "./services/motionTimings";
-import {
-  TRANSACTION_FIELD_ORDER,
-  onlyErrors,
-  validateAmount,
-  validateCategory,
-  validateDate,
-  validateOptionalDate,
-  validateTitle,
-  type TransactionFieldErrors
-} from "./services/transactionFormRules";
 import ErrorBoundary from "./components/ErrorBoundary";
 import ScreenFrame from "./components/ScreenFrame";
 
-// The Home list entrance plays once per app session, not on every tab visit.
-let homeListPlayed = false;
-
 export default function App() {
-  const [data, setData] = useState<AppData>(EMPTY_DATA);
-  const [loaded, setLoaded] = useState(false);
-  // null until the saved eye choice is read. Amounts stay hidden until then, so
-  // a person who chose "hide" never sees a flash of their balance on launch.
-  const [balanceChoice, setBalanceChoice] = useState<boolean | null>(null);
-  const balanceVisible = balanceChoice ?? false;
+  const {
+    data,
+    setData,
+    loaded,
+    storageError,
+    setStorageError,
+    dataUnreadable,
+    dataRef,
+    holdCloudRef,
+    undoEntryRef
+  } = useLedger();
 
-  useEffect(() => {
-    let cancelled = false;
+  const { balanceVisible, toggleBalance, money } = useBalanceVisibility();
 
-    void loadBalanceVisible().then(saved => {
-      // A tap on the eye before this finishes wins over the saved value.
-      if (!cancelled) setBalanceChoice(current => current ?? saved);
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  const [showForm, setShowForm] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<Tab>("home");
-  const [analyticsView, setAnalyticsView] = useState<AnalyticsView>("analytics");
-  // Opening Help always remounts it, so it starts fresh at the right place.
-  const [helpStart, setHelpStart] = useState<{ id?: string; n: number }>({ n: 0 });
-  const openHelp = useCallback((tutorialId?: string) => {
-    setHelpStart(current => ({ id: tutorialId, n: current.n + 1 }));
-    setActiveTab("help");
-  }, []);
-
-  // Lets other screens, such as the welcome screen, open the Help Center.
-  useEffect(() => {
-    const onOpen = (event: Event) => openHelp(tutorialIdFromEvent(event));
-
-    window.addEventListener(HELP_OPEN_EVENT, onOpen);
-
-    return () => window.removeEventListener(HELP_OPEN_EVENT, onOpen);
-  }, [openHelp]);
-
-  // The phone's Back button closes the open form first, then returns to Home,
-  // and only then leaves the app.
-  useBackClose(activeTab !== "home", () => setActiveTab("home"));
-
-  // Each tab is built fresh, so it starts at the top. Without this, a screen
-  // opened from a half-scrolled one lands part-way down or gets clamped. It is
-  // instant on purpose: a smooth scroll here would fight the screen fade-in.
-  useLayoutEffect(() => {
-    window.scrollTo(0, 0);
-  }, [activeTab]);
-  useBackClose(showForm, closeForm);
-  const [storageError, setStorageError] = useState("");
-  // True when the saved ledger exists but cannot be read. Nothing is saved then.
-  const [dataUnreadable, setDataUnreadable] = useState(false);
-  const [formType, setFormType] = useState<TransactionType>("income");
-  const [selectedCategory, setSelectedCategory] = useState("");
-  const [selectedSub, setSelectedSub] = useState("");
+  const {
+    activeTab,
+    setActiveTab,
+    analyticsView,
+    setAnalyticsView,
+    helpStart,
+    openHelp
+  } = useAppNavigation();
 
   const backupInputRef = useRef<HTMLInputElement>(null);
-
-  // Inline field errors (shown under each field) and the sheet's exit state.
-  const [fieldErrors, setFieldErrors] = useState<TransactionFieldErrors>({});
-  const [sheetClosing, setSheetClosing] = useState(false);
-  const closeTimerRef = useRef<number | undefined>(undefined);
-  // True once the person has changed anything in the sheet. A tap on the dim
-  // area then does not close it, so half-typed work is not lost by accident.
-  const sheetDirtyRef = useRef(false);
-  const savingRef = useRef(false);
-  const formRef = useRef<HTMLFormElement>(null);
   const [showFilters, setShowFilters] = useState(false);
-
-  // The latest data, readable from event handlers without waiting for a render.
-  const dataRef = useRef<AppData>(data);
-  dataRef.current = data;
-
-  // While an "Undo" toast is showing, changes are saved on this device only.
-  // A delete that gets undone therefore never reaches the cloud or other
-  // devices; once the toast is gone the delete is final and syncs normally.
-  const holdCloudRef = useRef(false);
-  const undoEntryRef = useRef<object | null>(null);
-
-  useEffect(() => {
-    let active = true;
-
-    loadData()
-      .then(saved => {
-        if (active) {
-          setData(
-            settleDeletedIds({
-              ...saved,
-              budgets: saved.budgets || [],
-              teamMembers: saved.teamMembers || [],
-              eventCategories: saved.eventCategories,
-              eventClients: saved.eventClients,
-              cashDistributions: saved.cashDistributions || []
-            })
-          );
-          setLoaded(true);
-        }
-      })
-      .catch(error => {
-        if (!active) return;
-
-        // Keep "loaded" false so no save runs and the stored ledger stays as is.
-        if (error instanceof LocalDataUnreadableError) {
-          setDataUnreadable(true);
-          return;
-        }
-
-        setStorageError("Unable to load saved data.");
-        setLoaded(true);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const { syncState, retrySync } = useCloudSync({
     data,
@@ -206,7 +75,7 @@ export default function App() {
   });
 
   // Tapping a reminder opens the Pending tab.
-  const openPending = useCallback(() => setActiveTab("pending"), []);
+  const openPending = useCallback(() => setActiveTab("pending"), [setActiveTab]);
   useReminderSync(data, dataRef, loaded, openPending);
 
   const {
@@ -247,93 +116,39 @@ export default function App() {
     applyDatePreset
   } = useTransactionFilters(data.transactions, snapshotList);
 
-  // Sub categories of the chosen category. A sub category an old entry still
-  // has, but that was removed from the category, stays selectable so saving
-  // the entry never silently drops it.
-  const formSubOptions = (() => {
-    const names = [
-      ...(data.categories.find(c => c.name === selectedCategory && c.type === formType)
-        ?.subCategories ?? [])
-    ];
-    if (selectedSub && !names.includes(selectedSub)) names.push(selectedSub);
-    return names;
-  })();
+  const { newTransactionIds, listEntering } = useHomeListMotion({
+    loaded,
+    transactions: data.transactions
+  });
 
-  // A main category that has sub categories is a heading: entries use its sub categories.
-  const availableCategories = entryCategories(data.categories, formType);
-
-  // Rows that were not in the list a moment ago (a new entry, or a delete that
-  // was undone) slide in once. Nothing animates while the data first loads.
-  const knownIdsRef = useRef<Set<string> | null>(null);
-
-  const newTransactionIds = useMemo(() => {
-    const known = knownIdsRef.current;
-    if (!known) return new Set<string>();
-
-    return new Set(
-      data.transactions.filter(item => !known.has(item.id)).map(item => item.id)
-    );
-  }, [data.transactions]);
-
-  useEffect(() => {
-    if (!loaded) return;
-    knownIdsRef.current = new Set(data.transactions.map(item => item.id));
-  }, [loaded, data.transactions]);
-
-  // Home list: rows rise in once (first 6), then slide when the sort or the
-  // type filter changes. A saved check shows after a save has committed.
-  const [listEntering, setListEntering] = useState(
-    () => !homeListPlayed && !isReducedMotion()
-  );
-  const [saveCheck, setSaveCheck] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!loaded || !listEntering) return;
-
-    homeListPlayed = true;
-    const timer = window.setTimeout(() => setListEntering(false), 900);
-    return () => window.clearTimeout(timer);
-  }, [loaded, listEntering]);
-
-  // Same output as before. Kept the same function between renders, so the
-  // dashboard and the list rows are not redrawn just because Home re-rendered.
-  const money = useCallback(
-    (amount: number) =>
-      balanceVisible
-        ? `₹${amount.toLocaleString("en-IN", {
-            maximumFractionDigits: 2
-          })}`
-        : "₹••••••",
-    [balanceVisible]
-  );
-
-  function openAddFormOfType(type: TransactionType) {
-    const firstCategory = entryCategories(data.categories, type)[0];
-
-    cancelSheetClose();
-    sheetDirtyRef.current = false;
-    setFieldErrors({});
-    setEditingId(null);
-    setFormType(type);
-    setSelectedCategory(firstCategory?.name || "");
-    setSelectedSub("");
-    setShowForm(true);
-  }
-
-  function openAddForm() {
-    openAddFormOfType("income");
-  }
-
-  function openEditForm(item: Transaction) {
-    cancelSheetClose();
-    sheetDirtyRef.current = false;
-    setFieldErrors({});
-    setEditingId(item.id);
-    setFormType(item.type);
-    setSelectedCategory(item.category);
-    setSelectedSub(item.subCategory || "");
-    setShowForm(true);
-  }
+  const {
+    showForm,
+    editingId,
+    formType,
+    selectedCategory,
+    setSelectedCategory,
+    selectedSub,
+    setSelectedSub,
+    fieldErrors,
+    sheetClosing,
+    formRef,
+    saveCheck,
+    setSaveCheck,
+    editingTransaction,
+    linkedLock,
+    formSubOptions,
+    availableCategories,
+    openAddFormOfType,
+    openAddForm,
+    openEditForm,
+    handleScrimClick,
+    closeForm,
+    changeFormType,
+    saveTransaction,
+    handleFormBlur,
+    handleFormChange,
+    handleSheetKeyDown
+  } = useTransactionSheet({ data, setData, snapshotList });
 
   function openTransactionFromPlanner(transactionId: string) {
     const item = data.transactions.find(row => row.id === transactionId);
@@ -342,205 +157,6 @@ export default function App() {
 
     setActiveTab("home");
     openEditForm(item);
-  }
-
-  // A tap on the dim area closes the sheet only if nothing was changed.
-  function handleScrimClick() {
-    if (sheetDirtyRef.current) {
-      formRef.current?.focus({ preventScroll: true });
-      return;
-    }
-
-    closeForm();
-  }
-
-  function cancelSheetClose() {
-    if (closeTimerRef.current !== undefined) {
-      window.clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = undefined;
-    }
-
-    setSheetClosing(false);
-  }
-
-  /**
-   * Closes the add / edit sheet. Saved data is never held back: by the time
-   * this runs the change is already in state. Only the exit animation (160 ms,
-   * faster than the 280 ms open) plays before the sheet is removed. With
-   * reduced motion it is removed at once.
-   */
-  function closeForm() {
-    if (closeTimerRef.current !== undefined) return;
-
-    sheetDirtyRef.current = false;
-    setFieldErrors({});
-
-    const finish = () => {
-      closeTimerRef.current = undefined;
-      setSheetClosing(false);
-      setEditingId(null);
-      setShowForm(false);
-    };
-
-    if (isReducedMotion()) {
-      finish();
-      return;
-    }
-
-    setSheetClosing(true);
-    closeTimerRef.current = window.setTimeout(finish, SHEET_OUT_MS);
-  }
-
-  function changeFormType(type: TransactionType) {
-    sheetDirtyRef.current = true;
-    setFieldErrors(current => ({ ...current, category: undefined }));
-    setFormType(type);
-
-    const firstCategory = entryCategories(data.categories, type)[0];
-
-    setSelectedCategory(firstCategory?.name || "");
-    setSelectedSub("");
-  }
-
-  /** Shows the errors, and moves focus to the first field that has one. */
-  function showFieldErrors(errors: TransactionFieldErrors) {
-    const found = onlyErrors(errors);
-
-    setFieldErrors(found);
-
-    const first = TRANSACTION_FIELD_ORDER.find(name => found[name]);
-
-    if (first) {
-      formRef.current
-        ?.querySelector<HTMLElement>(`[name="${first}"]`)
-        ?.focus({ preventScroll: false });
-    }
-  }
-
-  function saveTransaction(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (savingRef.current) return;
-
-    const form = new FormData(event.currentTarget);
-    const title = String(form.get("title") || "").trim();
-
-    const titleError = validateTitle(title);
-
-    if (titleError) {
-      showFieldErrors({ title: titleError });
-      return;
-    }
-
-    // Rows slide to make room for, or close the gap after, this save.
-    snapshotList();
-
-    const now = Date.now();
-
-    // Payment-linked income stays in sync with its pending payment:
-    // only the name can change.
-    if (editingId && editingTransaction?.paymentId) {
-      savingRef.current = true;
-
-      setData(current => ({
-        ...current,
-        transactions: current.transactions.map(item =>
-          item.id === editingId ? { ...item, title, updatedAt: now } : item
-        )
-      }));
-
-      closeForm();
-      setSaveCheck(Date.now());
-      window.setTimeout(() => {
-        savingRef.current = false;
-      }, 600);
-      return;
-    }
-
-    const category = String(form.get("category") || "").trim();
-    const subCategory = String(form.get("subCategory") || "").trim() || undefined;
-    const type = form.get("type") === "expense" ? "expense" : "income";
-    const rawAmount = Number(form.get("amount"));
-    const amount = roundMoney(rawAmount);
-    const date = String(form.get("date") || "");
-
-    // A heading-only main category cannot take a new entry. An entry that
-    // already has it (saved before it got sub categories) may keep it.
-    const chosen = data.categories.find(
-      item => item.name === category && item.type === type
-    );
-
-    const categoryExists =
-      Boolean(chosen && !hasChildren(data.categories, chosen.id)) ||
-      category === editingTransaction?.category;
-
-    const optionalDateValue =
-      type === "income" ? String(form.get("eventAttendedDate") || "") : "";
-
-    const errors: TransactionFieldErrors = {
-      amount: validateAmount(String(form.get("amount") ?? "")),
-      category: validateCategory(Boolean(category) && categoryExists),
-      date: validateDate(date),
-      eventAttendedDate: validateOptionalDate(optionalDateValue)
-    };
-
-    if (Object.keys(onlyErrors(errors)).length > 0) {
-      showFieldErrors(errors);
-      return;
-    }
-
-    const eventAttendedDate = optionalDateValue || undefined;
-
-    savingRef.current = true;
-
-    if (editingId) {
-      setData(current => ({
-        ...current,
-        transactions: current.transactions.map(item =>
-          item.id === editingId
-            ? {
-                ...item,
-                title,
-                category,
-                subCategory,
-                amount,
-                type,
-                date,
-                eventAttendedDate,
-                // The form no longer edits this; keep what an existing
-                // entry already has (e.g. set by a pending payment receipt).
-                paymentDate: type === "income" ? item.paymentDate : undefined,
-                updatedAt: now
-              }
-            : item
-        )
-      }));
-    } else {
-      const transaction: Transaction = {
-        id: crypto.randomUUID(),
-        title,
-        category,
-        subCategory,
-        amount,
-        type,
-        date,
-        eventAttendedDate,
-        createdAt: now,
-        updatedAt: now
-      };
-
-      setData(current => ({
-        ...current,
-        transactions: [transaction, ...current.transactions]
-      }));
-    }
-
-    closeForm();
-    setSaveCheck(Date.now());
-
-    window.setTimeout(() => {
-      savingRef.current = false;
-    }, 600);
   }
 
   /** The delete is final: stop holding back the cloud save and sync it. */
@@ -578,90 +194,12 @@ export default function App() {
     onRestored: resetHomeView
   });
 
-  useSheetLifecycle(showForm, formRef, closeTimerRef);
-
-  // Check a field when the person leaves it, not while they are still typing.
-  function handleFormBlur(event: FocusEvent<HTMLFormElement>) {
-    const name = fieldNameOf(event.target);
-
-    if (!isTransactionFieldName(name)) return;
-
-    const message = checkTransactionField(name, event.currentTarget, {
-      categories: data.categories,
-      formType,
-      editingCategory: editingTransaction?.category
-    });
-
-    setFieldErrors(current => ({ ...current, [name]: message || undefined }));
-  }
-
-  // Once a field shows an error, re-check it as it changes so the message
-  // clears the moment the value is fixed.
-  function handleFormChange(event: FormEvent<HTMLFormElement>) {
-    sheetDirtyRef.current = true;
-
-    const name = fieldNameOf(event.target);
-
-    if (!isTransactionFieldName(name) || !fieldErrors[name]) return;
-
-    const message = checkTransactionField(name, event.currentTarget, {
-      categories: data.categories,
-      formType,
-      editingCategory: editingTransaction?.category
-    });
-
-    setFieldErrors(current => ({ ...current, [name]: message || undefined }));
-  }
-
-  // Escape closes the sheet. Tab stays inside it while it is open.
-  function handleSheetKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape") {
-      event.stopPropagation();
-      closeForm();
-      return;
-    }
-
-    if (event.key !== "Tab" || !formRef.current) return;
-
-    trapTab(event, formRef.current);
-  }
-
-  // Creates the transactions for automatic recurring entries that are due.
-  // It runs when the data first loads, when recurring entries change, and when
-  // the app comes back to the front (a new day may have started). Running it
-  // again never creates a duplicate: each occurrence has a fixed id.
-  useEffect(() => {
-    if (!loaded) return;
-
-    const run = () => {
-      const now = Date.now();
-      const { created } = generateAutomatic(dataRef.current, today(), now);
-
-      if (created === 0) return;
-
-      setData(current => generateAutomatic(current, today(), now).data);
-      showToast(
-        created === 1
-          ? "Added 1 recurring transaction"
-          : `Added ${created} recurring transactions`,
-        4000
-      );
-    };
-
-    run();
-
-    const onVisible = () => {
-      if (document.visibilityState === "visible") run();
-    };
-
-    document.addEventListener("visibilitychange", onVisible);
-
-    return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [loaded, data.recurringEntries]);
-
-  const editingTransaction = data.transactions.find(item => item.id === editingId);
-
-  const linkedLock = Boolean(editingTransaction?.paymentId);
+  useRecurringAutoAdd({
+    loaded,
+    recurringEntries: data.recurringEntries,
+    dataRef,
+    setData
+  });
 
   // Recurring entries waiting for the person to add or skip them.
   const recurringDueCount = dueForConfirmation(data.recurringEntries, today()).length;
@@ -734,11 +272,7 @@ export default function App() {
         onRetrySync={retrySync}
         onOpenHelp={() => openHelp()}
         balanceVisible={balanceVisible}
-        onToggleBalance={() => {
-          const next = !balanceVisible;
-          setBalanceChoice(next);
-          void saveBalanceVisible(next);
-        }}
+        onToggleBalance={toggleBalance}
       />
 
       {storageError && (
