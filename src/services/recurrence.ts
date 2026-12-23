@@ -7,6 +7,7 @@
  * monthly entry that starts on 31 Jan falls on 28 Feb, then 31 Mar, 30 Apr,
  * and does not drift to the 28th for good.
  */
+import { daysBetween, pad2 } from "./dates";
 import type { RecurringEntry } from "../types";
 import { round2, sumMoney } from "./money";
 import { stepOf } from "./recurringModel";
@@ -19,8 +20,6 @@ type Shape = Pick<
 /** Most occurrences returned at once when catching up after a long absence. */
 export const MAX_CATCH_UP = 366;
 
-const pad = (value: number) => String(value).padStart(2, "0");
-
 function parts(date: string): [number, number, number] {
   const [year, month, day] = date.split("-").map(Number);
 
@@ -28,10 +27,16 @@ function parts(date: string): [number, number, number] {
 }
 
 const toText = (date: Date) =>
-  `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+  `${date.getUTCFullYear()}-${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())}`;
 
 const daysInMonth = (year: number, month: number) =>
   new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A YYYY-MM-DD text naming a day that exists. */
+export const isRealDate = (value: string | undefined): value is string =>
+  typeof value === "string" && ISO.test(value) && addDays(value, 0) === value;
 
 /** Adds whole days to a date. */
 export function addDays(date: string, days: number): string {
@@ -51,16 +56,10 @@ export function addMonths(date: string, months: number, anchorDay?: number): str
   const targetYear = Math.floor(total / 12);
   const targetMonth = (total % 12) + 1;
 
-  return `${String(targetYear).padStart(4, "0")}-${pad(targetMonth)}-${pad(
+  return `${String(targetYear).padStart(4, "0")}-${pad2(targetMonth)}-${pad2(
     Math.min(wanted, daysInMonth(targetYear, targetMonth))
   )}`;
 }
-
-const dayNumber = (date: string) => {
-  const [year, month, day] = parts(date);
-
-  return Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
-};
 
 /** The date of occurrence number `index` (0 is the start date). */
 export function occurrenceDate(entry: Shape, index: number): string {
@@ -90,7 +89,7 @@ function indexOnOrAfter(entry: Shape, date: string): number {
   if (step.unit === "days" || step.unit === "weeks") {
     const span = every * (step.unit === "weeks" ? 7 : 1);
 
-    estimate = Math.floor((dayNumber(date) - dayNumber(entry.startDate)) / span);
+    estimate = Math.floor(daysBetween(entry.startDate, date) / span);
   } else {
     const [y1, m1] = parts(entry.startDate);
     const [y2, m2] = parts(date);
