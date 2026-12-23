@@ -91,17 +91,7 @@ export default function CashDistribution({
     onDistributionsChange,
     onTeamMembersChange
   });
-  const {
-    formOpen,
-    startNew,
-    openEditEvent,
-    category,
-    setCategory,
-    setSelected,
-    setSelectedClients,
-    memberSearch,
-    setMemberSearch
-  } = form;
+  const { formOpen, startNew, openEditEvent, member, setMember } = form;
 
   const exporter = useCashExport({ distributions, teamMembers });
   const reports = useCashReports({ distributions, teamMembers });
@@ -129,10 +119,10 @@ export default function CashDistribution({
     onCategoriesChange,
     onClientsChange,
     onTeamMembersChange,
-    setSelected,
-    setSelectedClients,
-    category,
-    setCategory,
+    setSelected: next => form.set("selected", next),
+    setSelectedClients: next => form.set("selectedClients", next),
+    category: form.values.category,
+    setCategory: next => form.set("category", next),
     categoryFilter,
     setCategoryFilter
   });
@@ -287,8 +277,8 @@ export default function CashDistribution({
         {/* Team member management */}
         <CashTeamManager
           teamMembers={teamMembers}
-          search={memberSearch}
-          onSearchChange={setMemberSearch}
+          search={member.search}
+          onSearchChange={text => setMember("search", text)}
           onRename={saveTeamMemberEdit}
           onDelete={deleteTeamMember}
         />
