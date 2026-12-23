@@ -14,6 +14,7 @@
  * A partly paid payment past its date is still late.
  */
 import type { PendingPayment } from "../types";
+import { atHour, dateKey } from "./dates";
 import { formatDate, money } from "./format";
 import { remainingAmount } from "./pendingMath";
 import { sumMoney } from "./money";
@@ -36,18 +37,6 @@ export const MAX_REMINDERS = 50;
 
 /** The digest always uses this id, so scheduling it again replaces it. */
 export const DIGEST_ID = 1;
-
-const pad = (value: number) => String(value).padStart(2, "0");
-
-const dateKey = (date: Date) =>
-  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-
-/** The reminder hour on a YYYY-MM-DD day, in the phone's own time zone. */
-function atReminderHour(day: string, hour: number, plusDays = 0): Date {
-  const [year, month, date] = day.split("-").map(Number);
-
-  return new Date(year, month - 1, date + plusDays, hour, 0, 0, 0);
-}
 
 /**
  * A stable whole number for a payment and reminder kind. The phone needs a
@@ -97,7 +86,7 @@ export function buildReminderPlan(
 
     if (item.expectedDate < today) continue; // Late already: see the digest.
 
-    const dueAt = atReminderHour(item.expectedDate, hour);
+    const dueAt = atHour(item.expectedDate, hour);
 
     if (dueAt.getTime() > now.getTime()) {
       plan.push({
@@ -109,7 +98,7 @@ export function buildReminderPlan(
       });
     }
 
-    const lateAt = atReminderHour(item.expectedDate, hour, 1);
+    const lateAt = atHour(item.expectedDate, hour, 1);
 
     plan.push({
       id: reminderId(item.id, "overdue"),
@@ -126,9 +115,9 @@ export function buildReminderPlan(
 
   if (late.length > 0) {
     const nextMorning =
-      atReminderHour(today, hour).getTime() > now.getTime()
-        ? atReminderHour(today, hour)
-        : atReminderHour(today, hour, 1);
+      atHour(today, hour).getTime() > now.getTime()
+        ? atHour(today, hour)
+        : atHour(today, hour, 1);
 
     const total = money(sumMoney(late.map(remainingAmount)));
 
