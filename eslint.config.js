@@ -65,7 +65,7 @@ export default tseslint.config(
       "src/components/{BudgetManager,CategorySheet,FinancialCalendar,Forecast}.tsx",
       "src/components/{RecurringEntries,TechText}.tsx",
       "src/services/{excel,forecast,helpContent,pdfDocuments,pdfWriter}.ts",
-      "src/services/{restore,supabase}.ts"
+      "src/services/restore.ts"
     ],
     rules: { "max-lines": ["error", 1200] }
   },
