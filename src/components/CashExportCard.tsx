@@ -20,38 +20,15 @@ interface Props {
  */
 export default function CashExportCard(props: Props) {
   const { exporter, categoryChoices, categoryLabel, eventClients, yearOptions } = props;
-  const {
-    exportContent,
-    setExportContent,
-    exportTeamAmounts,
-    setExportTeamAmounts,
-    exportMode,
-    setExportMode,
-    exportCategories,
-    setExportCategories,
-    exportClients,
-    setExportClients,
-    exportMemberId,
-    setExportMemberId,
-    exportMemberOptions,
-    exportPeriodChoice,
-    setExportPeriodChoice,
-    exportDay,
-    setExportDay,
-    exportMonth,
-    setExportMonth,
-    exportYear,
-    setExportYear,
-    exportFrom,
-    setExportFrom,
-    exportTo,
-    setExportTo,
-    exportPeriodInvalid,
-    exportNeedsChoice,
-    exportTeamCount,
-    exportSelection,
-    runExport
-  } = exporter;
+  const { set, memberOptions: exportMemberOptions, runExport } = exporter;
+  const { content: exportContent, teamAmounts: exportTeamAmounts } = exporter.choices;
+  const { mode: exportMode, categories: exportCategories } = exporter.choices;
+  const { clients: exportClients, memberId: exportMemberId } = exporter.choices;
+  const { periodChoice: exportPeriodChoice, day: exportDay } = exporter.choices;
+  const { month: exportMonth, year: exportYear } = exporter.choices;
+  const { from: exportFrom, to: exportTo } = exporter.choices;
+  const { periodInvalid: exportPeriodInvalid, needsChoice: exportNeedsChoice } = exporter;
+  const { teamCount: exportTeamCount, selection: exportSelection } = exporter;
   const exportEventCount = exportSelection.events.length;
   const exportLabel = exportSelection.label;
   return (
@@ -73,7 +50,7 @@ export default function CashExportCard(props: Props) {
             id="cash-export-content"
             className="cash-input"
             value={exportContent}
-            onChange={e => setExportContent(e.target.value as "events" | "team")}
+            onChange={e => set("content", e.target.value as "events" | "team")}
           >
             <option value="events">Event details</option>
             <option value="team">Team list</option>
@@ -87,7 +64,7 @@ export default function CashExportCard(props: Props) {
                 id="cash-export-team-amounts"
                 type="checkbox"
                 checked={exportTeamAmounts}
-                onChange={e => setExportTeamAmounts(e.target.checked)}
+                onChange={e => set("teamAmounts", e.target.checked)}
               />{" "}
               Include allocated, paid and pending amounts
             </label>
@@ -100,7 +77,7 @@ export default function CashExportCard(props: Props) {
             id="cash-export-scope"
             className="cash-input"
             value={exportMode}
-            onChange={e => setExportMode(e.target.value as ExportScopeMode)}
+            onChange={e => set("mode", e.target.value as ExportScopeMode)}
           >
             <option value="all">All events</option>
             <option value="category">By category</option>
@@ -126,7 +103,7 @@ export default function CashExportCard(props: Props) {
                     className={`filter-chip${selected ? " filter-chip-active" : ""}`}
                     aria-pressed={selected}
                     onClick={() =>
-                      setExportCategories(current =>
+                      set("categories", current =>
                         current.includes(name)
                           ? current.filter(item => item !== name)
                           : [...current, name]
@@ -161,7 +138,7 @@ export default function CashExportCard(props: Props) {
                     className={`filter-chip${selected ? " filter-chip-active" : ""}`}
                     aria-pressed={selected}
                     onClick={() =>
-                      setExportClients(current =>
+                      set("clients", current =>
                         current.includes(name)
                           ? current.filter(item => item !== name)
                           : [...current, name]
@@ -183,7 +160,7 @@ export default function CashExportCard(props: Props) {
               id="cash-export-member"
               className="cash-input"
               value={exportMemberId}
-              onChange={e => setExportMemberId(e.target.value)}
+              onChange={e => set("memberId", e.target.value)}
             >
               <option value="">Select team member</option>
               {exportMemberOptions.map(person => (
@@ -202,9 +179,7 @@ export default function CashExportCard(props: Props) {
                 id="cash-export-period"
                 className="cash-input"
                 value={exportPeriodChoice}
-                onChange={e =>
-                  setExportPeriodChoice(e.target.value as "all" | PeriodMode)
-                }
+                onChange={e => set("periodChoice", e.target.value as "all" | PeriodMode)}
               >
                 <option value="all">All time</option>
                 <option value="daily">Day</option>
@@ -222,7 +197,7 @@ export default function CashExportCard(props: Props) {
                   className="cash-input"
                   type="date"
                   value={exportDay}
-                  onChange={e => setExportDay(e.target.value)}
+                  onChange={e => set("day", e.target.value)}
                 />
               </div>
             )}
@@ -235,7 +210,7 @@ export default function CashExportCard(props: Props) {
                   className="cash-input"
                   type="month"
                   value={exportMonth}
-                  onChange={e => setExportMonth(e.target.value)}
+                  onChange={e => set("month", e.target.value)}
                 />
               </div>
             )}
@@ -247,7 +222,7 @@ export default function CashExportCard(props: Props) {
                   id="cash-export-year"
                   className="cash-input"
                   value={exportYear}
-                  onChange={e => setExportYear(e.target.value)}
+                  onChange={e => set("year", e.target.value)}
                 >
                   {yearOptions.map(year => (
                     <option key={year} value={year}>
@@ -268,7 +243,7 @@ export default function CashExportCard(props: Props) {
                     type="date"
                     value={exportFrom}
                     max={exportTo || undefined}
-                    onChange={e => setExportFrom(e.target.value)}
+                    onChange={e => set("from", e.target.value)}
                   />
                 </div>
                 <div className="cash-field">
@@ -279,7 +254,7 @@ export default function CashExportCard(props: Props) {
                     type="date"
                     value={exportTo}
                     min={exportFrom || undefined}
-                    onChange={e => setExportTo(e.target.value)}
+                    onChange={e => set("to", e.target.value)}
                   />
                 </div>
               </>
