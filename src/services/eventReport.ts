@@ -8,7 +8,7 @@
  * Money still owed to the team and still to collect from customers is listed
  * apart and never enters profit.
  */
-import type { CashDistribution, Category, PendingPayment, Transaction } from "../types";
+import type { CashDistribution, PendingPayment, Transaction } from "../types";
 import {
   eventProfit,
   expensesOfEvent,
@@ -492,31 +492,3 @@ export const reportProfit = (report: EventReport): number =>
     subMoney(report.profit.revenue, report.profit.teamPaid),
     report.profit.otherExpenses
   );
-
-/**
- * The expense categories with `name` included. If one with that name already
- * exists (ignoring capitals) the same array comes back, so nothing is duplicated.
- */
-export function ensureExpenseCategory(
-  categories: Category[],
-  name: string,
-  now: number,
-  id: string
-): Category[] {
-  const clean = name.trim();
-  const key = clean.toLowerCase();
-
-  if (
-    !key ||
-    categories.some(
-      item => item.type === "expense" && item.name.trim().toLowerCase() === key
-    )
-  ) {
-    return categories;
-  }
-
-  return [
-    ...categories,
-    { id, name: clean, type: "expense", color: "#10b981", icon: "circle", updatedAt: now }
-  ];
-}
