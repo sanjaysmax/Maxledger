@@ -13,6 +13,7 @@ const { db } = vi.hoisted(() => ({
     tables: { ledgers: [] as Row[], ledger_backups: [] as Row[] },
     writes: [] as string[],
     failInsertOn: null as string | null,
+    beforeUpdate: null as (() => void) | null,
     counter: 0
   }
 }));
@@ -56,6 +57,10 @@ vi.mock("@supabase/supabase-js", () => ({
         }
 
         if (op === "update") {
+          // Stands in for another phone saving between the read and this write.
+          db.beforeUpdate?.();
+          db.beforeUpdate = null;
+
           const hit = rows.filter(matches);
 
           hit.forEach(row => Object.assign(row, payload));
@@ -181,6 +186,7 @@ beforeEach(() => {
   db.tables.ledger_backups = [];
   db.writes = [];
   db.failInsertOn = null;
+  db.beforeUpdate = null;
   db.counter = 0;
 });
 
@@ -208,6 +214,20 @@ describe("restoreCloudBackup", () => {
     // It has its own kind, so repeated restores cannot push out manual backups.
     const safety = rowsOf("ledger_backups")[1];
     expect(safety.kind).toBe("pre_restore");
+  });
+
+  it("tries again when another phone saves during the restore", async () => {
+    seedCurrentLedger(CURRENT);
+    const backupId = await seedBackup(OLD);
+    db.beforeUpdate = () => {
+      rowsOf("ledgers")[0].version = 9;
+    };
+
+    await restoreCloudBackup("u1", backupId);
+
+    // Written on top of the newer version, not on the one first read.
+    expect(rowsOf("ledgers")[0].version).toBe(10);
+    expect(transactionIds(rowsOf("ledgers")[0].data)).toEqual(["restored"]);
   });
 
   it("ignores a far-ahead marker already in the cloud and stamps the phone time", async () => {
