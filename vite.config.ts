@@ -86,7 +86,31 @@ export default defineConfig({
           statements: 95,
           branches: 85
         },
-        "src/services/supabase.ts": {
+        "src/services/cloudAuth.ts": {
+          lines: 60,
+          functions: 45,
+          statements: 60,
+          branches: 70
+        },
+        "src/services/cloudStored.ts": {
+          lines: 60,
+          functions: 45,
+          statements: 60,
+          branches: 70
+        },
+        "src/services/cloudLedger.ts": {
+          lines: 60,
+          functions: 45,
+          statements: 60,
+          branches: 70
+        },
+        "src/services/cloudBackups.ts": {
+          lines: 60,
+          functions: 45,
+          statements: 60,
+          branches: 70
+        },
+        "src/services/cloudAccount.ts": {
           lines: 60,
           functions: 45,
           statements: 60,
