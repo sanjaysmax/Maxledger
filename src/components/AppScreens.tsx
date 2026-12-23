@@ -1,7 +1,6 @@
 import { lazy } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import type { Tab } from "../appConfig";
-import type { Budget } from "./BudgetManager";
 import type { AnalyticsView } from "./AnalyticsTab";
 import { exportPendingPaymentsCSV } from "../services/export";
 import { exportBackup } from "../services/backup";
@@ -124,7 +123,7 @@ export default function AppScreens({
           <CategoryManager
             categories={data.categories}
             transactions={data.transactions}
-            budgets={data.budgets as Budget[]}
+            budgets={data.budgets}
             recurringEntries={data.recurringEntries ?? []}
             pendingPayments={data.pendingPayments}
             onChange={handleCategoriesChange}
@@ -140,13 +139,11 @@ export default function AppScreens({
           </section>
 
           <BudgetManager
-            budgets={data.budgets as Budget[]}
+            budgets={data.budgets}
             categories={data.categories}
             transactions={data.transactions}
             onChange={handleBudgetsChange}
-            onExportExcel={() =>
-              void exportBudgetsExcel(data.budgets as Budget[], data.transactions)
-            }
+            onExportExcel={() => void exportBudgetsExcel(data.budgets, data.transactions)}
           />
 
           <RecurringEntries
