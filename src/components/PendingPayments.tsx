@@ -12,7 +12,7 @@ import type { Category, EventClient, PendingPayment, PaymentReceipt } from "../t
 import { splitClients } from "../services/clientList";
 import { confirmAction } from "../services/confirm";
 import { labelWithEmoji } from "../services/emoji";
-import { today } from "../services/format";
+import { today, plural } from "../services/format";
 import { sumMoney } from "../services/money";
 import { pendingEditProblem, type PendingPaymentEdit } from "../services/pendingEdit";
 import {
@@ -22,11 +22,7 @@ import {
   readPendingFields,
   receiptFromForm
 } from "../services/pendingForm";
-import {
-  DEFAULT_INCOME_CATEGORY,
-  plural,
-  rupees as money
-} from "../services/pendingView";
+import { DEFAULT_INCOME_CATEGORY, rupees as money } from "../services/pendingView";
 import CountUp from "./CountUp";
 import { isReducedMotion } from "../services/motionPref";
 import SuccessCheck from "./SuccessCheck";
