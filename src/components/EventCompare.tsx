@@ -1,6 +1,6 @@
 import { memo } from "react";
 import type { CashDistribution, PendingPayment, Transaction } from "../types";
-import { formatDate, money } from "../services/format";
+import { formatDate, money, moneyWithSign } from "../services/format";
 import { compareEvents } from "../services/eventProfit";
 
 interface Props {
@@ -8,8 +8,6 @@ interface Props {
   payments: PendingPayment[];
   transactions: Transaction[];
 }
-
-const signed = (value: number) => (value < 0 ? `-${money(-value)}` : money(value));
 
 /** Events side by side. Only events with linked payments or expenses are listed. */
 function EventCompare({ events, payments, transactions }: Props) {
@@ -49,7 +47,9 @@ function EventCompare({ events, payments, transactions }: Props) {
                 <td>{money(row.revenue)}</td>
                 <td>{money(row.teamPaid)}</td>
                 <td>{money(row.otherExpenses)}</td>
-                <td className={row.profit < 0 ? "ep-loss" : ""}>{signed(row.profit)}</td>
+                <td className={row.profit < 0 ? "ep-loss" : ""}>
+                  {moneyWithSign(row.profit)}
+                </td>
                 <td>{row.margin === null ? "—" : `${row.margin.toFixed(1)}%`}</td>
                 <td>{money(row.outstanding)}</td>
               </tr>
