@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { exportCashDistributionExcel, exportTeamListExcel } from "../services/excel";
 import {
   exportCSV,
@@ -17,6 +17,42 @@ import {
 import { buildTeamList } from "../services/teamList";
 import { showToast } from "../services/toast";
 import type { CashDistribution, TeamMember } from "../types";
+import { useFields } from "./useFields";
+
+interface ExportChoices {
+  mode: ExportScopeMode;
+  /** What is downloaded: the event details, or the team list. */
+  content: "events" | "team";
+  teamAmounts: boolean;
+  /**
+   * "All" exports every date; the others narrow to that period. It is separate from
+   * the Period Summary, so changing it never moves that.
+   */
+  periodChoice: "all" | PeriodMode;
+  day: string;
+  month: string;
+  year: string;
+  from: string;
+  to: string;
+  categories: string[];
+  memberId: string;
+  clients: string[];
+}
+
+const startingChoices = (): ExportChoices => ({
+  mode: "all",
+  content: "events",
+  teamAmounts: false,
+  periodChoice: "all",
+  day: today(),
+  month: today().slice(0, 7),
+  year: today().slice(0, 4),
+  from: `${today().slice(0, 7)}-01`,
+  to: today(),
+  categories: [],
+  memberId: "",
+  clients: []
+});
 
 /** The Export card: what to include, and running the download. */
 export function useCashExport({
@@ -26,121 +62,99 @@ export function useCashExport({
   distributions: CashDistribution[];
   teamMembers: TeamMember[];
 }) {
-  const [exportMode, setExportMode] = useState<ExportScopeMode>("all");
-  // What the Export card downloads: the event details, or the team list.
-  const [exportContent, setExportContent] = useState<"events" | "team">("events");
-  const [exportTeamAmounts, setExportTeamAmounts] = useState(false);
-  // "By period" export: its own Day / Month / Year / Custom range choice, so
-  // changing it never moves the Period Summary above.
-  // "all" exports every date; the other choices narrow the export to that period.
-  const [exportPeriodChoice, setExportPeriodChoice] = useState<"all" | PeriodMode>("all");
-  const exportPeriodMode: PeriodMode =
-    exportPeriodChoice === "all" ? "monthly" : exportPeriodChoice;
-  const [exportDay, setExportDay] = useState(today());
-  const [exportMonth, setExportMonth] = useState(today().slice(0, 7));
-  const [exportYear, setExportYear] = useState(today().slice(0, 4));
-  const [exportFrom, setExportFrom] = useState(`${today().slice(0, 7)}-01`);
-  const [exportTo, setExportTo] = useState(today());
-  const [exportCategories, setExportCategories] = useState<string[]>([]);
-  const [exportMemberId, setExportMemberId] = useState("");
-  const [exportClients, setExportClients] = useState<string[]>([]);
+  const [choices, set] = useFields(startingChoices);
+  const { mode, content, teamAmounts, periodChoice } = choices;
+  const { categories, memberId, clients } = choices;
+  const periodMode: PeriodMode = periodChoice === "all" ? "monthly" : periodChoice;
 
   // People who can be picked for a member export: the current team plus
   // anyone who still appears in event history after being removed.
-  const exportMemberOptions = useMemo(
+  const memberOptions = useMemo(
     () => memberOptionsFor(teamMembers, distributions),
     [teamMembers, distributions]
   );
 
-  const exportPeriodValues = useMemo<PeriodValues>(
-    () => ({
-      day: exportDay,
-      month: exportMonth,
-      year: exportYear,
-      from: exportFrom,
-      to: exportTo
-    }),
-    [exportDay, exportMonth, exportYear, exportFrom, exportTo]
-  );
+  const periodRange = useMemo(() => {
+    const values: PeriodValues = {
+      day: choices.day,
+      month: choices.month,
+      year: choices.year,
+      from: choices.from,
+      to: choices.to
+    };
 
-  const exportPeriodRange = useMemo(
-    () => computePeriodRange(exportPeriodMode, exportPeriodValues),
-    [exportPeriodMode, exportPeriodValues]
-  );
+    return computePeriodRange(periodMode, values);
+  }, [periodMode, choices.day, choices.month, choices.year, choices.from, choices.to]);
 
-  const exportSelection = useMemo(
+  const selection = useMemo(
     () =>
       scopeEventsInPeriod(
         distributions,
         {
-          mode: exportMode,
+          mode,
           category: "",
-          categories: exportCategories,
-          memberId: exportMemberId,
-          clients: exportClients,
-          memberName: exportMemberOptions.find(person => person.id === exportMemberId)
-            ?.name
+          categories,
+          memberId,
+          clients,
+          memberName: memberOptions.find(person => person.id === memberId)?.name
         },
-        exportPeriodChoice === "all" ? null : exportPeriodRange
+        periodChoice === "all" ? null : periodRange
       ),
     [
       distributions,
-      exportMode,
-      exportPeriodChoice,
-      exportPeriodRange,
-      exportCategories,
-      exportMemberId,
-      exportClients,
-      exportMemberOptions
+      mode,
+      periodChoice,
+      periodRange,
+      categories,
+      memberId,
+      clients,
+      memberOptions
     ]
   );
 
-  const exportTeamCount = useMemo(
-    () => buildTeamList(exportSelection.events).length,
-    [exportSelection]
-  );
+  const teamCount = useMemo(() => buildTeamList(selection.events).length, [selection]);
 
-  const exportPeriodInvalid = exportPeriodChoice !== "all" && exportPeriodRange.invalid;
+  const periodInvalid = periodChoice !== "all" && periodRange.invalid;
 
-  const exportNeedsChoice =
-    (exportMode === "category" && exportCategories.length === 0) ||
-    (exportMode === "member" && !exportMemberId) ||
-    (exportMode === "client" && exportClients.length === 0) ||
-    exportPeriodInvalid;
+  const needsChoice =
+    (mode === "category" && categories.length === 0) ||
+    (mode === "member" && !memberId) ||
+    (mode === "client" && clients.length === 0) ||
+    periodInvalid;
 
   function runExport(kind: "excel" | "pdf" | "csv") {
-    if (exportNeedsChoice) {
+    if (needsChoice) {
       showToast(
-        exportPeriodInvalid
-          ? `Choose a valid ${exportPeriodChoice === "custom" ? "date range" : "period"} to export.`
-          : exportMode === "category"
+        periodInvalid
+          ? `Choose a valid ${periodChoice === "custom" ? "date range" : "period"} to export.`
+          : mode === "category"
             ? "Pick at least one category to export."
-            : exportMode === "client"
+            : mode === "client"
               ? "Pick at least one client to export."
               : "Pick a team member to export."
       );
       return;
     }
 
-    if (exportSelection.events.length === 0) {
+    if (selection.events.length === 0) {
       showToast("No events match this selection.");
       return;
     }
 
-    const { events, label } = exportSelection;
+    const { events, label } = selection;
 
-    if (exportContent === "team") {
-      if (exportTeamCount === 0) {
+    if (content === "team") {
+      if (teamCount === 0) {
         showToast("No team members in this selection.");
         return;
       }
 
       if (kind === "excel") {
-        void exportTeamListExcel(events, label, exportTeamAmounts);
+        void exportTeamListExcel(events, label, teamAmounts);
       } else if (kind === "pdf") {
-        void exportTeamListPdf(events, label, exportTeamAmounts);
+        void exportTeamListPdf(events, label, teamAmounts);
       } else {
-        void exportTeamListCsv(events, label, exportTeamAmounts);
+        void exportTeamListCsv(events, label, teamAmounts);
       }
 
       return;
@@ -156,38 +170,13 @@ export function useCashExport({
   }
 
   return {
-    exportMode,
-    setExportMode,
-    exportContent,
-    setExportContent,
-    exportTeamAmounts,
-    setExportTeamAmounts,
-    exportPeriodChoice,
-    setExportPeriodChoice,
-    exportDay,
-    setExportDay,
-    exportMonth,
-    setExportMonth,
-    exportYear,
-    setExportYear,
-    exportFrom,
-    setExportFrom,
-    exportTo,
-    setExportTo,
-    exportCategories,
-    setExportCategories,
-    exportMemberId,
-    setExportMemberId,
-    exportClients,
-    setExportClients,
-    exportPeriodMode,
-    exportMemberOptions,
-    exportPeriodValues,
-    exportPeriodRange,
-    exportSelection,
-    exportTeamCount,
-    exportPeriodInvalid,
-    exportNeedsChoice,
+    choices,
+    set,
+    memberOptions,
+    selection,
+    teamCount,
+    periodInvalid,
+    needsChoice,
     runExport
   };
 }
