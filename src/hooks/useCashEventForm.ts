@@ -160,9 +160,7 @@ export function useCashEventForm({
 
   return {
     formOpen,
-    setFormOpen,
     editingId,
-    setEditingId,
     eventName,
     setEventName,
     eventDate,
