@@ -157,10 +157,13 @@ install, including the Play app signing SHA-1 if you publish on Google Play.
 
 ## Project layout
 
+Layers and rules: [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ```
 src/
   App.tsx            app shell and tabs
   components/        screens and widgets
+  hooks/             screen state and actions
   services/          data, sync, backup, export and money logic (unit tested)
   styles/            CSS
   types.ts           data types
