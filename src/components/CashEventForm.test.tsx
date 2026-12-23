@@ -13,7 +13,7 @@ const addMemberButton = () =>
 function show() {
   const onToggleMember = vi.fn();
   const onAddTeamMember = vi.fn();
-  const props: ComponentProps<typeof CashEventForm> = {
+  const form = {
     editingId: "e1",
     eventName: "Wedding",
     setEventName: vi.fn(),
@@ -27,8 +27,6 @@ function show() {
     setCategory: vi.fn(),
     customCategory: "",
     setCustomCategory: vi.fn(),
-    categoryChoices: [],
-    categoryLabel: name => name,
     inTime: "",
     setInTime: vi.fn(),
     outTime: "",
@@ -40,14 +38,8 @@ function show() {
     total: "",
     setTotal: vi.fn(),
     customTotal: 300,
-    eventClients: [],
     selectedClients: [],
     setSelectedClients: vi.fn(),
-    onCreateClient: vi.fn(),
-    teamMembers: [
-      { id: "m1", name: "Ravi" },
-      { id: "m2", name: "Meena" }
-    ] as ComponentProps<typeof CashEventForm>["teamMembers"],
     selected: ["m1"],
     amounts: { m1: "300" },
     setAmounts: vi.fn(),
@@ -55,10 +47,21 @@ function show() {
     setMemberSearch: vi.fn(),
     newMemberName: "",
     setNewMemberName: vi.fn(),
-    onAddTeamMember,
-    onToggleMember,
-    onSave: vi.fn(),
-    onCancel: vi.fn()
+    addTeamMember: onAddTeamMember,
+    toggleMember: onToggleMember,
+    saveEvent: vi.fn(),
+    resetForm: vi.fn()
+  } as unknown as ComponentProps<typeof CashEventForm>["form"];
+  const props: ComponentProps<typeof CashEventForm> = {
+    form,
+    categoryChoices: [],
+    categoryLabel: name => name,
+    eventClients: [],
+    onCreateClient: vi.fn(),
+    teamMembers: [
+      { id: "m1", name: "Ravi" },
+      { id: "m2", name: "Meena" }
+    ] as ComponentProps<typeof CashEventForm>["teamMembers"]
   };
   render(<CashEventForm {...props} />);
   return { onToggleMember, onAddTeamMember };
