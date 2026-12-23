@@ -1,5 +1,4 @@
 import { lazy } from "react";
-import type { Dispatch, SetStateAction } from "react";
 import type { Tab } from "../appConfig";
 import type { AnalyticsView } from "./AnalyticsTab";
 import { exportPendingPaymentsCSV } from "../services/export";
@@ -10,7 +9,6 @@ import {
   exportFullDataExcel
 } from "../services/excel";
 import { exportPendingPaymentsPdf } from "../services/pendingReport";
-import { applyPendingEdit } from "../services/pendingEdit";
 import { ensureEventClients } from "../services/eventClients";
 import type { useDataHandlers } from "../hooks/useDataHandlers";
 import type { AppData } from "../types";
@@ -26,30 +24,19 @@ const DistributionTab = lazy(() => import("./DistributionTab"));
 const SettingsScreen = lazy(() => import("./SettingsScreen"));
 const HelpCenter = lazy(() => import("./HelpCenter"));
 
-type Handlers = ReturnType<typeof useDataHandlers>;
-
 type Props = {
   activeTab: Tab;
   data: AppData;
-  setData: Dispatch<SetStateAction<AppData>>;
   analyticsView: AnalyticsView;
   onAnalyticsViewChange: (view: AnalyticsView) => void;
   helpStart: { id?: string; n: number };
-  handlePendingChange: Handlers["handlePendingChange"];
-  handleReceive: Handlers["handleReceive"];
-  handleCategoriesChange: Handlers["handleCategoriesChange"];
-  handleBudgetsChange: Handlers["handleBudgetsChange"];
-  handleRecurringChange: Handlers["handleRecurringChange"];
-  handleRecurringConfirm: Handlers["handleRecurringConfirm"];
-  handleRecurringSkip: Handlers["handleRecurringSkip"];
-  handleDistributionsChange: Handlers["handleDistributionsChange"];
+  // Every change to the ledger goes through these.
+  handlers: ReturnType<typeof useDataHandlers>;
   deletePendingPayment: (id: string) => void;
   openTransactionFromPlanner: (transactionId: string) => void;
   onOpenSettings: () => void;
   onOpenHelp: () => void;
   onRestoreFile: () => void;
-  // Called after a restore from Settings, to go back to a clean Home.
-  onRestored: () => void;
 };
 
 // Every screen except Home: pending, categories, budgets, analytics,
@@ -57,24 +44,15 @@ type Props = {
 export default function AppScreens({
   activeTab,
   data,
-  setData,
   analyticsView,
   onAnalyticsViewChange,
   helpStart,
-  handlePendingChange,
-  handleReceive,
-  handleCategoriesChange,
-  handleBudgetsChange,
-  handleRecurringChange,
-  handleRecurringConfirm,
-  handleRecurringSkip,
-  handleDistributionsChange,
+  handlers,
   deletePendingPayment,
   openTransactionFromPlanner,
   onOpenSettings,
   onOpenHelp,
-  onRestoreFile,
-  onRestored
+  onRestoreFile
 }: Props) {
   return (
     <>
@@ -84,25 +62,10 @@ export default function AppScreens({
             payments={data.pendingPayments}
             categories={data.categories}
             eventClients={ensureEventClients(data)}
-            onCreateClient={name =>
-              setData(current => {
-                const now = Date.now();
-                return {
-                  ...current,
-                  eventClients: [
-                    ...ensureEventClients(current),
-                    { id: crypto.randomUUID(), name, createdAt: now, updatedAt: now }
-                  ]
-                };
-              })
-            }
-            onChange={handlePendingChange}
-            onReceive={handleReceive}
-            onEdit={(paymentId, changes) =>
-              setData(current =>
-                applyPendingEdit(current, paymentId, changes, Date.now())
-              )
-            }
+            onCreateClient={handlers.handleCreateClient}
+            onChange={handlers.handlePendingChange}
+            onReceive={handlers.handleReceive}
+            onEdit={handlers.handlePendingEdit}
             onDelete={deletePendingPayment}
             onExportExcel={items => void exportPendingPaymentsExcel(items)}
             onExportPdf={(items, label) =>
@@ -126,7 +89,7 @@ export default function AppScreens({
             budgets={data.budgets}
             recurringEntries={data.recurringEntries ?? []}
             pendingPayments={data.pendingPayments}
-            onChange={handleCategoriesChange}
+            onChange={handlers.handleCategoriesChange}
           />
         </section>
       )}
@@ -142,7 +105,7 @@ export default function AppScreens({
             budgets={data.budgets}
             categories={data.categories}
             transactions={data.transactions}
-            onChange={handleBudgetsChange}
+            onChange={handlers.handleBudgetsChange}
             onExportExcel={() => void exportBudgetsExcel(data.budgets, data.transactions)}
           />
 
@@ -150,9 +113,9 @@ export default function AppScreens({
             entries={data.recurringEntries ?? []}
             categories={data.categories}
             accounts={data.accounts}
-            onChange={handleRecurringChange}
-            onConfirm={handleRecurringConfirm}
-            onSkip={handleRecurringSkip}
+            onChange={handlers.handleRecurringChange}
+            onConfirm={handlers.handleRecurringConfirm}
+            onSkip={handlers.handleRecurringSkip}
           />
         </section>
       )}
@@ -162,19 +125,14 @@ export default function AppScreens({
           data={data}
           view={analyticsView}
           onViewChange={onAnalyticsViewChange}
-          onReceive={handleReceive}
+          onReceive={handlers.handleReceive}
           onOpenTransaction={openTransactionFromPlanner}
           onOpenSettings={onOpenSettings}
         />
       )}
 
       {activeTab === "distribution" && (
-        <DistributionTab
-          data={data}
-          setData={setData}
-          onDistributionsChange={handleDistributionsChange}
-          onPendingPaymentsChange={handlePendingChange}
-        />
+        <DistributionTab data={data} handlers={handlers} />
       )}
 
       {activeTab === "settings" && (
@@ -189,19 +147,7 @@ export default function AppScreens({
             onExportExcel={() => void exportFullDataExcel(data)}
             onBackupFile={() => exportBackup(data)}
             onRestoreFile={onRestoreFile}
-            onRestore={restoredData => {
-              setData({
-                ...restoredData,
-                budgets: restoredData.budgets || [],
-                teamMembers: restoredData.teamMembers || [],
-                eventCategories: restoredData.eventCategories,
-                eventClients: restoredData.eventClients,
-                cashDistributions: restoredData.cashDistributions || [],
-                deletedTransactionIds: restoredData.deletedTransactionIds || []
-              });
-
-              onRestored();
-            }}
+            onRestore={handlers.restoreLedger}
           />
         </section>
       )}
