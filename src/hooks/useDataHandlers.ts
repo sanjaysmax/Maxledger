@@ -1,8 +1,9 @@
 import type { ChangeEvent, Dispatch, MutableRefObject, SetStateAction } from "react";
 import { exportBackup } from "../services/backup";
 import { confirmAction } from "../services/confirm";
-import { nextRestoreEpoch, withDeletedPayments } from "../services/dataMerge";
-import { withDeleted } from "../services/deletedIds";
+import { nextRestoreEpoch } from "../services/dataMerge";
+import * as ledger from "../services/ledgerChanges";
+import { applyPendingEdit } from "../services/pendingEdit";
 import { today } from "../services/format";
 import { receivePayment } from "../services/pendingActions";
 import { confirmOccurrence, skipOccurrence } from "../services/recurringGenerate";
@@ -16,11 +17,16 @@ import type {
   Budget,
   CashDistribution as DistributionRecord,
   DashboardPreferences,
+  EventCategory,
+  EventClient,
   PaymentReceipt,
   PendingPayment,
   RecurringEntry,
+  TeamMember,
   Transaction
 } from "../types";
+
+type PendingEditChanges = Parameters<typeof applyPendingEdit>[2];
 
 type Options = {
   setData: Dispatch<SetStateAction<AppData>>;
@@ -41,15 +47,7 @@ export function useDataHandlers({
   function handleDistributionsChange(items: DistributionRecord[]) {
     const before = dataRef.current;
 
-    const after: AppData = {
-      ...before,
-      cashDistributions: items,
-      deletedTransactionIds: withDeletedPayments(
-        withDeleted(before, before.cashDistributions, items),
-        before.cashDistributions,
-        items
-      )
-    };
+    const after = ledger.changeDistributions(before, items);
 
     const removal = describeRemoval(before, after);
 
@@ -61,15 +59,17 @@ export function useDataHandlers({
       return;
     }
 
-    setData(current => ({
-      ...current,
-      cashDistributions: items,
-      deletedTransactionIds: withDeletedPayments(
-        withDeleted(current, current.cashDistributions, items),
-        current.cashDistributions,
-        items
-      )
-    }));
+    setData(current => ledger.changeDistributions(current, items));
+  }
+
+  /**
+   * The last step of every restore, from a file or from the cloud. The restored
+   * copy replaces the ledger, so a pending undo no longer applies.
+   */
+  function restoreLedger(restored: AppData) {
+    dismissToast();
+    setData(ledger.withListDefaults(restored));
+    onRestored();
   }
 
   async function handleRestore(event: ChangeEvent<HTMLInputElement>) {
@@ -109,17 +109,12 @@ export function useDataHandlers({
           if (!goOn) return;
         }
 
-        // A restore replaces everything, so a pending undo no longer applies.
-        dismissToast();
-
         // The restore marker must beat the one already here, even if this
         // phone's clock is behind.
-        setData({
+        restoreLedger({
           ...backup.data,
           restoreEpoch: nextRestoreEpoch([current.restoreEpoch, backup.data.restoreEpoch])
         });
-
-        onRestored();
 
         showToast(
           backup.skipped > 0
@@ -139,10 +134,40 @@ export function useDataHandlers({
   }
 
   function handlePendingChange(payments: PendingPayment[]) {
-    setData(current => ({
-      ...current,
-      pendingPayments: payments
-    }));
+    setData(current => ledger.changePendingPayments(current, payments));
+  }
+
+  function handlePendingEdit(paymentId: string, changes: PendingEditChanges) {
+    setData(current => applyPendingEdit(current, paymentId, changes, Date.now()));
+  }
+
+  function handleCreateClient(name: string) {
+    setData(current => ledger.addClient(current, name, Date.now(), crypto.randomUUID()));
+  }
+
+  function handleClientsChange(
+    clients: EventClient[],
+    distributions: DistributionRecord[],
+    payments?: PendingPayment[]
+  ) {
+    setData(current => ledger.changeClients(current, clients, distributions, payments));
+  }
+
+  function handleEventCategoriesChange(
+    categories: EventCategory[],
+    distributions: DistributionRecord[]
+  ) {
+    setData(current => ledger.changeEventCategories(current, categories, distributions));
+  }
+
+  function handleTeamMembersChange(members: TeamMember[]) {
+    setData(current => ledger.changeTeamMembers(current, members));
+  }
+
+  function handleEventExpense(expense: Transaction) {
+    setData(current =>
+      ledger.addEventExpense(current, expense, Date.now(), crypto.randomUUID())
+    );
   }
 
   function handleCategoriesChange(
@@ -152,35 +177,24 @@ export function useDataHandlers({
     recurringEntries: RecurringEntry[],
     pendingPayments: PendingPayment[]
   ) {
-    setData(current => ({
-      ...current,
-      categories,
-      transactions,
-      budgets,
-      recurringEntries,
-      pendingPayments,
-      deletedTransactionIds: withDeleted(current, current.categories, categories)
-    }));
+    setData(current =>
+      ledger.changeCategories(
+        current,
+        categories,
+        transactions,
+        budgets,
+        recurringEntries,
+        pendingPayments
+      )
+    );
   }
 
   function handleBudgetsChange(budgets: Budget[]) {
-    setData(current => ({
-      ...current,
-      budgets,
-      deletedTransactionIds: withDeleted(current, current.budgets, budgets)
-    }));
+    setData(current => ledger.changeBudgets(current, budgets));
   }
 
   function handleRecurringChange(recurringEntries: RecurringEntry[]) {
-    setData(current => ({
-      ...current,
-      recurringEntries,
-      deletedTransactionIds: withDeleted(
-        current,
-        current.recurringEntries,
-        recurringEntries
-      )
-    }));
+    setData(current => ledger.changeRecurringEntries(current, recurringEntries));
   }
 
   function handleRecurringConfirm(entryId: string, dueDate: string) {
@@ -197,7 +211,7 @@ export function useDataHandlers({
   }
 
   function handleDashboardPreferences(preferences: DashboardPreferences) {
-    setData(current => ({ ...current, dashboardPreferences: preferences }));
+    setData(current => ledger.changeDashboardPreferences(current, preferences));
   }
 
   function handleReceive(paymentId: string, receipt: PaymentReceipt, category?: string) {
@@ -213,7 +227,14 @@ export function useDataHandlers({
   return {
     handleDistributionsChange,
     handleRestore,
+    restoreLedger,
     handlePendingChange,
+    handlePendingEdit,
+    handleCreateClient,
+    handleClientsChange,
+    handleEventCategoriesChange,
+    handleTeamMembersChange,
+    handleEventExpense,
     handleCategoriesChange,
     handleBudgetsChange,
     handleRecurringChange,
