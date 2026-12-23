@@ -1,3 +1,4 @@
+import { daysBetween } from "./dates";
 import type { PendingPayment } from "../types";
 import { formatDate } from "./format";
 import { localToday, type PendingStatusKey } from "./pendingMath";
@@ -12,14 +13,9 @@ export const rupees = (amount: number): string =>
 export const plural = (count: number, word: string): string =>
   `${count} ${word}${count === 1 ? "" : "s"}`;
 
-const dayNumber = (iso: string): number => {
-  const [year, month, day] = iso.split("-").map(Number);
-  return Math.round(Date.UTC(year, month - 1, day) / 86400000);
-};
-
 /** Whole days from `todayIso` to the date. Negative means the date has passed. */
 export const daysUntil = (iso: string, todayIso: string = localToday()): number =>
-  dayNumber(iso) - dayNumber(todayIso);
+  daysBetween(todayIso, iso);
 
 /** How much of the expected amount has arrived, 0 to 100. Display only. */
 export function progressPercent(expected: number, received: number): number {
