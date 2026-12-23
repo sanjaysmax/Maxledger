@@ -51,6 +51,42 @@ export default tseslint.config(
     languageOptions: { globals: globals.node }
   },
 
+  // Layers and size. See ARCHITECTURE.md. Import loops are checked by
+  // src/architecture.test.ts.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/**/*.test.{ts,tsx}"],
+    rules: { "max-lines": ["error", 600] }
+  },
+  {
+    // Already longer than 600 lines when the limit was added. Shrink these, and
+    // take a file off the list once it fits. Never add to the list.
+    files: [
+      "src/components/{BudgetManager,CategorySheet,FinancialCalendar,Forecast}.tsx",
+      "src/components/{RecurringEntries,TechText}.tsx",
+      "src/services/{excel,forecast,helpContent,pdfDocuments,pdfWriter}.ts",
+      "src/services/{restore,supabase}.ts"
+    ],
+    rules: { "max-lines": ["error", 1200] }
+  },
+  {
+    files: ["src/services/**/*.{ts,tsx}"],
+    ignores: ["src/services/**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/components/**", "**/hooks/**", "**/App"],
+              message: "A service must not import the screen. See ARCHITECTURE.md."
+            }
+          ]
+        }
+      ]
+    }
+  },
+
   // Must stay last: turns off style rules that Prettier handles.
   prettier
 );
