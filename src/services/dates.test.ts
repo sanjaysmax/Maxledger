@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atHour, daysBetween, pad2 } from "./dates";
+import { atHour, dateKey, daysBetween, pad2 } from "./dates";
 import { isRealDate } from "./recurrence";
 
 describe("shared date helpers", () => {
@@ -25,5 +25,11 @@ describe("shared date helpers", () => {
     expect(isRealDate("2026-13-01")).toBe(false);
     expect(isRealDate("1 March")).toBe(false);
     expect(isRealDate(undefined)).toBe(false);
+  });
+});
+
+describe("dateKey", () => {
+  it("writes the local date as YYYY-MM-DD", () => {
+    expect(dateKey(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
   });
 });
