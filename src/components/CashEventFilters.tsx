@@ -1,7 +1,7 @@
 import FilterChips, { type FilterChip } from "./FilterChips";
 import { NO_CATEGORY } from "../services/eventCategories";
 import type { PaymentFilter } from "../services/distributionMath";
-import type { useCashEventFilters } from "../hooks/useCashEventFilters";
+import type { CashEventFiltersState } from "../hooks/useCashEventFilters";
 import type { TeamMember } from "../types";
 
 const PAYMENT_CHIPS: FilterChip<PaymentFilter>[] = [
@@ -15,7 +15,7 @@ interface Props {
   /** How many events pass the filters now. */
   eventCount: number;
   /** Search, filters, sort order and the chips for the filters that are on. */
-  filters: ReturnType<typeof useCashEventFilters>;
+  filters: CashEventFiltersState;
   teamMembers: TeamMember[];
   categoryChoices: string[];
   categoryLabel: (name: string) => string;
