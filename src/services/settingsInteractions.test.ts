@@ -182,7 +182,7 @@ describe("cloud backup and restore", () => {
 
     confirm.confirmAction.mockResolvedValue(true);
     await tap(restoreButton());
-    expect(cloud.restoreCloudBackup).toHaveBeenCalledWith("u1", "b1");
+    expect(cloud.restoreCloudBackup).toHaveBeenCalledWith("u1", "b1", data);
     expect(onRestore).toHaveBeenCalledWith(data);
     expect(host.textContent).toContain("Backup restored successfully.");
   });
