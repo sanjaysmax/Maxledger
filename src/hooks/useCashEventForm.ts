@@ -9,7 +9,7 @@ import { today } from "../services/format";
 import { sumMoney } from "../services/money";
 import { showToast } from "../services/toast";
 import type { CashDistribution, TeamMember } from "../types";
-import { useFields } from "./useFields";
+import { useFields, type SetField } from "./useFields";
 
 const makeId = () => crypto.randomUUID();
 
@@ -33,6 +33,26 @@ const blankEvent = (): EventFormValues => ({
 /** Typed text that helps pick members and is not saved with the event. */
 const blankMember = () => ({ newName: "", search: "" });
 
+type MemberDraft = ReturnType<typeof blankMember>;
+
+/** What the event form may use. */
+export interface CashEventFormState {
+  formOpen: boolean;
+  editingId: string | null;
+  /** Everything saved with the event, changed with `set`. */
+  values: EventFormValues;
+  set: SetField<EventFormValues>;
+  member: MemberDraft;
+  setMember: SetField<MemberDraft>;
+  customTotal: number;
+  resetForm: () => void;
+  startNew: () => void;
+  toggleMember: (id: string) => void;
+  addTeamMember: () => void;
+  openEditEvent: (event: CashDistribution) => void;
+  saveEvent: (event: FormEvent<HTMLFormElement>) => void;
+}
+
 /** The add / edit event form: what is typed, and opening, saving and closing it. */
 export function useCashEventForm({
   distributions,
@@ -46,7 +66,7 @@ export function useCashEventForm({
   categoryChoices: string[];
   onDistributionsChange: (items: CashDistribution[]) => void;
   onTeamMembersChange: (items: TeamMember[]) => void;
-}) {
+}): CashEventFormState {
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
