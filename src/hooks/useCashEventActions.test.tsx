@@ -56,7 +56,7 @@ describe("useCashEventActions", () => {
     confirmAction.mockResolvedValue(true);
     const { hook, saved } = setup();
 
-    await act(() => hook.current.payAllPendingMembers(event));
+    await act(() => hook.current.card.payAll(event));
 
     const [asha, bala] = saved()[0].members;
     expect(asha.payments.map(item => item.amount)).toEqual([200, 300]);
@@ -67,7 +67,7 @@ describe("useCashEventActions", () => {
     confirmAction.mockResolvedValue(false);
     const { hook, onChange } = setup();
 
-    await act(() => hook.current.payAllPendingMembers(event));
+    await act(() => hook.current.card.payAll(event));
 
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -75,7 +75,7 @@ describe("useCashEventActions", () => {
   it("a duplicate starts unpaid, with new ids, and keeps the original", () => {
     const { hook, saved } = setup();
 
-    act(() => hook.current.duplicateEvent(event));
+    act(() => hook.current.card.duplicate(event));
 
     const [copy, original] = saved();
     expect(original).toBe(event);
@@ -83,13 +83,13 @@ describe("useCashEventActions", () => {
     expect(copy.eventName).toBe("Wedding (Copy)");
     expect(copy.members.flatMap(member => member.payments)).toEqual([]);
     expect(copy.members.map(member => member.id)).not.toContain("m1");
-    expect(hook.current.expandedEventId).toBe(copy.id);
+    expect(hook.current.open.expandedEventId).toBe(copy.id);
   });
 
   it("deleting one payment leaves the others", () => {
     const { hook, saved } = setup();
 
-    act(() => hook.current.deletePayment("e1", "m1", "p1"));
+    act(() => hook.current.card.deletePayment("e1", "m1", "p1"));
 
     expect(saved()[0].members.map(member => member.payments.length)).toEqual([0, 1]);
   });
