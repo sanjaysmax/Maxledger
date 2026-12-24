@@ -11,7 +11,7 @@ import { shouldLockAfterAway, type AwayMark } from "../services/appLockMath";
 import { monotonicNowMs } from "../services/secureClock";
 import { authenticateBiometric } from "../services/biometric";
 import { confirmAction } from "../services/confirm";
-import { auth, logout } from "../services/supabase";
+import { signedInUser, signOut } from "../services/account";
 import { setGuestMode } from "../services/guestMode";
 import { wipeLocalDataForUser } from "../services/accountDeletion";
 
@@ -258,7 +258,7 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
   }, [locked, press]);
 
   async function forgot() {
-    const isGuest = !auth.currentUser;
+    const isGuest = !signedInUser();
 
     const ok = await confirmAction(
       isGuest
@@ -274,9 +274,9 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
     if (!ok) return;
 
     try {
-      await logout();
+      await signOut();
 
-      if (!auth.currentUser) {
+      if (!signedInUser()) {
         // A guest has no account to protect the ledger, so the lock may only
         // be removed after the guest ledger is gone from this phone.
         await setGuestMode(false);
