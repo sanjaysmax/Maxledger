@@ -59,12 +59,6 @@ export default tseslint.config(
     rules: { "max-lines": ["error", 600] }
   },
   {
-    // Already longer than 600 lines when the limit was added. Shrink these, and
-    // take a file off the list once it fits. Never add to the list.
-    files: ["src/components/TechText.tsx"],
-    rules: { "max-lines": ["error", 1200] }
-  },
-  {
     files: ["src/services/**/*.{ts,tsx}"],
     ignores: ["src/services/**/*.test.{ts,tsx}"],
     rules: {
