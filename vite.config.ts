@@ -34,14 +34,27 @@ export default defineConfig({
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
     coverage: {
       provider: "v8",
-      include: ["src/services/**/*.ts"],
+      include: ["src/{services,hooks,components}/**/*.{ts,tsx}"],
       exclude: ["src/**/*.test.ts", "src/**/*.test.tsx"],
       reporter: ["text-summary", "lcov"],
       // Coverage targets. The build fails if a file drops below its target.
       // Money, saved-data and backup code is held to a high bar because a
-      // bug there changes people's figures. Screens, Firebase and PDF
-      // drawing need a device or a browser, so they have no target here.
+      // bug there changes people's figures. Hooks and screens have a floor
+      // for the folder as a whole, set just under today's figure. It stops
+      // coverage falling; raise it as tests are added.
       thresholds: {
+        "src/hooks/**/*.{ts,tsx}": {
+          lines: 73,
+          functions: 63,
+          statements: 68,
+          branches: 53
+        },
+        "src/components/**/*.{ts,tsx}": {
+          lines: 55,
+          functions: 38,
+          statements: 53,
+          branches: 43
+        },
         "src/services/money/money.ts": {
           lines: 95,
           functions: 95,
