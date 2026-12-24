@@ -3,7 +3,7 @@ import EmptyState from "./EmptyState";
 import { money } from "../services/format";
 import { sumMoney } from "../services/money";
 import type { PeriodMode } from "../services/periodRange";
-import type { useCashReports } from "../hooks/useCashReports";
+import type { CashReportsState } from "../hooks/useCashReports";
 
 export type ReportTab = "members" | "events";
 
@@ -19,7 +19,7 @@ export interface MemberReport {
 
 interface Props {
   /** The report tab, the period choice and the figures for them. */
-  reports: ReturnType<typeof useCashReports>;
+  reports: CashReportsState;
 }
 
 /**
