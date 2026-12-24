@@ -144,3 +144,87 @@ describe("coverage targets", () => {
     expect(targets.filter(file => !existsSync(file))).toEqual([]);
   });
 });
+
+// Each folder in components is one area of the app. An area uses its own files
+// and `shared`; anything two areas need moves to `shared`.
+const FRAME = ["AppHeader.tsx", "AppScreens.tsx", "BottomNav.tsx", "ScreenFrame.tsx"];
+
+/** What each folder may import besides itself. */
+const MAY_IMPORT: Record<string, string[]> = {
+  analytics: ["planner", "shared"], // the Analytics tab hosts the Planner
+  auth: ["shared"],
+  cash: ["shared"],
+  categories: ["shared"],
+  home: ["shared"],
+  pending: ["shared"],
+  planner: ["shared"],
+  settings: ["shared"],
+  shared: []
+};
+
+/** The folder of a component file; "frame" for the files at the top. */
+function folderOf(path: string) {
+  const parts = path.split("/");
+  return parts.length > 3 ? parts[2] : "frame";
+}
+
+/** Imports that cross folders against the rules. Lazy and type imports count. */
+function forbiddenImports(files: Record<string, string>): string[] {
+  return Object.keys(files)
+    .filter(path => path.startsWith("./components/") && folderOf(path) !== "frame")
+    .flatMap(path => {
+      const from = folderOf(path);
+
+      return ts
+        .preProcessFile(files[path])
+        .importedFiles.filter(({ fileName }) => fileName.startsWith("."))
+        .map(({ fileName }) => resolve(path, fileName, files))
+        .filter(target => target?.startsWith("./components/"))
+        .filter(target => {
+          const to = folderOf(target!);
+          return to !== from && !MAY_IMPORT[from]?.includes(to);
+        })
+        .map(target => `${path} > ${target}`);
+    });
+}
+
+describe("component folders", () => {
+  it("finds an import that crosses areas, however it is written", () => {
+    const files = {
+      "./components/cash/a.tsx": 'import b from "../home/b";',
+      "./components/cash/lazy.tsx": 'const b = () => import("../home/b");',
+      "./components/cash/type.tsx": 'import type { B } from "../home/b";',
+      "./components/shared/s.tsx": 'export * from "../home/b";',
+      "./components/cash/frame.tsx": 'import f from "../AppHeader";',
+      "./components/cash/ok.tsx": 'import s from "../shared/s";',
+      "./components/home/b.tsx": "",
+      "./components/AppHeader.tsx": 'import b from "./home/b";'
+    };
+
+    expect(forbiddenImports(files)).toEqual([
+      "./components/cash/a.tsx > ./components/home/b.tsx",
+      "./components/cash/lazy.tsx > ./components/home/b.tsx",
+      "./components/cash/type.tsx > ./components/home/b.tsx",
+      "./components/shared/s.tsx > ./components/home/b.tsx",
+      "./components/cash/frame.tsx > ./components/AppHeader.tsx"
+    ]);
+  });
+
+  it("import only their own files and what the rules allow", () => {
+    expect(forbiddenImports(sources)).toEqual([]);
+  });
+
+  // A new folder needs a rule, and a new file belongs in a folder.
+  it("are all listed, with only the app frame at the top", () => {
+    const components = Object.keys(sources).filter(path =>
+      path.startsWith("./components/")
+    );
+    const folders = new Set(components.map(folderOf));
+    const top = components.filter(path => folderOf(path) === "frame");
+
+    expect([...folders].filter(name => name !== "frame").sort()).toEqual(
+      Object.keys(MAY_IMPORT).sort()
+    );
+    expect(top.map(path => path.split("/")[2]).sort()).toEqual(FRAME);
+  });
+});
