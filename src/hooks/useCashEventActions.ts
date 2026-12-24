@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useFields } from "./useFields";
 import { confirmAction } from "../services/confirm";
 import { eventPending, memberPending } from "../services/distributionMath";
 import { money, today } from "../services/format";
@@ -24,12 +24,14 @@ export function useCashEventActions({
   distributions: CashDistribution[];
   onDistributionsChange: (items: CashDistribution[]) => void;
 }) {
-  const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
-  const [moreMenuEventId, setMoreMenuEventId] = useState<string | null>(null);
-
-  // Set while the Record Payment sheet is open. The sheet keeps its own typed text;
-  // a new key each time it opens makes it start fresh.
-  const [paymentTarget, setPaymentTarget] = useState<PaymentTarget | null>(null);
+  // Which card is open, which "more" menu is open, and the payment being recorded.
+  // The sheet keeps its own typed text; a new key each time it opens makes it start fresh.
+  const [open, set] = useFields(() => ({
+    expandedEventId: null as string | null,
+    moreMenuEventId: null as string | null,
+    paymentTarget: null as PaymentTarget | null
+  }));
+  const { expandedEventId } = open;
 
   function duplicateEvent(event: CashDistribution) {
     const now = Date.now();
@@ -48,7 +50,7 @@ export function useCashEventActions({
     };
 
     onDistributionsChange([copy, ...distributions]);
-    setExpandedEventId(copy.id);
+    set("expandedEventId", copy.id);
   }
 
   // No confirm dialog: the app shows an "Undo" toast for a few seconds instead.
@@ -58,11 +60,11 @@ export function useCashEventActions({
 
     onDistributionsChange(distributions.filter(item => item.id !== id));
 
-    if (expandedEventId === id) setExpandedEventId(null);
+    if (expandedEventId === id) set("expandedEventId", null);
   }
 
   function openPayment(event: CashDistribution, member: DistributionMember) {
-    setPaymentTarget({
+    set("paymentTarget", {
       key: makeId(),
       eventId: event.id,
       memberId: member.id,
@@ -149,28 +151,13 @@ export function useCashEventActions({
 
   // Stable handlers for the memoised event cards: each always runs the latest
   // version, so typing in the form no longer re-renders every card.
-  const stableOpenPayment = useStableCallback(openPayment);
-  const stablePayAll = useStableCallback(payAllPendingMembers);
-  const stableDeletePayment = useStableCallback(deletePayment);
-  const stableDuplicate = useStableCallback(duplicateEvent);
-  const stableDelete = useStableCallback(deleteEvent);
-
-  return {
-    expandedEventId,
-    setExpandedEventId,
-    moreMenuEventId,
-    setMoreMenuEventId,
-    paymentTarget,
-    setPaymentTarget,
-    stableOpenPayment,
-    stablePayAll,
-    stableDeletePayment,
-    stableDuplicate,
-    stableDelete,
-    duplicateEvent,
-    deleteEvent,
-    openPayment,
-    deletePayment,
-    payAllPendingMembers
+  const card = {
+    openPayment: useStableCallback(openPayment),
+    payAll: useStableCallback(payAllPendingMembers),
+    deletePayment: useStableCallback(deletePayment),
+    duplicate: useStableCallback(duplicateEvent),
+    remove: useStableCallback(deleteEvent)
   };
+
+  return { open, set, card };
 }
