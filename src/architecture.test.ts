@@ -99,6 +99,19 @@ describe("ledger changes", () => {
   });
 });
 
+// A screen states what it needs from a cash hook by name, so a change inside the
+// hook cannot silently change what the screen depends on.
+describe("cash screens", () => {
+  it("use the named interfaces of the cash hooks", () => {
+    const inferred = Object.keys(sources).filter(
+      path =>
+        path.startsWith("./components/") &&
+        /ReturnType<\s*typeof useCash/.test(sources[path])
+    );
+    expect(inferred).toEqual([]);
+  });
+});
+
 // Sign-in and the cloud are reached through hooks and services/account.ts, so a
 // change to them does not mean editing screens.
 describe("cloud code", () => {
