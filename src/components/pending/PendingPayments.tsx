@@ -1,34 +1,12 @@
-import { entryCategories } from "../../services/categories/categoryTree";
-import {
-  useCallback,
-  useDeferredValue,
-  useEffect,
-  useMemo,
-  useRef,
-  useState
-} from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Plus, Wallet, CheckCircle, X, Search, AlertTriangle } from "lucide-react";
 import type { Category, EventClient, PendingPayment, PaymentReceipt } from "../../types";
-import { splitClients } from "../../services/cash/clientList";
-import { confirmAction } from "../../services/ui/confirm";
-import { labelWithEmoji } from "../../services/categories/emoji";
-import { today, plural } from "../../services/money/format";
+import { plural } from "../../services/money/format";
 import { sumMoney } from "../../services/money/money";
-import {
-  pendingEditProblem,
-  type PendingPaymentEdit
-} from "../../services/pending/pendingEdit";
-import {
-  editChangesFromFields,
-  isFormError,
-  newPaymentFromFields,
-  readPendingFields,
-  receiptFromForm
-} from "../../services/pending/pendingForm";
-import {
-  DEFAULT_INCOME_CATEGORY,
-  rupees as money
-} from "../../services/pending/pendingView";
+import { type PendingPaymentEdit } from "../../services/pending/pendingEdit";
+import { rupees as money } from "../../services/pending/pendingView";
+import { usePendingRemovals } from "../../hooks/pending/usePendingRemovals";
+import { usePendingSheets } from "../../hooks/pending/usePendingSheets";
 import CountUp from "../shared/CountUp";
 import { isReducedMotion } from "../../services/ui/motionPref";
 import SuccessCheck from "../shared/SuccessCheck";
@@ -78,9 +56,6 @@ interface Props {
 // A stable empty list, so the memoised cards do not see a new array on every render.
 const NO_CATEGORIES: Category[] = [];
 
-/** Which form sheet is open. */
-type SheetState = { kind: "add" } | { kind: "receive" | "edit"; id: string } | null;
-
 // The card entrance plays once per app session, not on every visit.
 let pendingEntrancePlayed = false;
 
@@ -97,26 +72,45 @@ export default function PendingPayments({
   onExportPdf,
   onExportCsv
 }: Props) {
-  const [sheet, setSheet] = useState<SheetState>(null);
-  const [newClients, setNewClients] = useState<string[]>([]);
-  const [editClients, setEditClients] = useState<string[]>([]);
   // Starts on payments that are still owed (pending, partly paid or overdue).
   const [filter, setFilter] = useState<PendingFilterId>("current");
   const [search, setSearch] = useState("");
   const [datePreset, setDatePreset] = useState<RangePreset>("all");
-  const receiveLock = useRef(false);
   const [entering, setEntering] = useState(
     () => !pendingEntrancePlayed && !isReducedMotion()
   );
-  const [paidCheck, setPaidCheck] = useState<number | null>(null);
   const outstanding = outstandingAmount(payments);
 
-  // The newest payments and callbacks, so the card handlers below never change
-  // and the memoised cards are not redrawn because of them.
-  const latest = useRef({ payments, onChange, onDelete });
-
-  useEffect(() => {
-    latest.current = { payments, onChange, onDelete };
+  const {
+    sheet,
+    sheetPayment,
+    newClients,
+    setNewClients,
+    editClients,
+    setEditClients,
+    paidCheck,
+    clearPaidCheck,
+    openAddForm,
+    openReceiveForm,
+    openEditForm,
+    closeSheet,
+    incomeCategoryNames,
+    categoryOptionsFor,
+    categoryLabel,
+    submitAdd,
+    submitReceive,
+    submitEdit
+  } = usePendingSheets({
+    payments,
+    categories,
+    onChange,
+    onReceive,
+    onEdit
+  });
+  const { cancelPayment, deletePayment } = usePendingRemovals({
+    payments,
+    onChange,
+    onDelete
   });
 
   useEffect(() => {
@@ -126,152 +120,6 @@ export default function PendingPayments({
     const timer = window.setTimeout(() => setEntering(false), 900);
     return () => window.clearTimeout(timer);
   }, [entering]);
-
-  // Only one sheet is open at a time. The sheet closes itself (Back button,
-  // Escape, scrim, Cancel) and then calls closeSheet.
-  function openAddForm() {
-    setNewClients([]);
-    setSheet({ kind: "add" });
-  }
-
-  const openReceiveForm = useCallback((id: string) => {
-    setSheet({ kind: "receive", id });
-  }, []);
-
-  const openEditForm = useCallback((id: string) => {
-    setEditClients(
-      splitClients(latest.current.payments.find(item => item.id === id)?.clientName)
-    );
-    setSheet({ kind: "edit", id });
-  }, []);
-
-  const closeSheet = useCallback(() => setSheet(null), []);
-
-  // "Pending payment" stays the default, then the person's own income categories.
-  const incomeCategoryNames = [
-    DEFAULT_INCOME_CATEGORY,
-    ...entryCategories(categories, "income")
-      .filter(item => item.name !== DEFAULT_INCOME_CATEGORY)
-      .map(item => item.name)
-  ];
-
-  // A name that is not in the list falls back to the default.
-  const pickCategory = (name: string) =>
-    incomeCategoryNames.includes(name) ? name : DEFAULT_INCOME_CATEGORY;
-
-  // Keeps a payment's saved category in the list even if that category was deleted later.
-  const categoryOptionsFor = (payment: PendingPayment) =>
-    payment.category && !incomeCategoryNames.includes(payment.category)
-      ? [...incomeCategoryNames, payment.category]
-      : incomeCategoryNames;
-
-  // The category name with its emoji, for dropdowns. The saved value stays the plain name.
-  const categoryLabel = (name: string) => labelWithEmoji(name, categories, "income");
-
-  const remaining = remainingAmount;
-
-  // The three sheet handlers return the message to show, or null once saved.
-  function submitAdd(form: FormData): string | null {
-    const result = newPaymentFromFields(readPendingFields(form), {
-      pickCategory,
-      id: crypto.randomUUID(),
-      now: Date.now()
-    });
-
-    if (isFormError(result)) return result.error;
-
-    onChange([result.payment, ...payments]);
-    return null;
-  }
-
-  function submitReceive(id: string, form: FormData): string | null {
-    const payment = payments.find(item => item.id === id);
-
-    if (!payment) return "This payment is no longer in the list.";
-
-    const result = receiptFromForm(form, payment, {
-      pickCategory,
-      id: crypto.randomUUID(),
-      today: today(),
-      formatMoney: money
-    });
-
-    if (isFormError(result)) return result.error;
-
-    if (receiveLock.current) return null;
-    receiveLock.current = true;
-    window.setTimeout(() => {
-      receiveLock.current = false;
-    }, 800);
-
-    onReceive(id, result.receipt, result.category);
-    setPaidCheck(Date.now());
-    return null;
-  }
-
-  function submitEdit(id: string, form: FormData): string | null {
-    const payment = payments.find(item => item.id === id);
-
-    if (!payment) return "This payment is no longer in the list.";
-
-    const changes = editChangesFromFields(readPendingFields(form));
-    const problem = pendingEditProblem(payment, changes);
-
-    if (problem) return problem;
-
-    onEdit(id, changes);
-    return null;
-  }
-
-  const cancelPayment = useCallback(async (id: string) => {
-    const { payments: current, onChange: save } = latest.current;
-    const payment = current.find(item => item.id === id);
-    if (!payment) return;
-
-    const confirmed = await confirmAction(
-      `Cancel the pending payment for ${payment.customerName}? Money already received stays recorded.`,
-      {
-        title: "Cancel payment",
-        confirmLabel: "Cancel payment",
-        cancelLabel: "Keep",
-        danger: true
-      }
-    );
-
-    if (!confirmed) return;
-
-    // Read again: the list may have changed while the question was open.
-    save(
-      latest.current.payments.map(item =>
-        item.id === id ? { ...item, status: "cancelled", updatedAt: Date.now() } : item
-      )
-    );
-  }, []);
-
-  const deletePayment = useCallback(async (id: string) => {
-    const payment = latest.current.payments.find(item => item.id === id);
-    if (!payment) return;
-
-    const count = payment.receipts.length;
-
-    const message =
-      count > 0
-        ? `Permanently delete the payment for ${payment.customerName}? ` +
-          `This also removes its ${count} received payment${count === 1 ? "" : "s"} ` +
-          `and the matching income ${count === 1 ? "entry" : "entries"} from your transactions.`
-        : `Permanently delete the payment for ${payment.customerName}?`;
-
-    const confirmed = await confirmAction(message, {
-      title: "Delete payment",
-      confirmLabel: "Delete",
-      cancelLabel: "Keep",
-      danger: true
-    });
-
-    if (!confirmed) return;
-
-    latest.current.onDelete(id);
-  }, []);
 
   // The box keeps up with every key press; the list follows when the phone is free.
   const deferredSearch = useDeferredValue(search);
@@ -316,12 +164,6 @@ export default function PendingPayments({
       billedTotal: sumMoney(active.map(payment => payment.expectedAmount))
     };
   }, [payments, todayKey]);
-
-  // The payment the receive or edit sheet is about.
-  const sheetPayment =
-    sheet && sheet.kind !== "add"
-      ? payments.find(item => item.id === sheet.id)
-      : undefined;
 
   return (
     <section className="pending-module pp">
@@ -545,7 +387,7 @@ export default function PendingPayments({
         <PendingSheet
           key={`receive-${sheetPayment.id}`}
           title="Record received amount"
-          subtitle={`${sheetPayment.customerName} · ${money(remaining(sheetPayment))} still due`}
+          subtitle={`${sheetPayment.customerName} · ${money(remainingAmount(sheetPayment))} still due`}
           submitLabel="Confirm received"
           onSubmit={form => submitReceive(sheetPayment.id, form)}
           onClosed={closeSheet}
@@ -580,9 +422,7 @@ export default function PendingPayments({
         </PendingSheet>
       )}
 
-      {paidCheck !== null && (
-        <SuccessCheck key={paidCheck} onDone={() => setPaidCheck(null)} />
-      )}
+      {paidCheck !== null && <SuccessCheck key={paidCheck} onDone={clearPaidCheck} />}
     </section>
   );
 }
