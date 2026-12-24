@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { useFields } from "./useFields";
+import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { useFields, type SetField } from "./useFields";
 import {
   eventPaid,
   eventPending,
@@ -11,6 +11,27 @@ import { matchesCategoryFilter, NO_CATEGORY } from "../services/eventCategories"
 import { formatDate } from "../services/format";
 import type { CashDistribution, TeamMember } from "../types";
 
+interface FilterValues {
+  search: string;
+  date: string;
+  payment: PaymentFilter;
+  team: string;
+  category: string;
+  sort: string;
+}
+
+/** What the event list and its filter bar may use. */
+export interface CashEventFiltersState {
+  values: FilterValues;
+  set: SetField<FilterValues>;
+  showFilters: boolean;
+  setShowFilters: Dispatch<SetStateAction<boolean>>;
+  activeFilters: { key: string; label: string; clear: () => void }[];
+  filteredEvents: CashDistribution[];
+  sortedEvents: CashDistribution[];
+  clearAllFilters: () => void;
+}
+
 /** Search, filters and sort order of the event list. */
 export function useCashEventFilters({
   distributions,
@@ -18,7 +39,7 @@ export function useCashEventFilters({
 }: {
   distributions: CashDistribution[];
   teamMembers: TeamMember[];
-}) {
+}): CashEventFiltersState {
   const [values, set] = useFields(() => ({
     search: "",
     date: "",
