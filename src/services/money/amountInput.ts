@@ -1,6 +1,6 @@
 import { money } from "./format";
 import { fromPaise, round2, toPaise } from "./money";
-import { MAX_AMOUNT, parseMoney, readPlainAmount } from "../data/validation";
+import { MAX_AMOUNT, parseMoney, readPlainAmount } from "./validation";
 
 /**
  * Reads one member's share of an event. Zero is refused, and so is anything

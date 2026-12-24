@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
-import { saveRescueCopy } from "../../services/data/rescue";
+import { saveRescueCopy } from "../../services/saving/rescue";
 import { reportError } from "../../services/crashReporting";
 
 interface Props {

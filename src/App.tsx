@@ -17,7 +17,7 @@ import { dueForConfirmation } from "./services/planner/recurringGenerate";
 import CustomDashboard from "./components/home/CustomDashboard";
 import BackupReminder from "./components/home/BackupReminder";
 
-import { exportBackup } from "./services/data/backup";
+import { exportBackup } from "./services/saving/backup";
 import { useTransactionFilters } from "./hooks/useTransactionFilters";
 import { useAppNavigation } from "./hooks/useAppNavigation";
 import { useBalanceVisibility } from "./hooks/useBalanceVisibility";

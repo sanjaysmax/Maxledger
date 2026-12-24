@@ -19,7 +19,7 @@ import {
   eventReceiptReference,
   eventTimesLabel,
   paymentReceiptReference
-} from "../cash/cashDocuments";
+} from "./cashDocuments";
 import { buildTeamList, eventTeamDetails, sortEventsForTeamList } from "../cash/teamList";
 
 /* ---------- Receipts ---------- */

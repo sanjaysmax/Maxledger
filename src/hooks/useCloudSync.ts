@@ -10,7 +10,7 @@ import {
 import { CLOUD_SAVE_QUIET_MS, type SyncState } from "../appConfig";
 import { settleDeletedIds } from "../services/data/dataMerge";
 import { dismissToast } from "../services/toast";
-import { hasCloudAccount, saveData, saveDataMerged } from "../services/data/storage";
+import { hasCloudAccount, saveData, saveDataMerged } from "../services/saving/storage";
 import {
   canShowMerged,
   cloudPushDelay,

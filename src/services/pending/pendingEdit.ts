@@ -1,6 +1,6 @@
 import type { AppData, PendingPayment } from "../../types";
 import { receivedTotal } from "./pendingMath";
-import { isValidIsoDate, parseMoney } from "../data/validation";
+import { isValidIsoDate, parseMoney } from "../money/validation";
 
 /** The details of a pending payment that can be corrected after it is saved. */
 export interface PendingPaymentEdit {

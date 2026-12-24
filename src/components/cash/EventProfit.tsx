@@ -9,7 +9,7 @@ import {
   paymentsOfEvent,
   setPaymentLink
 } from "../../services/cash/eventProfit";
-import { isValidIsoDate, parseMoney } from "../../services/data/validation";
+import { isValidIsoDate, parseMoney } from "../../services/money/validation";
 import {
   pendingStatusKey,
   PENDING_STATUS_LABELS,
@@ -21,7 +21,7 @@ import {
   drawEventReport,
   eventExpenseCategoryOptions,
   eventReportSheets
-} from "../../services/cash/eventReport";
+} from "../../services/exports/eventReport";
 import { fileSafe, saveWorkbook } from "../../services/exports/excel";
 import { savePdfDocument } from "../../services/exports/pdf";
 import { showToast } from "../../services/toast";

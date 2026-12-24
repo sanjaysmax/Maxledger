@@ -14,8 +14,13 @@ import {
   expensesOfEvent,
   paymentsOfEvent,
   type EventProfit
-} from "./eventProfit";
-import { memberPaid, memberPending, memberStatus, statusLabel } from "./distributionMath";
+} from "../cash/eventProfit";
+import {
+  memberPaid,
+  memberPending,
+  memberStatus,
+  statusLabel
+} from "../cash/distributionMath";
 import {
   escapeHtml,
   formatDate,
@@ -30,7 +35,7 @@ import {
   receivedTotal,
   remainingAmount
 } from "../pending/pendingMath";
-import type { PdfWriter } from "../exports/pdfWriter";
+import type { PdfWriter } from "./pdfWriter";
 import {
   bannerHeader,
   footer,
@@ -38,8 +43,8 @@ import {
   row,
   summaryCards,
   table
-} from "../exports/reportTemplate";
-import type { CellValue, SheetDefinition } from "../exports/xlsx";
+} from "./reportTemplate";
+import type { CellValue, SheetDefinition } from "./xlsx";
 
 /** Suggested names for event expenses. Custom names are always allowed. */
 export const EVENT_EXPENSE_PRESETS = [

@@ -34,7 +34,7 @@ vi.mock("../../services/exports/excel", () => ({
   exportCashDistributionExcel: excel,
   exportTeamListExcel: vi.fn()
 }));
-vi.mock("../../services/cash/cashFileExports", () => ({
+vi.mock("../../services/exports/cashFileExports", () => ({
   exportCSV: vi.fn(),
   exportPDF: vi.fn(),
   exportTeamListCsv: teamCsv,

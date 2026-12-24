@@ -8,7 +8,7 @@ import {
 } from "../services/cloud/supabase";
 import { confirmAction } from "../services/confirm";
 import { describeBackup, validateAppData } from "../services/data/restore";
-import { recordBackup } from "../services/data/backupReminder";
+import { recordBackup } from "../services/saving/backupReminder";
 import type { AppData } from "../types";
 
 export type BackupItem = {

@@ -18,7 +18,7 @@ import { atHour, dateKey } from "../dates";
 import { formatDate, money } from "../money/format";
 import { remainingAmount } from "../pending/pendingMath";
 import { sumMoney } from "../money/money";
-import { isValidIsoDate } from "../data/validation";
+import { isValidIsoDate } from "../money/validation";
 
 export type ReminderKind = "due" | "overdue" | "digest";
 

@@ -17,7 +17,7 @@ import { formatDate, formatDateTime12, formatTime12, moneyFixed } from "../money
 import { addMoney, sumMoney } from "../money/money";
 import { PdfWriter, type PdfColors } from "./pdfWriter";
 import type { PdfSurface } from "./pdfSurface";
-import { eventTimesLabel, paymentHistoryLines } from "../cash/cashDocuments";
+import { eventTimesLabel, paymentHistoryLines } from "./cashDocuments";
 import { THEMES, type ReportTheme } from "./reportTemplate";
 import { drawBarChart } from "./pdfCharts";
 

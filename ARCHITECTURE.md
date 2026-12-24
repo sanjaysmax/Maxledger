@@ -36,14 +36,19 @@ Files for one area sit together, with their tests.
 - `services/help`: Help Centre content, search and progress.
 - `services/cash`: Cash Distribution rules, events, clients and team list.
 - `services/exports`: PDF, Excel, CSV, reports and downloads.
-- `services/pending`: pending payments and their reminders.
+- `services/pending`: pending payments.
 - `services/planner`: recurring entries, forecast and financial calendar.
 - `services/insights`: analytics, insights and recommendations.
 - `services/categories`: categories, budgets and emoji.
 - `services/security`: app lock, biometrics and secure storage.
-- `services/money`: paise arithmetic, typed amounts, totals and formatting.
-- `services/data`: saving, merging, backup, restore and record checks.
+- `services/money`: paise arithmetic, typed amounts, totals, date checks and formatting.
+- `services/saving`: saving on the phone and cloud, backup files and reminders.
+- `services/data`: the ledger's shape, merging, restore and record checks.
+- `services/reminders`: phone notifications for payments and planner entries.
 - `services/cloud`: sign-in, sync, cloud backups and account deletion.
+
+Folders may use each other in one direction only, never in a circle
+(`src/architecture.test.ts`).
 
 ## Folders in components
 

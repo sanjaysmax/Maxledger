@@ -38,8 +38,8 @@ vi.mock("../cloud/supabase", () => ({
 vi.mock("../toast", () => ({ showToast: toast }));
 
 import type { AppData, Transaction } from "../../types";
-import { mergeWithCloud } from "./dataMerge";
-import { encodeLedger } from "./ledgerFormat";
+import { mergeWithCloud } from "../data/dataMerge";
+import { encodeLedger } from "../data/ledgerFormat";
 
 import type * as StorageModule from "./storage";
 
@@ -254,7 +254,7 @@ describe("cloud sync through the real merge rules", () => {
   });
 
   it("a restore marker from a far-ahead clock does not hide a later restore", async () => {
-    const { nextRestoreEpoch } = await import("./dataMerge");
+    const { nextRestoreEpoch } = await import("../data/dataMerge");
     const farFuture = Date.now() + 90 * 24 * 60 * 60 * 1000;
 
     const later = nextRestoreEpoch([farFuture]);

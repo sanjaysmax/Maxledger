@@ -8,7 +8,7 @@ import {
 import { eventAllocated, eventPaid } from "../../services/cash/distributionMath";
 import { formatDate, money, moneyFromPaise } from "../../services/money/format";
 import { remainingAmount } from "../../services/pending/pendingMath";
-import { isValidIsoDate, parseMoney } from "../../services/data/validation";
+import { isValidIsoDate, parseMoney } from "../../services/money/validation";
 import type { CalendarProps } from "./FinancialCalendar";
 
 export function Dot({ colour }: { colour: CalendarColour }) {

@@ -13,7 +13,7 @@ import { formatDate, money } from "../money/format";
 import { fromPaise, sumMoney, toPaise } from "../money/money";
 import { addDays } from "./recurrence";
 import { REMINDER_HOUR, reminderId, type PlannedReminder } from "./reminderPlan";
-import { isValidIsoDate } from "../data/validation";
+import { isValidIsoDate } from "../money/validation";
 
 export interface PlannerReminderSource {
   cashDistributions?: readonly CashDistribution[];

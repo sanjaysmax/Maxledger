@@ -1,7 +1,7 @@
 import { Preferences } from "@capacitor/preferences";
 import type { AppData } from "../../types";
 import { showToast } from "../toast";
-import { decodeLedger, encodeLedger } from "./ledgerFormat";
+import { decodeLedger, encodeLedger } from "../data/ledgerFormat";
 import {
   DEFAULT_CATEGORIES,
   isValidData,
@@ -9,8 +9,8 @@ import {
   mergeWithCloud,
   migrateData,
   restoreLoser
-} from "./dataMerge";
-import { hasUserData } from "./restoreSafety";
+} from "../data/dataMerge";
+import { hasUserData } from "../data/restoreSafety";
 
 import {
   auth,

@@ -2,7 +2,7 @@ import { useEffect, type MutableRefObject } from "react";
 import {
   onReminderTapped,
   syncPaymentReminders
-} from "../services/pending/paymentReminders";
+} from "../services/reminders/paymentReminders";
 import type { AppData } from "../types";
 
 // Keeps phone reminders in step with the saved payments. A reminder is

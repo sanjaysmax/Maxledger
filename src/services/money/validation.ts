@@ -1,4 +1,4 @@
-import { round2 } from "../money/money";
+import { round2 } from "./money";
 
 /** Largest amount the app accepts, the same limit the transaction form uses. */
 export const MAX_AMOUNT = 999_999_999_999;

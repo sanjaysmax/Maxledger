@@ -14,7 +14,7 @@ import type {
   UpiAccount
 } from "../../types";
 import { today, money, formatDate } from "../../services/money/format";
-import { isValidIsoDate, parseMoney } from "../../services/data/validation";
+import { isValidIsoDate, parseMoney } from "../../services/money/validation";
 import {
   addDays,
   firstDueDate,

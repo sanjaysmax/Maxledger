@@ -3,7 +3,10 @@ import { Clock3, Cloud, ShieldCheck } from "lucide-react";
 import AppLockSettings from "./AppLockSettings";
 import CrashReportSettings from "./CrashReportSettings";
 import { signedInUser } from "../../services/cloud/account";
-import { REMINDER_AFTER_DAYS, getLastBackupAt } from "../../services/data/backupReminder";
+import {
+  REMINDER_AFTER_DAYS,
+  getLastBackupAt
+} from "../../services/saving/backupReminder";
 import { describeLastBackup, type BackupAge } from "../../services/settingsInfo";
 
 /** What protects the data, in plain words. Includes the PIN app lock. */

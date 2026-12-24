@@ -6,7 +6,7 @@ import {
   getReminderStatus,
   snoozeBackupReminder,
   type ReminderStatus
-} from "../../services/data/backupReminder";
+} from "../../services/saving/backupReminder";
 import type { AppData } from "../../types";
 
 interface Props {

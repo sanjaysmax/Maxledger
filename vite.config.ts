@@ -72,7 +72,7 @@ export default defineConfig({
           statements: 80,
           branches: 65
         },
-        "src/services/data/storage.ts": {
+        "src/services/saving/storage.ts": {
           lines: 85,
           functions: 80,
           statements: 85,

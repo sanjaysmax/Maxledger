@@ -11,7 +11,7 @@ const store = vi.hoisted(() => ({
   saveDataMerged: vi.fn(),
   hasCloudAccount: vi.fn()
 }));
-vi.mock("../services/data/storage", () => store);
+vi.mock("../services/saving/storage", () => store);
 vi.mock("../services/toast", () => ({ dismissToast: vi.fn() }));
 
 const ledger = (restoreEpoch: number): AppData => ({ ...EMPTY_DATA, restoreEpoch });

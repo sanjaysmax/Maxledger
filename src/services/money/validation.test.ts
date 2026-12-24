@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { parseMoney, readPlainAmount } from "./validation";
-import { parseAllocation } from "../money/amountInput";
+import { parseAllocation } from "./amountInput";
 
 describe("readPlainAmount", () => {
   it("reads plain decimals and Indian-style commas", () => {

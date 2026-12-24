@@ -17,7 +17,7 @@ import {
   memberPending,
   memberStatus,
   statusLabel
-} from "./distributionMath";
+} from "../cash/distributionMath";
 import { escapeHtml, formatDate, formatTime12, money, today } from "../money/format";
 import {
   bannerHeader,
@@ -27,8 +27,8 @@ import {
   row,
   summaryCards,
   table
-} from "../exports/reportTemplate";
-import { buildTeamList, eventTeamDetails, sortEventsForTeamList } from "./teamList";
+} from "./reportTemplate";
+import { buildTeamList, eventTeamDetails, sortEventsForTeamList } from "../cash/teamList";
 
 /** One line per recorded payment: "Rs. 2,000 - 3 Nov 2026 - note". */
 export function paymentHistoryLines(member: DistributionMember): string[] {

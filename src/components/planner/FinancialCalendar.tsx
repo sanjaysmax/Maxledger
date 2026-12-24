@@ -26,7 +26,7 @@ import {
   isPaymentRemindersEnabled,
   paymentRemindersAvailable,
   type RecurringReminderPrefs
-} from "../../services/pending/paymentReminders";
+} from "../../services/reminders/paymentReminders";
 import { localToday } from "../../services/pending/pendingMath";
 import { addDays } from "../../services/planner/recurrence";
 import type { PaymentReceipt } from "../../types";

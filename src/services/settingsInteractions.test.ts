@@ -26,7 +26,7 @@ vi.mock("./cloud/supabase", () => ({
   auth: { currentUser: { uid: "u1" } },
   ...cloud
 }));
-vi.mock("./pending/paymentReminders", () => ({
+vi.mock("./reminders/paymentReminders", () => ({
   ...reminders,
   paymentRemindersAvailable: () => true,
   isPaymentRemindersEnabled: () => Promise.resolve(false)

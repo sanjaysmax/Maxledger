@@ -18,7 +18,7 @@ import type {
 } from "../../types";
 import { readEmoji } from "../categories/emoji";
 import { afterGenerating } from "../planner/recurrence";
-import { MAX_AMOUNT } from "./validation";
+import { MAX_AMOUNT } from "../money/validation";
 import { normalizeRecurringEntry } from "../planner/recurringModel";
 
 /**

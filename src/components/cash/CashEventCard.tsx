@@ -6,7 +6,7 @@ import {
   exportEventReceipt,
   exportEventTeamList,
   exportPaymentReceipt
-} from "../../services/cash/cashFileExports";
+} from "../../services/exports/cashFileExports";
 import {
   eventAllocated,
   eventPaid,

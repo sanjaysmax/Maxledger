@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { EMPTY_DATA } from "../appConfig";
 import { settleDeletedIds } from "../services/data/dataMerge";
 import { withListDefaults } from "../services/data/ledgerChanges";
-import { LocalDataUnreadableError, loadData } from "../services/data/storage";
+import { LocalDataUnreadableError, loadData } from "../services/saving/storage";
 import type { AppData } from "../types";
 
 /** The ledger held in memory, and reading it from this device at start. */

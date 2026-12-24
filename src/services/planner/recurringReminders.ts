@@ -18,7 +18,7 @@ import type { RecurringEntry } from "../../types";
 import { formatDate, money } from "../money/format";
 import { addDays, nextOccurrenceAfter } from "./recurrence";
 import { REMINDER_HOUR, reminderId, type PlannedReminder } from "./reminderPlan";
-import { isValidIsoDate } from "../data/validation";
+import { isValidIsoDate } from "../money/validation";
 
 export type DaysBefore = 0 | 1 | 3;
 

@@ -6,7 +6,7 @@ import {
   buildPaymentReceiptHtml,
   paymentReceiptReference
 } from "./cashDocuments";
-import { eventPending, memberStatus } from "./distributionMath";
+import { eventPending, memberStatus } from "../cash/distributionMath";
 import { escapeHtml } from "../money/format";
 
 const event: CashDistribution = {

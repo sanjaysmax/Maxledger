@@ -6,9 +6,9 @@ import {
   eventReportSheets,
   reportProfit
 } from "./eventReport";
-import { eventProfit } from "./eventProfit";
-import { createWriter } from "../exports/pdfDocuments";
-import type { PdfSurface } from "../exports/pdfSurface";
+import { eventProfit } from "../cash/eventProfit";
+import { createWriter } from "./pdfDocuments";
+import type { PdfSurface } from "./pdfSurface";
 import { drawEventReport } from "./eventReport";
 import type { CashDistribution, PendingPayment, Transaction } from "../../types";
 

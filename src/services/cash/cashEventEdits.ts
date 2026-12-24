@@ -4,7 +4,7 @@ import { joinClients, splitClients } from "./clientList";
 import { eventAllocated } from "./distributionMath";
 import { CUSTOM_OPTION, resolveCategory } from "./eventCategories";
 import { round2 } from "../money/money";
-import { isValidIsoDate, parseMoney } from "../data/validation";
+import { isValidIsoDate, parseMoney } from "../money/validation";
 
 /**
  * The rules for the Cash Distribution add/edit event form. They only decide:

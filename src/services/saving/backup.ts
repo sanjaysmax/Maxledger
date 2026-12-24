@@ -1,7 +1,7 @@
 import type { AppData } from "../../types";
 import { saveFileToDevice } from "../exports/files";
 import { recordBackup } from "./backupReminder";
-import { encodeLedger } from "./ledgerFormat";
+import { encodeLedger } from "../data/ledgerFormat";
 import { localToday } from "../pending/pendingMath";
 import { showToast } from "../toast";
 

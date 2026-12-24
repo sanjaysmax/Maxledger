@@ -10,7 +10,7 @@ import { childrenOf } from "../services/categories/categoryTree";
 import { confirmAction } from "../services/confirm";
 import { monthKey } from "../services/dateRanges";
 import { addMoney, sumMoney } from "../services/money/money";
-import { parseMoney } from "../services/data/validation";
+import { parseMoney } from "../services/money/validation";
 import { useStableCallback } from "./useStableCallback";
 
 const BUDGET_TOOLS_MIN = 6;

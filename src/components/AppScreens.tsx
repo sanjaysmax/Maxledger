@@ -2,13 +2,13 @@ import { lazy } from "react";
 import type { Tab } from "../appConfig";
 import type { AnalyticsView } from "./analytics/AnalyticsTab";
 import { exportPendingPaymentsCSV } from "../services/exports/export";
-import { exportBackup } from "../services/data/backup";
+import { exportBackup } from "../services/saving/backup";
 import {
   exportPendingPaymentsExcel,
   exportBudgetsExcel,
   exportFullDataExcel
 } from "../services/exports/excel";
-import { exportPendingPaymentsPdf } from "../services/pending/pendingReport";
+import { exportPendingPaymentsPdf } from "../services/exports/pendingReport";
 import { ensureEventClients } from "../services/cash/eventClients";
 import type { useDataHandlers } from "../hooks/useDataHandlers";
 import type { AppData } from "../types";

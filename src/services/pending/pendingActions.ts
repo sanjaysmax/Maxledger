@@ -1,6 +1,6 @@
 import type { AppData, PaymentReceipt, Transaction } from "../../types";
 import { round2, subMoney, sumMoney } from "../money/money";
-import { isValidIsoDate } from "../data/validation";
+import { isValidIsoDate } from "../money/validation";
 
 /**
  * The rules that move money between pending payments and income entries.

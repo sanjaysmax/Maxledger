@@ -228,3 +228,48 @@ describe("component folders", () => {
     expect(top.map(path => path.split("/")[2]).sort()).toEqual(FRAME);
   });
 });
+
+// A folder in services may use another, but never in a circle: then neither can be
+// read, tested or changed on its own. Lazy and type imports count.
+function folderLoops(files: Record<string, string>): string[] {
+  const uses: Record<string, Record<string, string>> = {};
+  const folder = (path: string) => /^\.\/services\/([^/]+)\//.exec(path)?.[1];
+
+  for (const path of Object.keys(files)) {
+    const from = folder(path);
+    if (!from) continue;
+    for (const { fileName } of ts.preProcessFile(files[path]).importedFiles) {
+      if (!fileName.startsWith(".")) continue;
+      const target = resolve(path, fileName, files);
+      const to = target && folder(target);
+      if (to && to !== from) (uses[from] ??= {})[to] = `${path} > ${target}`;
+    }
+  }
+
+  const reaches = (from: string, goal: string, seen: Set<string>): boolean =>
+    Object.keys(uses[from] ?? {}).some(
+      next => next === goal || (!seen.has(next) && reaches(next, goal, seen.add(next)))
+    );
+
+  return Object.entries(uses).flatMap(([from, targets]) =>
+    Object.entries(targets)
+      .filter(([to]) => reaches(to, from, new Set([to])))
+      .map(([, example]) => example)
+  );
+}
+
+describe("service folders", () => {
+  it("finds a circle through three folders", () => {
+    const files = {
+      "./services/a/a.ts": 'import "../b/b";',
+      "./services/b/b.ts": 'import type { C } from "../c/c";',
+      "./services/c/c.ts": 'const a = () => import("../a/a");'
+    };
+    expect(folderLoops(files)).toHaveLength(3);
+    expect(folderLoops({ ...files, "./services/c/c.ts": "" })).toEqual([]);
+  });
+
+  it("never import each other in a circle", () => {
+    expect(folderLoops(sources)).toEqual([]);
+  });
+});
