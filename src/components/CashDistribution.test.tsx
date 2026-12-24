@@ -153,20 +153,20 @@ describe("CashDistribution screen", () => {
 
   it("keeps the category filter and form in step with renames and deletes", async () => {
     await run(() => seen.history.openEditEvent(saved.events[0]));
-    await run(() => seen.history.filters.setCategoryFilter("Wedding"));
+    await run(() => seen.history.filters.set("category", "Wedding"));
     await run(() => seen.categories.onRename("k1", "Party", ""));
-    expect(seen.history.filters.categoryFilter).toBe("Party");
+    expect(seen.history.filters.values.category).toBe("Party");
     await run(() => seen.form.form.set("category", "Party"));
     await run(() => seen.categories.onDelete("k1"));
-    expect(seen.history.filters.categoryFilter).toBe("all");
+    expect(seen.history.filters.values.category).toBe("all");
     expect(seen.form.form.values.category).toBe("");
     expect(saved.events.map(item => item.category || "")).toEqual(["", ""]);
   });
 
   it("filters, sorts and clears the event list", async () => {
-    await run(() => seen.history.filters.setEventSort("oldest"));
+    await run(() => seen.history.filters.set("sort", "oldest"));
     expect(names(seen.history.filters.sortedEvents)).toEqual(["Alpha", "Beta"]);
-    await run(() => seen.history.filters.setEventSearch("bet"));
+    await run(() => seen.history.filters.set("search", "bet"));
     expect(names(seen.history.filters.sortedEvents)).toEqual(["Beta"]);
     expect(seen.history.filters.activeFilters).toHaveLength(1);
     await run(() => seen.history.filters.clearAllFilters());
@@ -174,30 +174,30 @@ describe("CashDistribution screen", () => {
   });
 
   it("records Pay All and removes a payment", async () => {
-    await run(() => seen.history.actions.stablePayAll(saved.events[1]));
+    await run(() => seen.history.actions.card.payAll(saved.events[1]));
     const [payment] = saved.events[1].members[0].payments!;
     expect(payment.amount).toBe(500);
-    await run(() => seen.history.actions.stableDeletePayment("b", "b-m", payment.id));
+    await run(() => seen.history.actions.card.deletePayment("b", "b-m", payment.id));
     expect(saved.events[1].members[0].payments).toEqual([]);
   });
 
   it("opens the payment sheet with the pending amount", async () => {
     await run(() =>
-      seen.history.actions.stableOpenPayment(saved.events[1], saved.events[1].members[0])
+      seen.history.actions.card.openPayment(saved.events[1], saved.events[1].members[0])
     );
     expect(seen.sheet.initialAmount).toBe("500");
     await run(() => seen.sheet.onClosed());
   });
 
   it("duplicates without payments, then deletes", async () => {
-    await run(() => seen.history.actions.stableDuplicate(saved.events[0]));
+    await run(() => seen.history.actions.card.duplicate(saved.events[0]));
     const copy = saved.events[0];
     expect(copy.eventName).toBe("Alpha (Copy)");
     expect(copy.members[0].payments).toEqual([]);
-    expect(seen.history.actions.expandedEventId).toBe(copy.id);
-    await run(() => seen.history.actions.stableDelete(copy.id));
+    expect(seen.history.actions.open.expandedEventId).toBe(copy.id);
+    await run(() => seen.history.actions.card.remove(copy.id));
     expect(names(saved.events)).toEqual(["Alpha", "Beta"]);
-    expect(seen.history.actions.expandedEventId).toBeNull();
+    expect(seen.history.actions.open.expandedEventId).toBeNull();
   });
 
   it("guards exports and passes the chosen events on", async () => {
