@@ -25,8 +25,7 @@ Imports point downwards only.
 | A source file has at most 600 lines                  | `eslint.config.js`         |
 | No import loops                                      | `src/architecture.test.ts` |
 
-Files that were already longer than 600 lines are listed in `eslint.config.js`
-with a limit of 1,200. Do not add to that list; split the new code instead.
+No file is exempt. When a file reaches the limit, split it.
 
 ## Data
 
