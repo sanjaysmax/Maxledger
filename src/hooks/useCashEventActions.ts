@@ -1,4 +1,4 @@
-import { useFields } from "./useFields";
+import { useFields, type SetField } from "./useFields";
 import { confirmAction } from "../services/confirm";
 import { eventPending, memberPending } from "../services/distributionMath";
 import { money, today } from "../services/format";
@@ -16,6 +16,25 @@ interface PaymentTarget {
   initialAmount: string;
 }
 
+interface OpenState {
+  expandedEventId: string | null;
+  moreMenuEventId: string | null;
+  paymentTarget: PaymentTarget | null;
+}
+
+/** What the event list may use. */
+export interface CashEventActions {
+  open: OpenState;
+  set: SetField<OpenState>;
+  card: {
+    openPayment: (event: CashDistribution, member: DistributionMember) => void;
+    payAll: (event: CashDistribution) => Promise<void>;
+    deletePayment: (eventId: string, memberId: string, paymentId: string) => void;
+    duplicate: (event: CashDistribution) => void;
+    remove: (id: string) => void;
+  };
+}
+
 /** What the event cards can do: open, duplicate, delete and record payments. */
 export function useCashEventActions({
   distributions,
@@ -23,7 +42,7 @@ export function useCashEventActions({
 }: {
   distributions: CashDistribution[];
   onDistributionsChange: (items: CashDistribution[]) => void;
-}) {
+}): CashEventActions {
   // Which card is open, which "more" menu is open, and the payment being recorded.
   // The sheet keeps its own typed text; a new key each time it opens makes it start fresh.
   const [open, set] = useFields(() => ({
