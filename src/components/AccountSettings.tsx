@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { LogIn, LogOut, Trash2 } from "lucide-react";
-import { auth, logout } from "../services/supabase";
+import { signedInUser, signOut } from "../services/account";
 import { confirmAction } from "../services/confirm";
 import { setGuestMode } from "../services/guestMode";
 import { deleteAccountPermanently } from "../services/accountDeletion";
@@ -16,9 +16,8 @@ export default function AccountSettings({ currentData }: Props) {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
 
-  const accountName =
-    auth.currentUser?.displayName || auth.currentUser?.email || "Signed in";
-  const accountEmail = auth.currentUser?.email || "";
+  const accountName = signedInUser()?.displayName || signedInUser()?.email || "Signed in";
+  const accountEmail = signedInUser()?.email || "";
 
   async function handleSignOut() {
     const confirmed = await confirmAction(
@@ -32,7 +31,7 @@ export default function AccountSettings({ currentData }: Props) {
     setError("");
 
     try {
-      await logout();
+      await signOut();
     } catch (failure) {
       console.error("Sign out failed:", failure);
       setError("Sign out failed. Please try again.");
@@ -92,7 +91,7 @@ export default function AccountSettings({ currentData }: Props) {
   }
 
   // Guest: nobody is signed in, so there is nothing to sign out of or delete in the cloud.
-  if (!auth.currentUser) {
+  if (!signedInUser()) {
     return (
       <section className="settings-card" aria-labelledby="settings-account-title">
         <span className="backup-kicker">Account</span>
