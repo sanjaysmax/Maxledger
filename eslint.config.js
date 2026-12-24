@@ -61,12 +61,7 @@ export default tseslint.config(
   {
     // Already longer than 600 lines when the limit was added. Shrink these, and
     // take a file off the list once it fits. Never add to the list.
-    files: [
-      "src/components/FinancialCalendar.tsx",
-      "src/components/{RecurringEntries,TechText}.tsx",
-      "src/services/{excel,forecast,helpContent,pdfDocuments,pdfWriter}.ts",
-      "src/services/restore.ts"
-    ],
+    files: ["src/components/TechText.tsx", "src/services/restore.ts"],
     rules: { "max-lines": ["error", 1200] }
   },
   {
