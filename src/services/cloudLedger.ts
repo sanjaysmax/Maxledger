@@ -29,11 +29,65 @@ function sameContent(stored: unknown, cloud: unknown): boolean {
   );
 }
 
+type LedgerRow = { version: number; data?: unknown };
+
+type Attempt<R> = { stored: unknown; unchanged?: boolean; result: R };
+
 /**
- * Reads the cloud copy and merges it with the local copy. The write only goes
- * through if nobody saved in between (a version check); otherwise it reads and
- * merges again, so a save from another device made a moment ago is merged in
- * instead of being overwritten.
+ * The one way the ledger row is written. The write only goes through if nobody
+ * saved in between (a version check); otherwise the row is read again and
+ * `prepare` runs again on what is there now.
+ */
+async function writeVersioned<R>(
+  id: string,
+  columns: "version" | "data, version",
+  prepare: (row: LedgerRow | null) => Promise<Attempt<R>>
+): Promise<R> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { data, error } = await supabase
+      .from("ledgers")
+      .select(columns)
+      .eq("user_id", id)
+      .maybeSingle();
+
+    if (error) throw new Error(error.message);
+
+    const row = data as LedgerRow | null;
+    const { stored, unchanged, result } = await prepare(row);
+    if (unchanged) return result;
+
+    if (row) {
+      const { data: updated, error: updateError } = await supabase
+        .from("ledgers")
+        .update({
+          data: stored,
+          version: Number(row.version) + 1,
+          updated_at: new Date().toISOString()
+        })
+        .eq("user_id", id)
+        .eq("version", row.version)
+        .select("version");
+
+      if (updateError) throw new Error(updateError.message);
+      if (updated && updated.length > 0) return result;
+    } else {
+      const { error: insertError } = await supabase
+        .from("ledgers")
+        .insert({ user_id: id, data: stored });
+
+      if (!insertError) return result;
+
+      // 23505: another save created the row first. Read it and try again.
+      if (insertError.code !== "23505") throw new Error(insertError.message);
+    }
+  }
+
+  throw new Error("Cloud sync is busy right now. Please try again.");
+}
+
+/**
+ * Reads the cloud copy and merges it with the local copy. If another device
+ * saves at the same moment, its save is merged in instead of being overwritten.
  */
 export async function saveCloudDataMerged<T>(
   _userId: string,
@@ -42,15 +96,7 @@ export async function saveCloudDataMerged<T>(
 ): Promise<{ bytes: number; merged: T }> {
   const id = await cloudUserId();
 
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const { data: row, error } = await supabase
-      .from("ledgers")
-      .select("data, version")
-      .eq("user_id", id)
-      .maybeSingle();
-
-    if (error) throw new Error(error.message);
-
+  return writeVersioned(id, "data, version", async row => {
     // If the cloud copy cannot be read, this throws and nothing is overwritten.
     const merged = row ? merge(local, await readStoredLedger(row.data)) : local;
 
@@ -61,37 +107,10 @@ export async function saveCloudDataMerged<T>(
     // Keys are compared in sorted order, because Postgres jsonb does not keep
     // the order they were written in. The round trip through JSON drops
     // undefined values, as the database would.
-    if (row && sameContent(stored, row.data)) {
-      return { bytes, merged };
-    }
+    const unchanged = row !== null && sameContent(stored, row.data);
 
-    if (row) {
-      const { data: updated, error: updateError } = await supabase
-        .from("ledgers")
-        .update({
-          data: stored,
-          version: Number(row.version) + 1,
-          updated_at: new Date().toISOString()
-        })
-        .eq("user_id", id)
-        .eq("version", row.version)
-        .select("version");
-
-      if (updateError) throw new Error(updateError.message);
-      if (updated && updated.length > 0) return { bytes, merged };
-    } else {
-      const { error: insertError } = await supabase
-        .from("ledgers")
-        .insert({ user_id: id, data: stored });
-
-      if (!insertError) return { bytes, merged };
-
-      // 23505: another save created the row first. Read it and merge again.
-      if (insertError.code !== "23505") throw new Error(insertError.message);
-    }
-  }
-
-  throw new Error("Cloud sync is busy right now. Please try again.");
+    return { stored, unchanged, result: { bytes, merged } };
+  });
 }
 
 /**
@@ -99,40 +118,5 @@ export async function saveCloudDataMerged<T>(
  * version-checked, so two saves at once cannot overwrite each other unseen.
  */
 export async function writeLedger(id: string, stored: unknown): Promise<void> {
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const { data: row, error } = await supabase
-      .from("ledgers")
-      .select("version")
-      .eq("user_id", id)
-      .maybeSingle();
-
-    if (error) throw new Error(error.message);
-
-    if (row) {
-      const { data: updated, error: updateError } = await supabase
-        .from("ledgers")
-        .update({
-          data: stored,
-          version: Number(row.version) + 1,
-          updated_at: new Date().toISOString()
-        })
-        .eq("user_id", id)
-        .eq("version", row.version)
-        .select("version");
-
-      if (updateError) throw new Error(updateError.message);
-      if (updated && updated.length > 0) return;
-    } else {
-      const { error: insertError } = await supabase
-        .from("ledgers")
-        .insert({ user_id: id, data: stored });
-
-      if (!insertError) return;
-
-      // 23505: another save created the row first. Try again.
-      if (insertError.code !== "23505") throw new Error(insertError.message);
-    }
-  }
-
-  throw new Error("Cloud sync is busy right now. Please try again.");
+  await writeVersioned(id, "version", async () => ({ stored, result: undefined }));
 }
