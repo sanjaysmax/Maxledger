@@ -82,7 +82,7 @@ export default function CashDistribution({
   const categoryLabel = (name: string) => labelWithEmoji(name, eventCategories);
 
   const filters = useCashEventFilters({ distributions, teamMembers });
-  const { categoryFilter, setCategoryFilter } = filters;
+  const categoryFilter = filters.values.category;
 
   const form = useCashEventForm({
     distributions,
@@ -96,7 +96,7 @@ export default function CashDistribution({
   const exporter = useCashExport({ distributions, teamMembers });
   const reports = useCashReports({ distributions, teamMembers });
   const actions = useCashEventActions({ distributions, onDistributionsChange });
-  const { paymentTarget, setPaymentTarget } = actions;
+  const { paymentTarget } = actions.open;
 
   const {
     categoryCounts,
@@ -124,7 +124,7 @@ export default function CashDistribution({
     category: form.values.category,
     setCategory: next => form.set("category", next),
     categoryFilter,
-    setCategoryFilter
+    setCategoryFilter: next => filters.set("category", next)
   });
 
   const stableOpenEdit = useStableCallback(openEditEvent);
@@ -310,7 +310,7 @@ export default function CashDistribution({
           memberId={paymentTarget.memberId}
           initialAmount={paymentTarget.initialAmount}
           onDistributionsChange={onDistributionsChange}
-          onClosed={() => setPaymentTarget(null)}
+          onClosed={() => actions.set("paymentTarget", null)}
         />
       )}
     </div>
