@@ -33,6 +33,8 @@ No file is exempt. When a file reaches the limit, split it.
 Files for one area sit together, with their tests.
 
 - `services/help`: Help Centre content, search and progress.
+- `services/cash`: Cash Distribution rules, events, clients and team list.
+- `services/exports`: PDF, Excel, CSV, reports and downloads.
 
 ## Data
 

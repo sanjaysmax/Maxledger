@@ -12,7 +12,7 @@
  *   transaction.
  */
 import type { AppData } from "../types";
-import { eventAllocated, eventPending } from "./distributionMath";
+import { eventAllocated, eventPending } from "./cash/distributionMath";
 import { fromPaise, sumMoney, toPaise } from "./money";
 import { money as formatRupees } from "./format";
 import { pendingStatusKey, remainingAmount } from "./pendingMath";

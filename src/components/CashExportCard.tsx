@@ -1,5 +1,5 @@
-import { NO_CATEGORY } from "../services/eventCategories";
-import { NO_CLIENT, type ExportScopeMode } from "../services/cashExportScope";
+import { NO_CATEGORY } from "../services/cash/eventCategories";
+import { NO_CLIENT, type ExportScopeMode } from "../services/cash/cashExportScope";
 import type { PeriodMode } from "../services/periodRange";
 import type { EventClient } from "../types";
 import type { CashExporter } from "../hooks/useCashExport";

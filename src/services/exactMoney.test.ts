@@ -8,7 +8,7 @@ import {
   memberPaid,
   memberPending,
   memberStatus
-} from "./distributionMath";
+} from "./cash/distributionMath";
 import { outstandingAmount, receivedTotal, remainingAmount } from "./pendingMath";
 import { calculateTotals } from "./totals";
 

@@ -60,7 +60,7 @@ export default defineConfig({
           statements: 90,
           branches: 75
         },
-        "src/services/eventCategories.ts": {
+        "src/services/cash/eventCategories.ts": {
           lines: 85,
           functions: 85,
           statements: 85,

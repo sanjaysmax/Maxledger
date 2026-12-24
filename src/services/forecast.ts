@@ -19,7 +19,7 @@
  * - "Usual spending" is a separate, optional estimate, never mixed in.
  */
 import { daysBetween } from "./dates";
-import { eventPending } from "./distributionMath";
+import { eventPending } from "./cash/distributionMath";
 import { money as formatRupees } from "./format";
 import { fromPaise, toPaise } from "./money";
 import { addDays, addMonths, isRealDate } from "./recurrence";

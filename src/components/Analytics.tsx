@@ -9,8 +9,8 @@ import { useAnalyticsEntrance } from "../hooks/useAnalyticsEntrance";
 import { useToday } from "../hooks/useToday";
 import { BarChart3, CalendarDays } from "lucide-react";
 import type { CashDistribution, Category, PendingPayment, Transaction } from "../types";
-import { NO_CLIENT } from "../services/cashExportScope";
-import { splitClients } from "../services/clientList";
+import { NO_CLIENT } from "../services/cash/cashExportScope";
+import { splitClients } from "../services/cash/clientList";
 import {
   buildClientLookup,
   buildClientLabels,
@@ -27,8 +27,8 @@ import SpendingInsightsPanel from "./SpendingInsightsPanel";
 import ExportPanel from "./ExportPanel";
 import PeriodPicker from "./PeriodPicker";
 import { spendingColor, incomeColor, OTHER_COLOR } from "../services/chartTheme";
-import { printPeriodFinancialReport } from "../services/report";
-import { exportFinancialReportExcel } from "../services/excel";
+import { printPeriodFinancialReport } from "../services/exports/report";
+import { exportFinancialReportExcel } from "../services/exports/excel";
 import {
   bestIncomeMonth,
   categoryIncreases,

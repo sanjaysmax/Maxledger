@@ -1,6 +1,6 @@
 import FilterChips, { type FilterChip } from "./FilterChips";
-import { NO_CATEGORY } from "../services/eventCategories";
-import type { PaymentFilter } from "../services/distributionMath";
+import { NO_CATEGORY } from "../services/cash/eventCategories";
+import type { PaymentFilter } from "../services/cash/distributionMath";
 import type { CashEventFiltersState } from "../hooks/useCashEventFilters";
 import type { TeamMember } from "../types";
 

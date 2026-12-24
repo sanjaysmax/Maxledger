@@ -2,11 +2,14 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useBackClose } from "../hooks/useBackClose";
-import { memberPending } from "../services/distributionMath";
+import { memberPending } from "../services/cash/distributionMath";
 import { money, today } from "../services/format";
 import { isReducedMotion } from "../services/motionPref";
 import { SHEET_OUT_MS } from "../services/motionTimings";
-import { paymentAmountMessage, planRecordPayment } from "../services/cashPaymentEdits";
+import {
+  paymentAmountMessage,
+  planRecordPayment
+} from "../services/cash/cashPaymentEdits";
 import type { CashDistribution } from "../types";
 
 interface Props {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validateAppData } from "./restore";
-import { transactionsSheet } from "./excel";
+import { transactionsSheet } from "./exports/excel";
 import type { Transaction } from "../types";
 
 const base = {

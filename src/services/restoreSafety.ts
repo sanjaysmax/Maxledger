@@ -1,6 +1,6 @@
 import type { AppData } from "../types";
 import { DEFAULT_CATEGORIES } from "./dataMerge";
-import { PRESET_CATEGORIES } from "./eventCategories";
+import { PRESET_CATEGORIES } from "./cash/eventCategories";
 
 export type SafetyCopyResult =
   /** There was nothing to lose, so no copy was needed. */

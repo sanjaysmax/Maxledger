@@ -5,7 +5,7 @@ import {
   type CalendarColour,
   type CalendarEntry
 } from "../services/financialCalendar";
-import { eventAllocated, eventPaid } from "../services/distributionMath";
+import { eventAllocated, eventPaid } from "../services/cash/distributionMath";
 import { formatDate, money, moneyFromPaise } from "../services/format";
 import { remainingAmount } from "../services/pendingMath";
 import { isValidIsoDate, parseMoney } from "../services/validation";

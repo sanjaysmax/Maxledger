@@ -4,10 +4,10 @@
  */
 import type { PaymentReceipt, PendingPayment } from "../types";
 import { escapeHtml, formatDate, money, today } from "./format";
-import { savePdfDocument } from "./pdf";
-import type { PdfWriter } from "./pdfWriter";
+import { savePdfDocument } from "./exports/pdf";
+import type { PdfWriter } from "./exports/pdfWriter";
 import { subMoney, sumMoney } from "./money";
-import { brandHeader, footer, htmlDocument, row } from "./reportTemplate";
+import { brandHeader, footer, htmlDocument, row } from "./exports/reportTemplate";
 import { showToast } from "./toast";
 
 const RECEIPT_RULE = "#d9eee5";

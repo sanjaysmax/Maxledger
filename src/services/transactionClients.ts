@@ -1,6 +1,6 @@
 import type { CashDistribution, PendingPayment, Transaction } from "../types";
-import { NO_CLIENT } from "./cashExportScope";
-import { splitClients } from "./clientList";
+import { NO_CLIENT } from "./cash/cashExportScope";
+import { splitClients } from "./cash/clientList";
 
 /**
  * Finds the clients of a ledger entry. Income takes them from the pending

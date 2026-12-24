@@ -11,8 +11,8 @@ import {
   pendingReceiptReference,
   pendingReceiptSummary
 } from "./pendingReceipt";
-import { createWriter } from "./pdfDocuments";
-import type { PdfSurface } from "./pdfSurface";
+import { createWriter } from "./exports/pdfDocuments";
+import type { PdfSurface } from "./exports/pdfSurface";
 import { isValidIsoDate, MAX_AMOUNT, parseMoney } from "./validation";
 
 describe("isValidIsoDate", () => {

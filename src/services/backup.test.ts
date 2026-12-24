@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./files", () => ({ saveFileToDevice: vi.fn() }));
+vi.mock("./exports/files", () => ({ saveFileToDevice: vi.fn() }));
 vi.mock("./backupReminder", () => ({ recordBackup: vi.fn() }));
 vi.mock("./toast", () => ({ showToast: vi.fn(), showError: vi.fn() }));
 

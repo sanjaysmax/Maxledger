@@ -1,6 +1,6 @@
 import { useFields, type SetField } from "./useFields";
 import { confirmAction } from "../services/confirm";
-import { eventPending, memberPending } from "../services/distributionMath";
+import { eventPending, memberPending } from "../services/cash/distributionMath";
 import { money, today } from "../services/format";
 import { round2 } from "../services/money";
 import { showToast } from "../services/toast";

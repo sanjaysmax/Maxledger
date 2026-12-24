@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Users } from "lucide-react";
 import EmptyState from "./EmptyState";
-import { MAX_CLIENT_LENGTH } from "../services/eventClients";
+import { MAX_CLIENT_LENGTH } from "../services/cash/eventClients";
 import type { EventClient } from "../types";
 
 interface Props {

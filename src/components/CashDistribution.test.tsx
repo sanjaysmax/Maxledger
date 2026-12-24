@@ -30,11 +30,11 @@ vi.mock("./CashClientManager", () => stub("clients"));
 vi.mock("./CashCategoryManager", () => stub("categories"));
 vi.mock("../services/toast", () => ({ showToast: toast }));
 vi.mock("../services/confirm", () => ({ confirmAction: async () => true }));
-vi.mock("../services/excel", () => ({
+vi.mock("../services/exports/excel", () => ({
   exportCashDistributionExcel: excel,
   exportTeamListExcel: vi.fn()
 }));
-vi.mock("../services/cashFileExports", () => ({
+vi.mock("../services/cash/cashFileExports", () => ({
   exportCSV: vi.fn(),
   exportPDF: vi.fn(),
   exportTeamListCsv: teamCsv,

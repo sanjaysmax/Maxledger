@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CashDistribution, PendingPayment, Transaction } from "../types";
-import { NO_CLIENT } from "./cashExportScope";
+import { NO_CLIENT } from "./cash/cashExportScope";
 import {
   buildClientLookup,
   clientsInEntries,

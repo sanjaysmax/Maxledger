@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import Analytics, { defaultAnalyticsPeriod } from "./Analytics";
 import SmartInsights from "./SmartInsights";
 import Skeleton from "./Skeleton";
-import { exportTransactionsCSV } from "../services/export";
+import { exportTransactionsCSV } from "../services/exports/export";
 import type { AppData, PaymentReceipt } from "../types";
 
 // The Planner (forecast) is only needed when it is opened.

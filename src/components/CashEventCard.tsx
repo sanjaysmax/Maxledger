@@ -6,7 +6,7 @@ import {
   exportEventReceipt,
   exportEventTeamList,
   exportPaymentReceipt
-} from "../services/cashFileExports";
+} from "../services/cash/cashFileExports";
 import {
   eventAllocated,
   eventPaid,
@@ -16,7 +16,7 @@ import {
   memberPending,
   memberStatus,
   statusLabel
-} from "../services/distributionMath";
+} from "../services/cash/distributionMath";
 import { emojiFor } from "../services/emoji";
 import { formatDate, formatTime12, money } from "../services/format";
 import type {

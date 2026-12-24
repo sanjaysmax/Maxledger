@@ -8,10 +8,10 @@ import {
   moneyFixed,
   today
 } from "./format";
-import { savePdfDocument } from "./pdf";
-import { drawDonutChart } from "./pdfCharts";
+import { savePdfDocument } from "./exports/pdf";
+import { drawDonutChart } from "./exports/pdfCharts";
 import { analyzePending, customerName } from "./pendingAnalysis";
-import type { PdfWriter } from "./pdfWriter";
+import type { PdfWriter } from "./exports/pdfWriter";
 import {
   outstandingAmount,
   PENDING_STATUS_LABELS,
@@ -26,7 +26,7 @@ import {
   summaryCards,
   tableOrEmpty,
   titleBlock
-} from "./reportTemplate";
+} from "./exports/reportTemplate";
 import { showToast } from "./toast";
 
 const FOOTER =

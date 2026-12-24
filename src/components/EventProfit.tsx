@@ -8,7 +8,7 @@ import {
   linkablePayments,
   paymentsOfEvent,
   setPaymentLink
-} from "../services/eventProfit";
+} from "../services/cash/eventProfit";
 import { isValidIsoDate, parseMoney } from "../services/validation";
 import {
   pendingStatusKey,
@@ -21,9 +21,9 @@ import {
   drawEventReport,
   eventExpenseCategoryOptions,
   eventReportSheets
-} from "../services/eventReport";
-import { fileSafe, saveWorkbook } from "../services/excel";
-import { savePdfDocument } from "../services/pdf";
+} from "../services/cash/eventReport";
+import { fileSafe, saveWorkbook } from "../services/exports/excel";
+import { savePdfDocument } from "../services/exports/pdf";
 import { showToast } from "../services/toast";
 
 interface Props {

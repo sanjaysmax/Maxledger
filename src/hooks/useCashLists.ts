@@ -5,14 +5,14 @@ import {
   planRenameCategory,
   planRenameClient,
   planRenameTeamMember
-} from "../services/cashListEdits";
+} from "../services/cash/cashListEdits";
 import { confirmAction } from "../services/confirm";
 import {
   clearCategoryOnEvents,
   countEventsByCategory,
   renameCategoryOnEvents
-} from "../services/eventCategories";
-import { countEventsByClient, renameClientOnEvents } from "../services/eventClients";
+} from "../services/cash/eventCategories";
+import { countEventsByClient, renameClientOnEvents } from "../services/cash/eventClients";
 import { showToast } from "../services/toast";
 import type {
   CashDistribution,

@@ -16,8 +16,8 @@ import { useCashExport } from "../hooks/useCashExport";
 import { useCashLists } from "../hooks/useCashLists";
 import { useCashReports } from "../hooks/useCashReports";
 import { useStableCallback } from "../hooks/useStableCallback";
-import { categoryNames } from "../services/eventCategories";
-import { totalsForEvents } from "../services/cashReportData";
+import { categoryNames } from "../services/cash/eventCategories";
+import { totalsForEvents } from "../services/cash/cashReportData";
 import { labelWithEmoji } from "../services/emoji";
 import { money } from "../services/format";
 import type {

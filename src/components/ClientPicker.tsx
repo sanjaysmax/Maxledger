@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { EventClient } from "../types";
-import { joinClients } from "../services/clientList";
-import { MAX_CLIENT_LENGTH, cleanClientName } from "../services/eventClients";
+import { joinClients } from "../services/cash/clientList";
+import { MAX_CLIENT_LENGTH, cleanClientName } from "../services/cash/eventClients";
 
 interface Props {
   /** Every saved client. */

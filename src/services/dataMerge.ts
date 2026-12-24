@@ -10,8 +10,8 @@ import type {
   PaymentReceipt,
   PendingPayment
 } from "../types";
-import { ensureEventCategories } from "./eventCategories";
-import { ensureEventClients } from "./eventClients";
+import { ensureEventCategories } from "./cash/eventCategories";
+import { ensureEventClients } from "./cash/eventClients";
 import { mergeDeletedAt, pruneDeletedIds } from "./deletedIds";
 
 /**

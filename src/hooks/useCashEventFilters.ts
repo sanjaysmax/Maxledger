@@ -6,8 +6,8 @@ import {
   compareByExpectedDate,
   eventStatus,
   type PaymentFilter
-} from "../services/distributionMath";
-import { matchesCategoryFilter, NO_CATEGORY } from "../services/eventCategories";
+} from "../services/cash/distributionMath";
+import { matchesCategoryFilter, NO_CATEGORY } from "../services/cash/eventCategories";
 import { formatDate } from "../services/format";
 import type { CashDistribution, TeamMember } from "../types";
 

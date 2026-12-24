@@ -3,8 +3,8 @@ import {
   planSaveEvent,
   eventToFormValues,
   type EventFormValues
-} from "../services/cashEventEdits";
-import { planAddTeamMember } from "../services/cashListEdits";
+} from "../services/cash/cashEventEdits";
+import { planAddTeamMember } from "../services/cash/cashListEdits";
 import { today } from "../services/format";
 import { sumMoney } from "../services/money";
 import { showToast } from "../services/toast";

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Tag } from "lucide-react";
 import EmojiPicker from "./EmojiPicker";
 import EmptyState from "./EmptyState";
-import { MAX_CATEGORY_LENGTH } from "../services/eventCategories";
+import { MAX_CATEGORY_LENGTH } from "../services/cash/eventCategories";
 import type { EventCategory } from "../types";
 
 interface Props {

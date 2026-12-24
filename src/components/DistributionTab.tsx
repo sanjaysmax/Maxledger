@@ -1,7 +1,7 @@
 import CashDistribution from "./CashDistribution";
 import { entryCategories } from "../services/categoryTree";
-import { ensureEventCategories } from "../services/eventCategories";
-import { ensureEventClients } from "../services/eventClients";
+import { ensureEventCategories } from "../services/cash/eventCategories";
+import { ensureEventClients } from "../services/cash/eventClients";
 import type { useDataHandlers } from "../hooks/useDataHandlers";
 import type { AppData } from "../types";
 

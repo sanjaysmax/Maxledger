@@ -9,7 +9,7 @@ import {
 } from "react";
 import { Plus, Wallet, CheckCircle, X, Search, AlertTriangle } from "lucide-react";
 import type { Category, EventClient, PendingPayment, PaymentReceipt } from "../types";
-import { splitClients } from "../services/clientList";
+import { splitClients } from "../services/cash/clientList";
 import { confirmAction } from "../services/confirm";
 import { labelWithEmoji } from "../services/emoji";
 import { today, plural } from "../services/format";

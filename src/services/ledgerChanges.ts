@@ -6,8 +6,8 @@
  */
 import { withDeletedPayments } from "./dataMerge";
 import { withDeleted } from "./deletedIds";
-import { ensureEventCategories } from "./eventCategories";
-import { ensureEventClients } from "./eventClients";
+import { ensureEventCategories } from "./cash/eventCategories";
+import { ensureEventClients } from "./cash/eventClients";
 import type {
   AppData,
   Budget,

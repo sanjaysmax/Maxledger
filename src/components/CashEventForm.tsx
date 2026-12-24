@@ -5,7 +5,7 @@ import { isReducedMotion } from "../services/motionPref";
 import { SHEET_OUT_MS } from "../services/motionTimings";
 import ClientPicker from "./ClientPicker";
 import EmptyState from "./EmptyState";
-import { CUSTOM_OPTION, MAX_CATEGORY_LENGTH } from "../services/eventCategories";
+import { CUSTOM_OPTION, MAX_CATEGORY_LENGTH } from "../services/cash/eventCategories";
 import type { EventClient, TeamMember } from "../types";
 import { Users, X } from "lucide-react";
 import type { CashEventFormState } from "../hooks/useCashEventForm";

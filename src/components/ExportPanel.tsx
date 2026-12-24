@@ -1,5 +1,5 @@
 import { Download } from "lucide-react";
-import { NO_CLIENT } from "../services/cashExportScope";
+import { NO_CLIENT } from "../services/cash/cashExportScope";
 
 interface Props {
   /** The date range is invalid, so nothing can be exported. */

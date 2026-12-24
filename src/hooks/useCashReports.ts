@@ -5,8 +5,8 @@ import {
   totalsForEvents,
   type EventTotals,
   type ReportPayment
-} from "../services/cashReportData";
-import { memberPaid, memberPending } from "../services/distributionMath";
+} from "../services/cash/cashReportData";
+import { memberPaid, memberPending } from "../services/cash/distributionMath";
 import { today } from "../services/format";
 import { sumMoney } from "../services/money";
 import {
