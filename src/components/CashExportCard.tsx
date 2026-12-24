@@ -2,11 +2,11 @@ import { NO_CATEGORY } from "../services/eventCategories";
 import { NO_CLIENT, type ExportScopeMode } from "../services/cashExportScope";
 import type { PeriodMode } from "../services/periodRange";
 import type { EventClient } from "../types";
-import type { useCashExport } from "../hooks/useCashExport";
+import type { CashExporter } from "../hooks/useCashExport";
 
 interface Props {
   /** The export choices and the button that runs them. */
-  exporter: ReturnType<typeof useCashExport>;
+  exporter: CashExporter;
   categoryChoices: string[];
   categoryLabel: (name: string) => string;
   eventClients: EventClient[];
