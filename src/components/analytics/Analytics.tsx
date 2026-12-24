@@ -1,9 +1,5 @@
-import {
-  exportCategoryOptions,
-  matchesExportSelection,
-  parentOf
-} from "../../services/categories/categoryTree";
-import { useCallback, useMemo, useState } from "react";
+import { parentOf } from "../../services/categories/categoryTree";
+import { useCallback, useMemo } from "react";
 import { useMotion } from "../../services/ui/motionPref";
 import { useAnalyticsEntrance } from "../../hooks/analytics/useAnalyticsEntrance";
 import { useToday } from "../../hooks/shared/useToday";
@@ -14,16 +10,10 @@ import type {
   PendingPayment,
   Transaction
 } from "../../types";
-import { NO_CLIENT } from "../../services/cash/cashExportScope";
-import { splitClients } from "../../services/cash/clientList";
-import {
-  buildClientLookup,
-  buildClientLabels,
-  clientsInEntries,
-  matchesClientSelection,
-  type ClientLabels
-} from "../../services/home/transactionClients";
+import { type ClientLabels } from "../../services/home/transactionClients";
 import EmptyState from "../shared/EmptyState";
+import { useAnalyticsExport } from "../../hooks/analytics/useAnalyticsExport";
+import { useIncomeInsights } from "../../hooks/analytics/useIncomeInsights";
 import AnalyticsHero from "./AnalyticsHero";
 import AnalyticsTrendPanel from "./AnalyticsTrendPanel";
 import IncomeInsightsPanel from "./IncomeInsightsPanel";
@@ -32,19 +22,8 @@ import SpendingInsightsPanel from "./SpendingInsightsPanel";
 import ExportPanel from "./ExportPanel";
 import PeriodPicker from "../shared/PeriodPicker";
 import {
-  spendingColor,
-  incomeColor,
-  OTHER_COLOR
-} from "../../services/insights/chartTheme";
-import { printPeriodFinancialReport } from "../../services/exports/report";
-import { exportFinancialReportExcel } from "../../services/exports/excel";
-import {
-  bestIncomeMonth,
   categoryIncreases,
   forecastMonthEnd,
-  incomeBySource,
-  incomeCategoryChanges,
-  incomeSummary,
   monthKeyOf,
   monthlyTrend,
   monthOverMonth,
@@ -52,8 +31,7 @@ import {
   previousMonthKey,
   type TrendPoint
 } from "../../services/insights/insights";
-import { addMoney, sumMoney } from "../../services/money/money";
-import { computePeriodRange } from "../../services/dates/periodRange";
+import { addMoney } from "../../services/money/money";
 import { calculateTotals } from "../../services/money/totals";
 import { describeTrend, monthName } from "../../services/insights/analyticsFormat";
 import { NO_SUB } from "../../services/insights/analyticsBreakdown";
@@ -101,11 +79,6 @@ export default function Analytics({
     from: startDate,
     to: endDate
   } = period;
-
-  // Chosen export categories. An empty list means every category.
-  const [exportSelected, setExportSelected] = useState<string[]>([]);
-  // Chosen export clients. An empty list means every client.
-  const [exportClientsSelected, setExportClientsSelected] = useState<string[]>([]);
 
   // Changes at local midnight, so month comparisons and the forecast do not go
   // stale if the app stays open past the end of a day or month.
@@ -267,223 +240,51 @@ export default function Analytics({
     };
   }, [mode, transactions, selectedMonth, today]);
 
-  // Income insights follow the chosen period in every mode.
-  const incomeStats = useMemo(
-    () => incomeSummary(filteredTransactions),
-    [filteredTransactions]
-  );
+  const {
+    incomeStats,
+    incomeSourceRows,
+    incomeSlices,
+    incomeSliceColor,
+    expenseColor,
+    incomeChanges,
+    bestMonth
+  } = useIncomeInsights({
+    categories,
+    transactions,
+    filteredTransactions,
+    mode,
+    selectedMonth,
+    selectedYear,
+    today
+  });
 
-  // The five biggest sources; anything smaller is grouped so the list stays short.
-  const incomeSourceRows = useMemo(() => {
-    const sources = incomeBySource(filteredTransactions);
-    const top = sources.slice(0, 5);
-    const rest = sources.slice(5);
-
-    if (rest.length === 0) return top;
-
-    return [
-      ...top,
-      {
-        category: `Other sources (${rest.length})`,
-        total: sumMoney(rest.map(item => item.total)),
-        count: rest.reduce((sum, item) => sum + item.count, 0),
-        share: rest.reduce((sum, item) => sum + item.share, 0)
-      }
-    ];
-  }, [filteredTransactions]);
-
-  // Donut slices for income sources, in the same order as the list under it.
-  const incomeSlices = useMemo(
-    () => incomeSourceRows.map(row => ({ name: row.category, value: row.total })),
-    [incomeSourceRows]
-  );
-
-  // Each category's own colour (the one picked in Categories), so the charts
-  // and lists match the rest of the app. A category with no colour falls back
-  // to the old green / red ramp.
-  const categoryColors = useMemo(() => {
-    const map = new Map<string, string>();
-
-    categories.forEach(item => {
-      if (item.color) map.set(`${item.type}:${item.name}`, item.color);
-    });
-
-    return map;
-  }, [categories]);
-
-  const incomeSliceColor = (index: number): string => {
-    const name = incomeSourceRows[index]?.category ?? "";
-
-    if (/^Other sources \(\d+\)$/.test(name)) return OTHER_COLOR;
-
-    return categoryColors.get(`income:${name}`) ?? incomeColor(index);
-  };
-
-  const expenseColor = (name: string, index: number): string =>
-    categoryColors.get(`expense:${name}`) ?? spendingColor(index);
-
-  // Monthly view only: which income sources moved against the month before.
-  const incomeChanges = useMemo(() => {
-    if (mode !== "monthly") return null;
-
-    const now = dateFromKey(today);
-    const throughDay = selectedMonth === monthKeyOf(now) ? now.getDate() : undefined;
-    const previousName = monthName(previousMonthKey(selectedMonth));
-
-    return {
-      previousLabel:
-        throughDay === undefined
-          ? previousName
-          : `${previousName}, same days (1–${throughDay})`,
-      items: incomeCategoryChanges(transactions, selectedMonth, 3, throughDay)
-    };
-  }, [mode, transactions, selectedMonth, today]);
-
-  // Yearly view only: the month that earned the most.
-  const bestMonth = useMemo(
-    () =>
-      mode === "yearly"
-        ? bestIncomeMonth(monthlyTrend(transactions, `${selectedYear}-12`, 12))
-        : null,
-    [mode, transactions, selectedYear]
-  );
-
-  // Choices for the export filter, from the chosen period: each main category,
-  // then its sub categories. A main takes in all its sub categories.
-  const exportCategories = useMemo(
-    () => exportCategoryOptions(categories, filteredTransactions),
-    [categories, filteredTransactions]
-  );
-
-  // Chosen categories that exist in the current period. If none are left
-  // (for example after changing the period), the export covers all categories.
-  const activeCategories = useMemo(
-    () =>
-      exportSelected.filter(key => exportCategories.some(option => option.key === key)),
-    [exportSelected, exportCategories]
-  );
-  const allCategories = activeCategories.length === 0;
-
-  // Clients found on the entries of the chosen period, for the client filter.
-  const clientsOf = useMemo(
-    () => buildClientLookup(pendingPayments, distributions),
-    [pendingPayments, distributions]
-  );
-  const exportClientNames = useMemo(
-    () => clientsInEntries(filteredTransactions, clientsOf),
-    [filteredTransactions, clientsOf]
-  );
-  const exportClientOptions = useMemo(
-    () => (exportClientNames.length > 0 ? [...exportClientNames, NO_CLIENT] : []),
-    [exportClientNames]
-  );
-  const activeClients = useMemo(
-    () => exportClientsSelected.filter(name => exportClientOptions.includes(name)),
-    [exportClientsSelected, exportClientOptions]
-  );
-  const allClients = activeClients.length === 0;
-
-  // Clients saved on payments or events that have no entry in this period yet.
-  // Pending payments only reach the report once money is received.
-  const unusedClients = useMemo(() => {
-    const used = new Set(exportClientNames.map(name => name.toLowerCase()));
-    const saved = new Map<string, string>();
-    for (const source of [...pendingPayments, ...distributions]) {
-      for (const name of splitClients(source.clientName)) {
-        if (!used.has(name.toLowerCase())) saved.set(name.toLowerCase(), name);
-      }
-    }
-    return [...saved.values()].sort((a, b) => a.localeCompare(b));
-  }, [pendingPayments, distributions, exportClientNames]);
-
-  const exportRows = useMemo(
-    () =>
-      allCategories && allClients
-        ? filteredTransactions
-        : filteredTransactions.filter(
-            item =>
-              (allCategories ||
-                matchesExportSelection(categories, item, activeCategories)) &&
-              (allClients || matchesClientSelection(clientsOf(item), activeClients))
-          ),
-    [
-      categories,
-      filteredTransactions,
-      activeCategories,
-      allCategories,
-      clientsOf,
-      activeClients,
-      allClients
-    ]
-  );
-
-  // Client names shown beside each exported row.
-  const exportClientLabels = useMemo(
-    () => buildClientLabels(exportRows, clientsOf),
-    [exportRows, clientsOf]
-  );
-
-  const exportLabel = [
+  const {
+    exportCategories,
+    activeCategories,
+    allCategories,
+    exportClientOptions,
+    activeClients,
+    allClients,
+    unusedClients,
+    exportRows,
+    exportClientLabels,
+    exportLabel,
+    canExport,
+    toggleExportClient,
+    toggleExportCategory,
+    clearExportCategories,
+    clearExportClients,
+    exportPDF,
+    exportExcel
+  } = useAnalyticsExport({
+    categories,
+    filteredTransactions,
+    pendingPayments,
+    distributions,
+    period,
     periodLabel,
-    allCategories
-      ? ""
-      : activeCategories.length <= 2
-        ? activeCategories.join(", ")
-        : `${activeCategories.length} categories`,
-    allClients
-      ? ""
-      : activeClients.length <= 2
-        ? activeClients.map(name => (name === NO_CLIENT ? "No client" : name)).join(", ")
-        : `${activeClients.length} clients`
-  ]
-    .filter(Boolean)
-    .join(" - ");
-
-  const toggleExportClient = (name: string) =>
-    setExportClientsSelected(current =>
-      current.includes(name) ? current.filter(item => item !== name) : [...current, name]
-    );
-
-  const toggleExportCategory = (name: string) =>
-    setExportSelected(current =>
-      current.includes(name) ? current.filter(item => item !== name) : [...current, name]
-    );
-
-  const canExport = !invalidRange && exportRows.length > 0;
-
-  // The report's pending section covers the same dates as its transactions.
-  const reportRange = useMemo(
-    () =>
-      computePeriodRange(mode, {
-        day: "",
-        month: selectedMonth,
-        year: selectedYear,
-        from: startDate,
-        to: endDate
-      }),
-    [mode, selectedMonth, selectedYear, startDate, endDate]
-  );
-
-  const exportPDF = () => {
-    printPeriodFinancialReport(
-      exportRows,
-      exportLabel,
-      // Pending payments have no category, so only add them to the full report.
-      allCategories && allClients ? pendingPayments : undefined,
-      { from: reportRange.from, to: reportRange.to },
-      categories,
-      exportClientLabels
-    );
-  };
-
-  const exportExcel = () => {
-    void exportFinancialReportExcel(
-      exportRows,
-      exportLabel,
-      categories,
-      exportClientLabels
-    );
-  };
+    invalidRange
+  });
 
   // Display only: the exact figures are what the screen shows when it stops.
   const { reduced } = useMotion();
@@ -577,13 +378,13 @@ export default function Analytics({
           activeCategories={activeCategories}
           allCategories={allCategories}
           onToggleCategory={toggleExportCategory}
-          onClearCategories={() => setExportSelected([])}
+          onClearCategories={clearExportCategories}
           clientOptions={exportClientOptions}
           activeClients={activeClients}
           allClients={allClients}
           unusedClients={unusedClients}
           onToggleClient={toggleExportClient}
-          onClearClients={() => setExportClientsSelected([])}
+          onClearClients={clearExportClients}
           onExportPDF={exportPDF}
           onExportExcel={exportExcel}
           onExportCSV={() => onExportCSV(exportRows, exportClientLabels)}
