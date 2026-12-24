@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 import { Clock3, Cloud, ShieldCheck } from "lucide-react";
 import AppLockSettings from "./AppLockSettings";
 import CrashReportSettings from "./CrashReportSettings";
-import { auth } from "../services/supabase";
+import { signedInUser } from "../services/account";
 import { REMINDER_AFTER_DAYS, getLastBackupAt } from "../services/backupReminder";
 import { describeLastBackup, type BackupAge } from "../services/settingsInfo";
 
 /** What protects the data, in plain words. Includes the PIN app lock. */
 export default function SecuritySettings() {
-  const user = auth.currentUser;
+  const user = signedInUser();
   const [backupAge, setBackupAge] = useState<BackupAge | null>(null);
 
   useEffect(() => {
