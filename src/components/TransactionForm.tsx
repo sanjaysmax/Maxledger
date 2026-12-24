@@ -1,9 +1,9 @@
 import type { FocusEvent, FormEvent, Ref } from "react";
 import { ArrowDownLeft, ArrowUpRight, X } from "lucide-react";
-import { categoryPath } from "../services/categoryTree";
-import { labelWithEmoji } from "../services/emoji";
+import { categoryPath } from "../services/categories/categoryTree";
+import { labelWithEmoji } from "../services/categories/emoji";
 import type { TransactionFieldErrors } from "../services/transactionFormRules";
-import { localToday } from "../services/pendingMath";
+import { localToday } from "../services/pending/pendingMath";
 import type { Category, Transaction, TransactionType } from "../types";
 
 type Props = {

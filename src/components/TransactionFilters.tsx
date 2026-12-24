@@ -1,6 +1,6 @@
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import FilterChips from "./FilterChips";
-import { labelWithEmoji } from "../services/emoji";
+import { labelWithEmoji } from "../services/categories/emoji";
 import { activeFilterChips, type FilterChipKey } from "../services/homeFilterChips";
 import {
   RANGE_PRESETS,

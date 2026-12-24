@@ -18,7 +18,7 @@
 import type { CashDistribution, PendingPayment, Transaction } from "../../types";
 import { eventAllocated, eventPaid } from "./distributionMath";
 import { subMoney, sumMoney } from "../money";
-import { receivedTotal, remainingAmount } from "../pendingMath";
+import { receivedTotal, remainingAmount } from "../pending/pendingMath";
 
 export interface EventProfit {
   /** Customer payments linked to this event. */

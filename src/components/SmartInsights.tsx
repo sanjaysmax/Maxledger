@@ -6,7 +6,7 @@ import FilterChips from "./FilterChips";
 import { useInsightsEntrance } from "../hooks/useInsightsEntrance";
 import { useToday } from "../hooks/useToday";
 import { formatDate, money } from "../services/format";
-import { buildInsights } from "../services/insightsExtra";
+import { buildInsights } from "../services/insights/insightsExtra";
 import {
   TONE_LABEL,
   countTones,
@@ -17,8 +17,8 @@ import {
   summaryText,
   visibleInsights,
   type ToneFilter
-} from "../services/insightsView";
-import type { RecommendationTone } from "../services/recommendations";
+} from "../services/insights/insightsView";
+import type { RecommendationTone } from "../services/insights/recommendations";
 
 interface Props {
   transactions: Transaction[];

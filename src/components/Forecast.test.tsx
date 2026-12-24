@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buttonNamed, click, render, type, unmountAll } from "../testing/render";
 import Forecast from "./Forecast";
 
-vi.mock("../services/plannerStart", async importOriginal => ({
+vi.mock("../services/planner/plannerStart", async importOriginal => ({
   ...(await importOriginal<object>()),
   loadPlannerStart: async () => null,
   savePlannerStart: vi.fn()

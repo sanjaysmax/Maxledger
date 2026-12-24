@@ -6,10 +6,10 @@ import {
   subscribeAppLock,
   verifyAppLockPin,
   type AppLockInfo
-} from "../services/appLock";
-import { shouldLockAfterAway, type AwayMark } from "../services/appLockMath";
-import { monotonicNowMs } from "../services/secureClock";
-import { authenticateBiometric } from "../services/biometric";
+} from "../services/security/appLock";
+import { shouldLockAfterAway, type AwayMark } from "../services/security/appLockMath";
+import { monotonicNowMs } from "../services/security/secureClock";
+import { authenticateBiometric } from "../services/security/biometric";
 import { confirmAction } from "../services/confirm";
 import { signedInUser, signOut } from "../services/account";
 import { setGuestMode } from "../services/guestMode";

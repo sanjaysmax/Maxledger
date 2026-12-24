@@ -1,7 +1,7 @@
 import type { EventClient, PendingPayment } from "../types";
 import ClientPicker from "./ClientPicker";
-import { receivedTotal, remainingAmount } from "../services/pendingMath";
-import { DEFAULT_INCOME_CATEGORY, rupees } from "../services/pendingView";
+import { receivedTotal, remainingAmount } from "../services/pending/pendingMath";
+import { DEFAULT_INCOME_CATEGORY, rupees } from "../services/pending/pendingView";
 import { today } from "../services/format";
 
 interface CategoryProps {

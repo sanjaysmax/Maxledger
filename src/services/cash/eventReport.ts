@@ -23,7 +23,7 @@ import {
   PENDING_STATUS_LABELS,
   receivedTotal,
   remainingAmount
-} from "../pendingMath";
+} from "../pending/pendingMath";
 import type { PdfWriter } from "../exports/pdfWriter";
 import {
   bannerHeader,

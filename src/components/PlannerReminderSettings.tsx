@@ -7,7 +7,7 @@ import {
   enablePlannerReminders,
   isPlannerRemindersEnabled,
   paymentRemindersAvailable
-} from "../services/paymentReminders";
+} from "../services/pending/paymentReminders";
 
 interface Props {
   payments: PendingPayment[];

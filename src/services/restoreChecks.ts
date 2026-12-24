@@ -16,10 +16,10 @@ import type {
   Transaction,
   UpiAccount
 } from "../types";
-import { readEmoji } from "./emoji";
-import { afterGenerating } from "./recurrence";
+import { readEmoji } from "./categories/emoji";
+import { afterGenerating } from "./planner/recurrence";
 import { MAX_AMOUNT } from "./validation";
-import { normalizeRecurringEntry } from "./recurringModel";
+import { normalizeRecurringEntry } from "./planner/recurringModel";
 
 /**
  * Record checks for a restore. Each one returns a clean record, or the reason

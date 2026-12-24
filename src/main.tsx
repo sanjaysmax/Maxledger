@@ -9,7 +9,7 @@ import AppLockGate from "./components/AppLockGate";
 import { Preferences } from "@capacitor/preferences";
 import { INTRO_TUTORIAL_ID, requestHelp } from "./services/help/helpLaunch";
 import { auth, onAuthStateChanged } from "./services/supabase";
-import { accountChanged, cancelAllReminders } from "./services/paymentReminders";
+import { accountChanged, cancelAllReminders } from "./services/pending/paymentReminders";
 import { onGuestModeChange, readGuestMode, setGuestMode } from "./services/guestMode";
 import { startCrashReporting } from "./services/crashReporting";
 import "@fontsource-variable/inter";

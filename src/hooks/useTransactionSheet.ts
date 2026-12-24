@@ -7,7 +7,7 @@ import {
   type KeyboardEvent,
   type SetStateAction
 } from "react";
-import { entryCategories, hasChildren } from "../services/categoryTree";
+import { entryCategories, hasChildren } from "../services/categories/categoryTree";
 import {
   addTransaction,
   editTransaction,

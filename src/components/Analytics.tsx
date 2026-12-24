@@ -2,7 +2,7 @@ import {
   exportCategoryOptions,
   matchesExportSelection,
   parentOf
-} from "../services/categoryTree";
+} from "../services/categories/categoryTree";
 import { useCallback, useMemo, useState } from "react";
 import { useMotion } from "../services/motionPref";
 import { useAnalyticsEntrance } from "../hooks/useAnalyticsEntrance";
@@ -26,7 +26,7 @@ import SpendingBreakdownPanel from "./SpendingBreakdownPanel";
 import SpendingInsightsPanel from "./SpendingInsightsPanel";
 import ExportPanel from "./ExportPanel";
 import PeriodPicker from "./PeriodPicker";
-import { spendingColor, incomeColor, OTHER_COLOR } from "../services/chartTheme";
+import { spendingColor, incomeColor, OTHER_COLOR } from "../services/insights/chartTheme";
 import { printPeriodFinancialReport } from "../services/exports/report";
 import { exportFinancialReportExcel } from "../services/exports/excel";
 import {
@@ -42,21 +42,21 @@ import {
   monthsBetween,
   previousMonthKey,
   type TrendPoint
-} from "../services/insights";
+} from "../services/insights/insights";
 import { addMoney, sumMoney } from "../services/money";
 import { computePeriodRange } from "../services/periodRange";
 import { calculateTotals } from "../services/totals";
-import { describeTrend, monthName } from "../services/analyticsFormat";
-import { NO_SUB } from "../services/analyticsBreakdown";
+import { describeTrend, monthName } from "../services/insights/analyticsFormat";
+import { NO_SUB } from "../services/insights/analyticsBreakdown";
 import {
   dateFromKey,
   yearOptions,
   type AnalyticsPeriod
-} from "../services/analyticsPeriod";
+} from "../services/insights/analyticsPeriod";
 
 // Kept so the Analytics tab and tests can keep importing these from here.
-export { defaultAnalyticsPeriod } from "../services/analyticsPeriod";
-export type { AnalyticsPeriod, ReportMode } from "../services/analyticsPeriod";
+export { defaultAnalyticsPeriod } from "../services/insights/analyticsPeriod";
+export type { AnalyticsPeriod, ReportMode } from "../services/insights/analyticsPeriod";
 
 interface Props {
   /** Used to roll sub categories up into their main category. */

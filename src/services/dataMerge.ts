@@ -1,5 +1,5 @@
-import { carryCategoryRenames } from "./categoryRename";
-import { cleanParents } from "./categoryTree";
+import { carryCategoryRenames } from "./categories/categoryRename";
+import { cleanParents } from "./categories/categoryTree";
 import type {
   AppData,
   Budget,

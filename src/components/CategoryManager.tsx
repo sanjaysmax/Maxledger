@@ -12,9 +12,9 @@ import { showToast } from "../services/toast";
 import CategoryRow from "./CategoryRow";
 import CategorySheet from "./CategorySheet";
 import EmptyState from "./EmptyState";
-import { buildCategoryList } from "../services/categoryList";
-import { deleteBlocker } from "../services/categoryDelete";
-import { childrenOf } from "../services/categoryTree";
+import { buildCategoryList } from "../services/categories/categoryList";
+import { deleteBlocker } from "../services/categories/categoryDelete";
+import { childrenOf } from "../services/categories/categoryTree";
 import { useCategoriesEntrance } from "../hooks/useCategoriesEntrance";
 
 // Search only helps once the list is long enough to need it.

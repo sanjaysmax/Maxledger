@@ -4,7 +4,7 @@ import {
   shiftMonthKey,
   type AnalyticsPeriod,
   type ReportMode
-} from "../services/analyticsPeriod";
+} from "../services/insights/analyticsPeriod";
 
 interface Props {
   period: AnalyticsPeriod;

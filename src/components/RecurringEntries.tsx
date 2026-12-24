@@ -21,10 +21,13 @@ import {
   expectedPerMonth,
   nextOccurrenceOnOrAfter,
   resumeSchedule
-} from "../services/recurrence";
-import { MAX_INTERVAL, normalizeRecurringEntry } from "../services/recurringModel";
-import { dueForConfirmation } from "../services/recurringGenerate";
-import { upcomingEntries } from "../services/recurringView";
+} from "../services/planner/recurrence";
+import {
+  MAX_INTERVAL,
+  normalizeRecurringEntry
+} from "../services/planner/recurringModel";
+import { dueForConfirmation } from "../services/planner/recurringGenerate";
+import { upcomingEntries } from "../services/planner/recurringView";
 import { confirmAction } from "../services/confirm";
 import FilterChips from "./FilterChips";
 import EmptyState from "./EmptyState";

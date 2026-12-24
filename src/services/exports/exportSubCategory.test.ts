@@ -11,7 +11,7 @@ import {
   categoryPlace,
   exportCategoryOptions,
   matchesExportSelection
-} from "../categoryTree";
+} from "../categories/categoryTree";
 import { buildTransactionsCsv } from "./export";
 import { financialReportSheets, fullDataSheets, transactionsSheet } from "./excel";
 import { buildLedgerModel } from "./reportModel";

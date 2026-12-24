@@ -4,10 +4,10 @@ import {
   KIND_LABEL,
   type CalendarColour,
   type CalendarEntry
-} from "../services/financialCalendar";
+} from "../services/planner/financialCalendar";
 import { eventAllocated, eventPaid } from "../services/cash/distributionMath";
 import { formatDate, money, moneyFromPaise } from "../services/format";
-import { remainingAmount } from "../services/pendingMath";
+import { remainingAmount } from "../services/pending/pendingMath";
 import { isValidIsoDate, parseMoney } from "../services/validation";
 import type { CalendarProps } from "./FinancialCalendar";
 

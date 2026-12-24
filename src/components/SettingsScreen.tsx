@@ -18,7 +18,7 @@ import RecurringReminderSettings from "./RecurringReminderSettings";
 import PlannerReminderSettings from "./PlannerReminderSettings";
 import type { LegalDocId } from "../services/legalContent";
 import { useMotion } from "../services/motionPref";
-import { paymentRemindersAvailable } from "../services/paymentReminders";
+import { paymentRemindersAvailable } from "../services/pending/paymentReminders";
 import type { AppData } from "../types";
 
 type Section = "backup" | "reminders" | "security" | "account";

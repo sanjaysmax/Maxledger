@@ -4,7 +4,7 @@
  * they can never disagree. Nothing here changes or invents financial data.
  */
 import type { Category, Transaction } from "../../types";
-import { categoryPlace, rollUpByMain } from "../categoryTree";
+import { categoryPlace, rollUpByMain } from "../categories/categoryTree";
 import { addMoney, round2, subMoney, sumMoney } from "../money";
 
 type Item = Pick<

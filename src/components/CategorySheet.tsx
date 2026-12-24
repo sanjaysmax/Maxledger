@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { Check, Plus, TrendingDown, TrendingUp, X } from "lucide-react";
 import { useCategoryForm, type CategoryFormInput } from "../hooks/useCategoryForm";
-import { COLOR_OPTIONS, asPickerValue } from "../services/categoryColors";
+import { COLOR_OPTIONS, asPickerValue } from "../services/categories/categoryColors";
 import EmojiPicker from "./EmojiPicker";
 import PendingSheet from "./PendingSheet";
 

@@ -1,4 +1,4 @@
-import { entryCategories } from "../services/categoryTree";
+import { entryCategories } from "../services/categories/categoryTree";
 import {
   useCallback,
   useDeferredValue,
@@ -11,18 +11,24 @@ import { Plus, Wallet, CheckCircle, X, Search, AlertTriangle } from "lucide-reac
 import type { Category, EventClient, PendingPayment, PaymentReceipt } from "../types";
 import { splitClients } from "../services/cash/clientList";
 import { confirmAction } from "../services/confirm";
-import { labelWithEmoji } from "../services/emoji";
+import { labelWithEmoji } from "../services/categories/emoji";
 import { today, plural } from "../services/format";
 import { sumMoney } from "../services/money";
-import { pendingEditProblem, type PendingPaymentEdit } from "../services/pendingEdit";
+import {
+  pendingEditProblem,
+  type PendingPaymentEdit
+} from "../services/pending/pendingEdit";
 import {
   editChangesFromFields,
   isFormError,
   newPaymentFromFields,
   readPendingFields,
   receiptFromForm
-} from "../services/pendingForm";
-import { DEFAULT_INCOME_CATEGORY, rupees as money } from "../services/pendingView";
+} from "../services/pending/pendingForm";
+import {
+  DEFAULT_INCOME_CATEGORY,
+  rupees as money
+} from "../services/pending/pendingView";
 import CountUp from "./CountUp";
 import { isReducedMotion } from "../services/motionPref";
 import SuccessCheck from "./SuccessCheck";
@@ -38,13 +44,13 @@ import {
   buildPendingList,
   PENDING_FILTER_LABELS,
   type PendingFilterId
-} from "../services/pendingList";
+} from "../services/pending/pendingList";
 import {
   outstandingAmount,
   pendingStatusKey,
   receivedTotal,
   remainingAmount
-} from "../services/pendingMath";
+} from "../services/pending/pendingMath";
 
 interface Props {
   payments: PendingPayment[];

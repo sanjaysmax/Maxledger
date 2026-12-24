@@ -1,13 +1,13 @@
 import type { Category, PendingPayment, Transaction } from "../../types";
-import { categoryPlace } from "../categoryTree";
+import { categoryPlace } from "../categories/categoryTree";
 import {
   PENDING_STATUS_LABELS,
   pendingStatusKey,
   receivedTotal,
   remainingAmount
-} from "../pendingMath";
+} from "../pending/pendingMath";
 import { saveFileToDevice } from "./files";
-import { localToday } from "../pendingMath";
+import { localToday } from "../pending/pendingMath";
 import { showError, showToast } from "../toast";
 import { formatTime12 } from "../format";
 import { clientCell, type ClientLabels } from "../transactionClients";

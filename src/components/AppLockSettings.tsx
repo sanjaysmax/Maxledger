@@ -9,14 +9,17 @@ import {
   subscribeAppLock,
   verifyAppLockPin,
   type AppLockInfo
-} from "../services/appLock";
+} from "../services/security/appLock";
 import {
   LOCK_DELAYS,
   PIN_MAX_LENGTH,
   PIN_MIN_LENGTH,
   isValidPin
-} from "../services/appLockMath";
-import { authenticateBiometric, isBiometricAvailable } from "../services/biometric";
+} from "../services/security/appLockMath";
+import {
+  authenticateBiometric,
+  isBiometricAvailable
+} from "../services/security/biometric";
 import { showToast } from "../services/toast";
 
 type Mode = "idle" | "set" | "change" | "remove";

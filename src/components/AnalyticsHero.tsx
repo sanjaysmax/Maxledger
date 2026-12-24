@@ -5,7 +5,7 @@ import {
   currency,
   savingsRateText,
   signedCurrency
-} from "../services/analyticsFormat";
+} from "../services/insights/analyticsFormat";
 
 interface Props {
   periodLabel: string;

@@ -4,7 +4,7 @@ import { revertDelete } from "../services/undo";
 import {
   deletePendingPaymentEntry,
   deleteTransactionEntry
-} from "../services/pendingActions";
+} from "../services/pending/pendingActions";
 import type { AppData } from "../types";
 
 type Options = {

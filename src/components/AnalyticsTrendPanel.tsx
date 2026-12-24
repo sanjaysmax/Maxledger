@@ -3,8 +3,12 @@ import { BarChart3 } from "lucide-react";
 import ChartBoundary from "./ChartBoundary";
 import ChartSkeleton from "./ChartSkeleton";
 import EmptyState from "./EmptyState";
-import { compactCurrency, currency, monthName } from "../services/analyticsFormat";
-import type { ReportMode } from "../services/analyticsPeriod";
+import {
+  compactCurrency,
+  currency,
+  monthName
+} from "../services/insights/analyticsFormat";
+import type { ReportMode } from "../services/insights/analyticsPeriod";
 
 // The chart library is large and only this panel needs it, so it loads on
 // demand. A skeleton of the same height holds its place meanwhile.

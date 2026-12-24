@@ -5,7 +5,7 @@ import {
   type SetStateAction
 } from "react";
 import { today } from "../services/format";
-import { generateAutomatic } from "../services/recurringGenerate";
+import { generateAutomatic } from "../services/planner/recurringGenerate";
 import { showToast } from "../services/toast";
 import type { AppData } from "../types";
 

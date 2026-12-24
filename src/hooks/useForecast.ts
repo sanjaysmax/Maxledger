@@ -4,16 +4,16 @@ import {
   forecastWindow,
   type ForecastInput,
   type ForecastPeriod
-} from "../services/forecast";
-import { balanceChangeRows } from "../services/forecastView";
+} from "../services/planner/forecast";
+import { balanceChangeRows } from "../services/planner/forecastView";
 import { formatDate, moneyFromPaise } from "../services/format";
 import { fromPaise } from "../services/money";
 import {
   loadPlannerStart,
   savePlannerStart,
   type PlannerStart
-} from "../services/plannerStart";
-import { addDays } from "../services/recurrence";
+} from "../services/planner/plannerStart";
+import { addDays } from "../services/planner/recurrence";
 import { useToday } from "./useToday";
 
 /** The chosen period, the starting amount and the forecast worked out from them. */

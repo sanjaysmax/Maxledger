@@ -4,12 +4,12 @@ import {
   currency,
   describeChange,
   signedCurrency
-} from "../services/analyticsFormat";
+} from "../services/insights/analyticsFormat";
 import type {
   CategoryIncrease,
   MonthEndForecast,
   MonthOverMonth
-} from "../services/insights";
+} from "../services/insights/insights";
 
 interface Props {
   insights: {

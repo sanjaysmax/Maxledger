@@ -2,7 +2,7 @@ import type { AppData } from "../types";
 import { saveFileToDevice } from "./exports/files";
 import { recordBackup } from "./backupReminder";
 import { encodeLedger } from "./ledgerFormat";
-import { localToday } from "./pendingMath";
+import { localToday } from "./pending/pendingMath";
 import { showToast } from "./toast";
 
 /** MaxLedger-Backup-YYYY-MM-DD.json, dated by the phone's clock, not UTC. */

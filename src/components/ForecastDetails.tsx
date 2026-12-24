@@ -1,7 +1,7 @@
 import { useMemo } from "react";
-import type { buildForecast } from "../services/forecast";
-import { bucketLabel } from "../services/forecastLabels";
-import { flowBarWidths, visibleBuckets } from "../services/forecastView";
+import type { buildForecast } from "../services/planner/forecast";
+import { bucketLabel } from "../services/planner/forecastLabels";
+import { flowBarWidths, visibleBuckets } from "../services/planner/forecastView";
 import { formatDate, moneyFromPaise } from "../services/format";
 import { ItemList } from "./ForecastLists";
 import MoneyText from "./MoneyText";

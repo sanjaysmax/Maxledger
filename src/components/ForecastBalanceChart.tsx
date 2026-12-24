@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis
 } from "recharts";
-import { readChartTheme } from "../services/chartTheme";
+import { readChartTheme } from "../services/insights/chartTheme";
 
 export interface BalancePoint {
   /** ISO date, YYYY-MM-DD. */

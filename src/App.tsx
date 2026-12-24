@@ -13,7 +13,7 @@ import Skeleton from "./components/Skeleton";
 import DataUnreadable from "./components/DataUnreadable";
 import type { DashboardPreferences, Transaction } from "./types";
 
-import { dueForConfirmation } from "./services/recurringGenerate";
+import { dueForConfirmation } from "./services/planner/recurringGenerate";
 import CustomDashboard from "./components/CustomDashboard";
 import BackupReminder from "./components/BackupReminder";
 

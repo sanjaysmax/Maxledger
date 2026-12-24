@@ -1,7 +1,7 @@
 import { memo, useEffect, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Search, Trash2, Wallet } from "lucide-react";
 import EmptyState from "./EmptyState";
-import { labelWithEmoji } from "../services/emoji";
+import { labelWithEmoji } from "../services/categories/emoji";
 import { money as formatMoney } from "../services/format";
 import { addMoney, subMoney } from "../services/money";
 import {

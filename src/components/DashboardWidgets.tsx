@@ -10,7 +10,7 @@ import {
   Wallet
 } from "lucide-react";
 import type { Category, PendingPayment, Transaction } from "../types";
-import { labelWithEmoji } from "../services/emoji";
+import { labelWithEmoji } from "../services/categories/emoji";
 import { subMoney, sumMoney } from "../services/money";
 import { signedMoney } from "../services/signedMoney";
 import { dayLabel } from "../services/transactionList";

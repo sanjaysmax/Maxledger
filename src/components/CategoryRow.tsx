@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import type { Category } from "../types";
-import type { CategoryRowModel } from "../services/categoryList";
+import type { CategoryRowModel } from "../services/categories/categoryList";
 
 interface Props {
   row: CategoryRowModel;

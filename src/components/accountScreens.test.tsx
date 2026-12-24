@@ -20,13 +20,13 @@ const confirmAction = vi.hoisted(() => vi.fn());
 
 vi.mock("../services/supabase", () => cloud);
 vi.mock("../services/confirm", () => ({ confirmAction }));
-vi.mock("../services/biometric", () => ({ authenticateBiometric: vi.fn() }));
+vi.mock("../services/security/biometric", () => ({ authenticateBiometric: vi.fn() }));
 vi.mock("../services/guestMode", () => ({ setGuestMode }));
 vi.mock("../services/accountDeletion", () => ({
   wipeLocalDataForUser: wipe,
   deleteAccountPermanently: vi.fn()
 }));
-vi.mock("../services/appLock", () => ({
+vi.mock("../services/security/appLock", () => ({
   ...lock,
   getAppLockInfo: async () => ({
     enabled: true,

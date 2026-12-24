@@ -11,9 +11,9 @@ import {
   Clock
 } from "lucide-react";
 import type { Category, PendingPayment } from "../types";
-import { labelWithEmoji } from "../services/emoji";
+import { labelWithEmoji } from "../services/categories/emoji";
 import { formatDate, formatTime12 } from "../services/format";
-import { exportPendingReceiptPdf } from "../services/pendingReceipt";
+import { exportPendingReceiptPdf } from "../services/pending/pendingReceipt";
 import {
   PENDING_STATUS_LABELS,
   overReceivedAmount,
@@ -21,13 +21,13 @@ import {
   receivedTotal,
   remainingAmount,
   type PendingStatusKey
-} from "../services/pendingMath";
+} from "../services/pending/pendingMath";
 import {
   DEFAULT_INCOME_CATEGORY,
   dueInfo,
   progressPercent,
   rupees
-} from "../services/pendingView";
+} from "../services/pending/pendingView";
 import MoneyText from "./MoneyText";
 
 /** Which badge colour each payment status uses. The label always says the status too. */

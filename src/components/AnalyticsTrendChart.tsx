@@ -8,7 +8,7 @@ import {
   Tooltip,
   CartesianGrid
 } from "recharts";
-import { readChartTheme } from "../services/chartTheme";
+import { readChartTheme } from "../services/insights/chartTheme";
 
 export interface TrendChartPoint {
   /** Short label such as "Dec" or "Dec 26". */

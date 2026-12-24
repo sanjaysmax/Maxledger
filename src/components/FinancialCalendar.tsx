@@ -19,16 +19,16 @@ import {
   type CalendarEntry,
   type CalendarFilters,
   type CalendarInput
-} from "../services/financialCalendar";
+} from "../services/planner/financialCalendar";
 import { formatDate } from "../services/format";
 import {
   getRecurringReminderPrefs,
   isPaymentRemindersEnabled,
   paymentRemindersAvailable,
   type RecurringReminderPrefs
-} from "../services/paymentReminders";
-import { localToday } from "../services/pendingMath";
-import { addDays } from "../services/recurrence";
+} from "../services/pending/paymentReminders";
+import { localToday } from "../services/pending/pendingMath";
+import { addDays } from "../services/planner/recurrence";
 import type { PaymentReceipt } from "../types";
 
 type View = "month" | "week" | "day" | "upcoming";

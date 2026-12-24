@@ -9,7 +9,7 @@ import {
   memberPending,
   memberStatus
 } from "./cash/distributionMath";
-import { outstandingAmount, receivedTotal, remainingAmount } from "./pendingMath";
+import { outstandingAmount, receivedTotal, remainingAmount } from "./pending/pendingMath";
 import { calculateTotals } from "./totals";
 
 function member(allocated: number, paid: number[]): DistributionMember {

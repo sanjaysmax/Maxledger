@@ -35,6 +35,11 @@ Files for one area sit together, with their tests.
 - `services/help`: Help Centre content, search and progress.
 - `services/cash`: Cash Distribution rules, events, clients and team list.
 - `services/exports`: PDF, Excel, CSV, reports and downloads.
+- `services/pending`: pending payments and their reminders.
+- `services/planner`: recurring entries, forecast and financial calendar.
+- `services/insights`: analytics, insights and recommendations.
+- `services/categories`: categories, budgets and emoji.
+- `services/security`: app lock, biometrics and secure storage.
 
 ## Data
 

@@ -14,7 +14,7 @@ import {
   pendingStatusKey,
   PENDING_STATUS_LABELS,
   receivedTotal
-} from "../services/pendingMath";
+} from "../services/pending/pendingMath";
 import {
   buildEventReport,
   buildEventReportHtml,

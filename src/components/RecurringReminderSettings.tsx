@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Repeat } from "lucide-react";
 import SettingsSwitch from "./SettingsSwitch";
 import type { PendingPayment, RecurringEntry } from "../types";
-import type { DaysBefore } from "../services/recurringReminders";
+import type { DaysBefore } from "../services/planner/recurringReminders";
 import {
   disableRecurringReminders,
   enableRecurringReminders,
@@ -10,7 +10,7 @@ import {
   paymentRemindersAvailable,
   setRecurringDaysBefore,
   type RecurringReminderPrefs
-} from "../services/paymentReminders";
+} from "../services/pending/paymentReminders";
 
 interface Props {
   recurring: RecurringEntry[];

@@ -8,10 +8,14 @@ import type {
   TransactionType,
   UpiAccount
 } from "../types";
-import { categoryPath, entryCategories, hasChildren } from "../services/categoryTree";
+import {
+  categoryPath,
+  entryCategories,
+  hasChildren
+} from "../services/categories/categoryTree";
 import { today } from "../services/format";
-import { FREQUENCY_LABELS, UNIT_LABELS } from "../services/recurringLabels";
-import { MAX_INTERVAL } from "../services/recurringModel";
+import { FREQUENCY_LABELS, UNIT_LABELS } from "../services/planner/recurringLabels";
+import { MAX_INTERVAL } from "../services/planner/recurringModel";
 
 const FREQUENCIES = Object.keys(FREQUENCY_LABELS) as RecurrenceFrequency[];
 const UNITS = Object.keys(UNIT_LABELS) as RecurrenceUnit[];

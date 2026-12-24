@@ -1,6 +1,6 @@
 import { useBudgetsEntrance } from "../hooks/useBudgetsEntrance";
 import { useBudgets } from "../hooks/useBudgets";
-import { currency } from "../services/analyticsFormat";
+import { currency } from "../services/insights/analyticsFormat";
 import {
   Plus,
   Wallet,

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { msUntilNextDay } from "../services/analyticsPeriod";
-import { localToday } from "../services/pendingMath";
+import { msUntilNextDay } from "../services/insights/analyticsPeriod";
+import { localToday } from "../services/pending/pendingMath";
 
 /**
  * Today's date as "YYYY-MM-DD" in local time. It changes at local midnight and

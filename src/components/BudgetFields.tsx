@@ -1,5 +1,5 @@
 import type { Budget, Category } from "../types";
-import { categoryPath } from "../services/categoryTree";
+import { categoryPath } from "../services/categories/categoryTree";
 
 /** The sheet's fields. Read back with FormData, so each input keeps its name. */
 export default function BudgetFields({

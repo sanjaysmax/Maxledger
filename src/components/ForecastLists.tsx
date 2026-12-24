@@ -1,6 +1,6 @@
 import { memo, useState } from "react";
 import { AlertTriangle, Info } from "lucide-react";
-import type { ForecastItem, ForecastWarning } from "../services/forecast";
+import type { ForecastItem, ForecastWarning } from "../services/planner/forecast";
 import { formatDate, moneyFromPaise } from "../services/format";
 
 const KIND_LABEL: Record<ForecastItem["kind"], string> = {

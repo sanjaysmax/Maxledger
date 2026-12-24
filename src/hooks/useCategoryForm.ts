@@ -6,11 +6,11 @@ import type {
   RecurringEntry,
   Transaction
 } from "../types";
-import { PALETTE } from "../services/categoryColors";
-import { renameCategoryEverywhere } from "../services/categoryRename";
-import { hasChildren, parentProblem } from "../services/categoryTree";
+import { PALETTE } from "../services/categories/categoryColors";
+import { renameCategoryEverywhere } from "../services/categories/categoryRename";
+import { hasChildren, parentProblem } from "../services/categories/categoryTree";
 import { confirmAction } from "../services/confirm";
-import { emojiFor } from "../services/emoji";
+import { emojiFor } from "../services/categories/emoji";
 
 const MAX_SUBS = 30;
 

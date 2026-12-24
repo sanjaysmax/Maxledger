@@ -1,8 +1,8 @@
 import { memo } from "react";
 import { AlertCircle, AlertTriangle, CheckCircle, Pencil, Trash2 } from "lucide-react";
 import type { Budget } from "../types";
-import { currency } from "../services/analyticsFormat";
-import { budgetPercent, type BudgetStatus } from "../services/budgetView";
+import { currency } from "../services/insights/analyticsFormat";
+import { budgetPercent, type BudgetStatus } from "../services/categories/budgetView";
 import { subMoney } from "../services/money";
 import MoneyText from "./MoneyText";
 

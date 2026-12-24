@@ -16,7 +16,7 @@ vi.mock("./supabase", () => ({
 }));
 
 // The fingerprint plugin only loads inside the installed app.
-vi.mock("./biometric", () => ({
+vi.mock("./security/biometric", () => ({
   authenticateBiometric: vi.fn(),
   isBiometricAvailable: vi.fn()
 }));

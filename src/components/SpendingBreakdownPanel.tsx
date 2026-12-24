@@ -1,7 +1,7 @@
 import { Wallet } from "lucide-react";
 import EmptyState from "./EmptyState";
-import { currency } from "../services/analyticsFormat";
-import { NO_SUB } from "../services/analyticsBreakdown";
+import { currency } from "../services/insights/analyticsFormat";
+import { NO_SUB } from "../services/insights/analyticsBreakdown";
 
 interface Props {
   periodLabel: string;

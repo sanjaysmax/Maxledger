@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { atHour, dateKey, daysBetween, pad2 } from "./dates";
-import { isRealDate } from "./recurrence";
+import { isRealDate } from "./planner/recurrence";
 
 describe("shared date helpers", () => {
   it("counts whole days across month, leap day and year ends", () => {

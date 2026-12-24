@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
-import { EMOJI_CHOICES } from "../services/emoji";
-import { EMOJI_GROUPS } from "../services/emojiData";
+import { EMOJI_CHOICES } from "../services/categories/emoji";
+import { EMOJI_GROUPS } from "../services/categories/emojiData";
 
 const POPULAR = "popular";
 

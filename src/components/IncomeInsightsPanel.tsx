@@ -10,13 +10,13 @@ import {
   dateLabel,
   describeChange,
   monthName
-} from "../services/analyticsFormat";
+} from "../services/insights/analyticsFormat";
 import type {
   CategoryIncrease,
   IncomeSource,
   IncomeSummary,
   TrendPoint
-} from "../services/insights";
+} from "../services/insights/insights";
 
 const SpendingPieChart = lazy(() => import("./SpendingPieChart"));
 

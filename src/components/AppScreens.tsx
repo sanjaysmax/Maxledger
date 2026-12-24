@@ -8,7 +8,7 @@ import {
   exportBudgetsExcel,
   exportFullDataExcel
 } from "../services/exports/excel";
-import { exportPendingPaymentsPdf } from "../services/pendingReport";
+import { exportPendingPaymentsPdf } from "../services/pending/pendingReport";
 import { ensureEventClients } from "../services/cash/eventClients";
 import type { useDataHandlers } from "../hooks/useDataHandlers";
 import type { AppData } from "../types";

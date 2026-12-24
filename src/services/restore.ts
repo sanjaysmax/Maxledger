@@ -1,5 +1,5 @@
 import type { AppData } from "../types";
-import { cleanParents } from "./categoryTree";
+import { cleanParents } from "./categories/categoryTree";
 import { formatDateTime12 } from "./format";
 import { decodeLedger } from "./ledgerFormat";
 import {

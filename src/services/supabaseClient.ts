@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { Capacitor } from "@capacitor/core";
-import { sessionStorageStore } from "./secureStorage";
+import { sessionStorageStore } from "./security/secureStorage";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./supabaseConfig";
 
 /** The one Supabase connection. Everything that talks to the cloud uses it. */

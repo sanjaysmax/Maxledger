@@ -7,7 +7,7 @@ import {
   nextDueInfo,
   NEXT_BADGE,
   STATUS_LABEL
-} from "../services/recurringLabels";
+} from "../services/planner/recurringLabels";
 import MoneyText from "./MoneyText";
 
 interface RowProps {

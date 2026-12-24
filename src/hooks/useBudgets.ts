@@ -5,8 +5,8 @@ import {
   budgetStatus,
   sortBudgets,
   type BudgetStatus
-} from "../services/budgetView";
-import { childrenOf } from "../services/categoryTree";
+} from "../services/categories/budgetView";
+import { childrenOf } from "../services/categories/categoryTree";
 import { confirmAction } from "../services/confirm";
 import { monthKey } from "../services/dateRanges";
 import { addMoney, sumMoney } from "../services/money";

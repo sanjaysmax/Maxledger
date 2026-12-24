@@ -1,5 +1,5 @@
 import CashDistribution from "./CashDistribution";
-import { entryCategories } from "../services/categoryTree";
+import { entryCategories } from "../services/categories/categoryTree";
 import { ensureEventCategories } from "../services/cash/eventCategories";
 import { ensureEventClients } from "../services/cash/eventClients";
 import type { useDataHandlers } from "../hooks/useDataHandlers";

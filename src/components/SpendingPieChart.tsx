@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from "recharts";
-import { readChartTheme, spendingColor } from "../services/chartTheme";
+import { readChartTheme, spendingColor } from "../services/insights/chartTheme";
 
 export interface SpendingSlice {
   name: string;
