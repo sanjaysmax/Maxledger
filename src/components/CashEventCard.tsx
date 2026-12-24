@@ -1,476 +1,294 @@
-import { memo, useEffect, useRef, type KeyboardEvent } from "react";
-import { ChevronDown, MapPin, Tag, User, Wallet } from "lucide-react";
-import EventProfit from "./EventProfit";
-import MoneyText from "./MoneyText";
-import {
-  exportEventReceipt,
-  exportEventTeamList,
-  exportPaymentReceipt
-} from "../services/cashFileExports";
-import {
-  eventAllocated,
-  eventPaid,
-  eventPending,
-  eventStatus,
-  memberPaid,
-  memberPending,
-  memberStatus,
-  statusLabel
-} from "../services/distributionMath";
-import { emojiFor } from "../services/emoji";
-import { formatDate, formatTime12, money } from "../services/format";
-import type {
-  CashDistribution,
-  DistributionMember,
-  EventCategory,
-  PendingPayment,
-  Transaction
-} from "../types";
-
-/** Chip tone per payment status. Each chip also has a word and a mark. */
-const CX_TONE = {
-  paid: "mx-badge--ok",
-  partial: "mx-badge--info",
-  unpaid: "mx-badge--warn",
-  all: ""
-} as const;
-
-interface MemberProps {
-  event: CashDistribution;
-  member: DistributionMember;
-  onPay: (member: DistributionMember) => void;
-  onDeletePayment: (memberId: string, paymentId: string) => void;
-}
-
-/** One team member inside an expanded event: figures, Pay button and payment history. */
-function EventMember({ event, member, onPay, onDeletePayment }: MemberProps) {
-  const paid = memberPaid(member);
-  const pending = memberPending(member);
-  const status = memberStatus(member);
-
-  return (
-    <div className="cx-member">
-      <div className="cx-member-head">
-        <strong className="cx-member-name">{member.memberName}</strong>
-        <span className={`cx-mark cx-mark-${status} mx-badge ${CX_TONE[status]}`}>
-          {statusLabel(status)}
-        </span>
-      </div>
-
-      <div className="cx-member-figures">
-        <span className="cx-figure">
-          <span className="cx-figure-label">Allocated</span>
-          <MoneyText text={money(member.allocatedAmount)} />
-        </span>
-        <span className="cx-figure cx-figure--paid">
-          <span className="cx-figure-label">Paid</span>
-          <MoneyText text={money(paid)} />
-        </span>
-        <span className="cx-figure cx-figure--owed">
-          <span className="cx-figure-label">Pending</span>
-          <MoneyText text={money(pending)} />
-        </span>
-      </div>
-
-      {pending > 0 && (
-        <button
-          type="button"
-          className="cx-pay"
-          aria-label={`Record payment for ${member.memberName}`}
-          onClick={() => onPay(member)}
-        >
-          Pay
-        </button>
-      )}
-
-      {member.payments?.length ? (
-        <ul className="cx-history" aria-label={`Payments for ${member.memberName}`}>
-          {member.payments.map(payment => (
-            <li className="cx-history-row" key={payment.id}>
-              <span className="cx-history-date">{formatDate(payment.paidDate)}</span>
-              <MoneyText className="cx-history-amount" text={money(payment.amount)} />
-              {payment.referenceNote && (
-                <span className="cx-history-note">{payment.referenceNote}</span>
-              )}
-              <div className="cx-history-actions">
-                <button
-                  type="button"
-                  className="cx-link"
-                  aria-label={`Receipt PDF for ${money(payment.amount)} paid on ${formatDate(payment.paidDate)}`}
-                  onClick={() => exportPaymentReceipt(event, member, payment)}
-                >
-                  Receipt PDF
-                </button>
-                <button
-                  type="button"
-                  className="cx-link cx-link--danger"
-                  aria-label={`Delete payment of ${money(payment.amount)} paid on ${formatDate(payment.paidDate)}`}
-                  onClick={() => onDeletePayment(member.id, payment.id)}
-                >
-                  Delete
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
-  );
-}
+import { NO_CATEGORY } from "../services/eventCategories";
+import { NO_CLIENT, type ExportScopeMode } from "../services/cashExportScope";
+import type { PeriodMode } from "../services/periodRange";
+import type { EventClient } from "../types";
+import type { CashExporter } from "../hooks/useCashExport";
 
 interface Props {
-  event: CashDistribution;
-  eventCategories: EventCategory[];
-  /** True while this card shows its member list. */
-  expanded: boolean;
-  /** True while this card's More menu is open. */
-  menuOpen: boolean;
-  pendingPayments: PendingPayment[];
-  onPendingPaymentsChange: (items: PendingPayment[]) => void;
-  transactions: Transaction[];
-  expenseCategories: string[];
-  onAddEventExpense: (expense: Transaction) => void;
-  // Handlers take the event (or its id) so the screen can pass one stable
-  // function to every card and memo() can skip cards that did not change.
-  onToggleDetails: (eventId: string) => void;
-  onShowDetails: (eventId: string) => void;
-  onPay: (event: CashDistribution, member: DistributionMember) => void;
-  onPayAll: (event: CashDistribution) => void;
-  onDeletePayment: (eventId: string, memberId: string, paymentId: string) => void;
-  onToggleMenu: (eventId: string) => void;
-  onCloseMenu: () => void;
-  onEdit: (event: CashDistribution) => void;
-  onDuplicate: (event: CashDistribution) => void;
-  onDelete: (eventId: string) => void;
+  /** The export choices and the button that runs them. */
+  exporter: CashExporter;
+  categoryChoices: string[];
+  categoryLabel: (name: string) => string;
+  eventClients: EventClient[];
+  yearOptions: string[];
 }
 
-/** One event in Event History. It keeps no state: the screen owns what is open. */
-function CashEventCard({
-  event,
-  eventCategories,
-  expanded,
-  menuOpen,
-  pendingPayments,
-  onPendingPaymentsChange,
-  transactions,
-  expenseCategories,
-  onAddEventExpense,
-  onToggleDetails,
-  onShowDetails,
-  onPay,
-  onPayAll,
-  onDeletePayment,
-  onToggleMenu,
-  onCloseMenu,
-  onEdit,
-  onDuplicate,
-  onDelete
-}: Props) {
-  const allocated = eventAllocated(event);
-  const paid = eventPaid(event);
-  const pending = eventPending(event);
-  const paidPercent = allocated > 0 ? Math.min((paid / allocated) * 100, 100) : 0;
-  const moreRef = useRef<HTMLDivElement>(null);
-  const closeMenuRef = useRef(onCloseMenu);
-
-  useEffect(() => {
-    closeMenuRef.current = onCloseMenu;
-  });
-
-  // An open More menu closes on a tap outside it or on Escape, and the first
-  // item takes focus so the arrow keys work straight away.
-  useEffect(() => {
-    if (!menuOpen) return;
-
-    const root = moreRef.current;
-    root?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-
-    const onPointerDown = (event: PointerEvent) => {
-      if (root && !root.contains(event.target as Node)) closeMenuRef.current();
-    };
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      closeMenuRef.current();
-      root?.querySelector<HTMLElement>("[aria-haspopup]")?.focus();
-    };
-
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [menuOpen]);
-
-  function onMenuKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
-    if (!keys.includes(event.key)) return;
-
-    const items = Array.from(
-      event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]')
-    );
-    const at = items.indexOf(document.activeElement as HTMLElement);
-    const next =
-      event.key === "Home"
-        ? 0
-        : event.key === "End"
-          ? items.length - 1
-          : event.key === "ArrowDown"
-            ? (at + 1) % items.length
-            : (at - 1 + items.length) % items.length;
-
-    event.preventDefault();
-    items[next]?.focus();
-  }
-
+/**
+ * The Export card at the bottom of Cash Distribution: what to export, the
+ * scope, the period and the Excel / PDF / CSV buttons. It keeps no state of
+ * its own.
+ */
+export default function CashExportCard(props: Props) {
+  const { exporter, categoryChoices, categoryLabel, eventClients, yearOptions } = props;
+  const { set, memberOptions: exportMemberOptions, runExport } = exporter;
+  const { content: exportContent, teamAmounts: exportTeamAmounts } = exporter.choices;
+  const { mode: exportMode, categories: exportCategories } = exporter.choices;
+  const { clients: exportClients, memberId: exportMemberId } = exporter.choices;
+  const { periodChoice: exportPeriodChoice, day: exportDay } = exporter.choices;
+  const { month: exportMonth, year: exportYear } = exporter.choices;
+  const { from: exportFrom, to: exportTo } = exporter.choices;
+  const { periodInvalid: exportPeriodInvalid, needsChoice: exportNeedsChoice } = exporter;
+  const { teamCount: exportTeamCount, selection: exportSelection } = exporter;
+  const exportEventCount = exportSelection.events.length;
+  const exportLabel = exportSelection.label;
   return (
-    <article
-      className={`cx-event mx-card mx-card-press cx-event-${eventStatus(event)}`}
-      key={event.id}
+    <section
+      className="cash-section"
+      id="cash-export"
+      aria-labelledby="cash-export-title"
     >
-      <div className="cash-event-top">
-        <div>
-          <div className="cash-event-title-row">
-            <h3>{event.eventName}</h3>
-            <span
-              className={`cx-mark cx-mark-${eventStatus(event)} mx-badge ${CX_TONE[eventStatus(event)]}`}
-            >
-              {statusLabel(eventStatus(event))}
-            </span>
-          </div>
-
-          <div className="cash-event-meta">
-            <span>{formatDate(event.eventAttendedDate)}</span>
-            <span>
-              {event.members.length} member{event.members.length === 1 ? "" : "s"}
-            </span>
-            {event.expectedPaymentDate && pending > 0 && (
-              <span className="cx-meta-i">
-                <Wallet size={14} strokeWidth={1.5} aria-hidden="true" />
-                Expected {formatDate(event.expectedPaymentDate)}
-              </span>
-            )}
-            {event.category && (
-              <span className="cx-meta-i">
-                {emojiFor(event.category, eventCategories) || (
-                  <Tag size={14} strokeWidth={1.5} aria-hidden="true" />
-                )}{" "}
-                {event.category}
-              </span>
-            )}
-            {event.clientName && (
-              <span className="cx-meta-i">
-                <User size={14} strokeWidth={1.5} aria-hidden="true" />
-                {event.clientName}
-              </span>
-            )}
-            {event.location && (
-              <span className="cx-meta-i">
-                <MapPin size={14} strokeWidth={1.5} aria-hidden="true" />
-                {event.location}
-              </span>
-            )}
-            {event.inTime && <span>In: {formatTime12(event.inTime)}</span>}
-            {event.outTime && <span>Out: {formatTime12(event.outTime)}</span>}
-          </div>
-        </div>
-
-        <button
-          className="cash-btn cash-btn-secondary"
-          type="button"
-          aria-label={`${expanded ? "Hide" : "View"} details for ${event.eventName}`}
-          aria-expanded={expanded}
-          aria-controls={expanded ? `cash-event-members-${event.id}` : undefined}
-          onClick={() => onToggleDetails(event.id)}
-        >
-          {expanded ? "Hide Details" : "View Details"}
-        </button>
+      <h3 id="cash-export-title">Export</h3>
+      <div className="cash-muted" style={{ marginBottom: 12 }}>
+        Download events or the team list as Excel, PDF or CSV. Choose a period, and
+        optionally narrow it to one category or one team member.
       </div>
 
-      <div className="cx-event-sum">
-        <div>
-          <span>Allocated</span>
-          <strong>
-            <MoneyText text={money(allocated)} className="mx-money--fit" />
-          </strong>
-        </div>
-        <div>
-          <span>Paid</span>
-          <strong className="cx-paid">
-            <MoneyText text={money(paid)} className="mx-money--fit" />
-          </strong>
-        </div>
-        <div>
-          <span>Pending</span>
-          <strong className="cx-owed">
-            <MoneyText text={money(pending)} className="mx-money--fit" />
-          </strong>
-        </div>
-      </div>
-
-      <div
-        className="cx-bar"
-        role="progressbar"
-        aria-label={`${event.eventName} paid so far`}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(paidPercent)}
-      >
-        <span className="cx-bar-fill mx-grow-x" style={{ width: `${paidPercent}%` }} />
-      </div>
-
-      {!expanded && pending > 0 && (
-        <div className="cx-owed">
-          {event.members
-            .filter(member => memberPending(member) > 0)
-            .slice(0, 3)
-            .map(member => (
-              <div className="cx-owed-row" key={member.id}>
-                <div className="cx-owed-who">
-                  <strong>{member.memberName}</strong>
-                  <span>
-                    Owed <MoneyText text={money(memberPending(member))} />
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  className="cx-pay"
-                  aria-label={`Record payment for ${member.memberName}`}
-                  onClick={() => onPay(event, member)}
-                >
-                  Pay
-                </button>
-              </div>
-            ))}
-          {event.members.filter(member => memberPending(member) > 0).length > 3 && (
-            <button
-              type="button"
-              className="cx-link"
-              onClick={() => onShowDetails(event.id)}
-            >
-              See everyone owed
-            </button>
-          )}
-        </div>
-      )}
-
-      <div className="cash-event-actions">
-        {pending > 0 && (
-          <button
-            className="cash-btn cash-btn-primary"
-            type="button"
-            aria-label={`Pay all pending for ${event.eventName}`}
-            onClick={() => onPayAll(event)}
+      <div className="cash-form-grid" style={{ marginBottom: 12 }}>
+        <div className="cash-field">
+          <label htmlFor="cash-export-content">What to export</label>
+          <select
+            id="cash-export-content"
+            className="cash-input"
+            value={exportContent}
+            onChange={e => set("content", e.target.value as "events" | "team")}
           >
-            Pay All Pending
-          </button>
+            <option value="events">Event details</option>
+            <option value="team">Team list</option>
+          </select>
+        </div>
+
+        {exportContent === "team" && (
+          <div className="cash-field">
+            <label className="cash-check" htmlFor="cash-export-team-amounts">
+              <input
+                id="cash-export-team-amounts"
+                type="checkbox"
+                checked={exportTeamAmounts}
+                onChange={e => set("teamAmounts", e.target.checked)}
+              />{" "}
+              Include allocated, paid and pending amounts
+            </label>
+          </div>
         )}
 
-        <div className="cash-more" ref={moreRef}>
-          <button
-            className="cash-btn cash-btn-secondary"
-            type="button"
-            aria-label={`More actions for ${event.eventName}`}
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            onClick={() => onToggleMenu(event.id)}
+        <div className="cash-field">
+          <label htmlFor="cash-export-scope">Export</label>
+          <select
+            id="cash-export-scope"
+            className="cash-input"
+            value={exportMode}
+            onChange={e => set("mode", e.target.value as ExportScopeMode)}
           >
-            More <ChevronDown size={16} aria-hidden="true" />
-          </button>
-
-          {menuOpen && (
-            <div className="cash-more-menu" role="menu" onKeyDown={onMenuKeyDown}>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  onCloseMenu();
-                  onEdit(event);
-                }}
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  onCloseMenu();
-                  onDuplicate(event);
-                }}
-              >
-                Duplicate
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  onCloseMenu();
-                  exportEventReceipt(event);
-                }}
-              >
-                Event Receipt PDF
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  onCloseMenu();
-                  exportEventTeamList(event);
-                }}
-              >
-                Team List PDF
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                className="cash-more-danger"
-                onClick={() => {
-                  onCloseMenu();
-                  onDelete(event.id);
-                }}
-              >
-                Delete
-              </button>
-            </div>
-          )}
+            <option value="all">All events</option>
+            <option value="category">By category</option>
+            <option value="member">By team member</option>
+            <option value="client">By client</option>
+          </select>
         </div>
+
+        {exportMode === "category" && (
+          <div className="cash-field cash-export-categories">
+            <span id="cash-export-category-label">Categories (pick one or more)</span>
+            <div
+              className="chip-row chip-row-wrap"
+              role="group"
+              aria-labelledby="cash-export-category-label"
+            >
+              {[...categoryChoices, NO_CATEGORY].map(name => {
+                const selected = exportCategories.includes(name);
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    className={`filter-chip${selected ? " filter-chip-active" : ""}`}
+                    aria-pressed={selected}
+                    onClick={() =>
+                      set("categories", current =>
+                        current.includes(name)
+                          ? current.filter(item => item !== name)
+                          : [...current, name]
+                      )
+                    }
+                  >
+                    {name === NO_CATEGORY ? "No category" : categoryLabel(name)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {exportMode === "client" && (
+          <div className="cash-field cash-export-categories">
+            <span id="cash-export-client-label">Clients (pick one or more)</span>
+            <div
+              className="chip-row chip-row-wrap"
+              role="group"
+              aria-labelledby="cash-export-client-label"
+            >
+              {[
+                ...eventClients.map(item => item.name).sort((a, b) => a.localeCompare(b)),
+                NO_CLIENT
+              ].map(name => {
+                const selected = exportClients.includes(name);
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    className={`filter-chip${selected ? " filter-chip-active" : ""}`}
+                    aria-pressed={selected}
+                    onClick={() =>
+                      set("clients", current =>
+                        current.includes(name)
+                          ? current.filter(item => item !== name)
+                          : [...current, name]
+                      )
+                    }
+                  >
+                    {name === NO_CLIENT ? "No client" : name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {exportMode === "member" && (
+          <div className="cash-field">
+            <label htmlFor="cash-export-member">Team member</label>
+            <select
+              id="cash-export-member"
+              className="cash-input"
+              value={exportMemberId}
+              onChange={e => set("memberId", e.target.value)}
+            >
+              <option value="">Select team member</option>
+              {exportMemberOptions.map(person => (
+                <option key={person.id} value={person.id}>
+                  {person.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        {
+          <>
+            <div className="cash-field">
+              <label htmlFor="cash-export-period">Period</label>
+              <select
+                id="cash-export-period"
+                className="cash-input"
+                value={exportPeriodChoice}
+                onChange={e => set("periodChoice", e.target.value as "all" | PeriodMode)}
+              >
+                <option value="all">All time</option>
+                <option value="daily">Day</option>
+                <option value="monthly">Month</option>
+                <option value="yearly">Year</option>
+                <option value="custom">Custom range</option>
+              </select>
+            </div>
+
+            {exportPeriodChoice === "daily" && (
+              <div className="cash-field">
+                <label htmlFor="cash-export-day">Day</label>
+                <input
+                  id="cash-export-day"
+                  className="cash-input"
+                  type="date"
+                  value={exportDay}
+                  onChange={e => set("day", e.target.value)}
+                />
+              </div>
+            )}
+
+            {exportPeriodChoice === "monthly" && (
+              <div className="cash-field">
+                <label htmlFor="cash-export-month">Month</label>
+                <input
+                  id="cash-export-month"
+                  className="cash-input"
+                  type="month"
+                  value={exportMonth}
+                  onChange={e => set("month", e.target.value)}
+                />
+              </div>
+            )}
+
+            {exportPeriodChoice === "yearly" && (
+              <div className="cash-field">
+                <label htmlFor="cash-export-year">Year</label>
+                <select
+                  id="cash-export-year"
+                  className="cash-input"
+                  value={exportYear}
+                  onChange={e => set("year", e.target.value)}
+                >
+                  {yearOptions.map(year => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {exportPeriodChoice === "custom" && (
+              <>
+                <div className="cash-field">
+                  <label htmlFor="cash-export-from">From</label>
+                  <input
+                    id="cash-export-from"
+                    className="cash-input"
+                    type="date"
+                    value={exportFrom}
+                    max={exportTo || undefined}
+                    onChange={e => set("from", e.target.value)}
+                  />
+                </div>
+                <div className="cash-field">
+                  <label htmlFor="cash-export-to">To</label>
+                  <input
+                    id="cash-export-to"
+                    className="cash-input"
+                    type="date"
+                    value={exportTo}
+                    min={exportFrom || undefined}
+                    onChange={e => set("to", e.target.value)}
+                  />
+                </div>
+              </>
+            )}
+          </>
+        }
       </div>
 
-      {expanded && (
-        <div className="cash-event-details" id={`cash-event-members-${event.id}`}>
-          {event.notes && (
-            <div className="cash-notes">
-              <strong>Notes:</strong> {event.notes}
-            </div>
-          )}
+      {exportPeriodInvalid && (
+        <p className="cash-period-warning">
+          Choose a valid {exportPeriodChoice === "custom" ? "date range" : "period"} to
+          export.
+        </p>
+      )}
 
-          <EventProfit
-            event={event}
-            payments={pendingPayments}
-            onChange={onPendingPaymentsChange}
-            transactions={transactions}
-            expenseCategories={expenseCategories}
-            onAddExpense={onAddEventExpense}
-          />
-
-          <div className="cash-member-list">
-            {event.members.map(member => (
-              <EventMember
-                key={member.id}
-                event={event}
-                member={member}
-                onPay={target => onPay(event, target)}
-                onDeletePayment={(memberId, paymentId) =>
-                  onDeletePayment(event.id, memberId, paymentId)
-                }
-              />
-            ))}
-          </div>
+      {!exportNeedsChoice && (
+        <div className="cash-muted" style={{ marginBottom: 12 }}>
+          {exportContent === "team"
+            ? `${exportTeamCount} team ${exportTeamCount === 1 ? "member" : "members"} from ${exportEventCount} ${exportEventCount === 1 ? "event" : "events"} will be exported (${exportLabel}).`
+            : `${exportEventCount} ${exportEventCount === 1 ? "event" : "events"} will be exported (${exportLabel}).`}
         </div>
       )}
-    </article>
+
+      <div className="cash-actions">
+        <button className="cash-button" onClick={() => runExport("excel")}>
+          Export Excel
+        </button>
+        <button className="cash-button" onClick={() => runExport("pdf")}>
+          Export PDF
+        </button>
+        <button className="cash-button" onClick={() => runExport("csv")}>
+          Export CSV
+        </button>
+      </div>
+    </section>
   );
 }
-
-export default memo(CashEventCard);
