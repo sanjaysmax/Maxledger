@@ -174,7 +174,7 @@ export function useCloudBackups(
     setMessage("");
 
     try {
-      const restored = await restoreCloudBackup(userId, backup.id);
+      const restored = await restoreCloudBackup(userId, backup.id, currentData);
 
       if (!isAppData(restored)) {
         throw new Error("Invalid backup format.");
