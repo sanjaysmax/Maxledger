@@ -1,6 +1,6 @@
 import { lazy } from "react";
 import type { Tab } from "../appConfig";
-import type { AnalyticsView } from "./AnalyticsTab";
+import type { AnalyticsView } from "./analytics/AnalyticsTab";
 import { exportPendingPaymentsCSV } from "../services/exports/export";
 import { exportBackup } from "../services/data/backup";
 import {
@@ -15,14 +15,14 @@ import type { AppData } from "../types";
 
 // Each screen other than Home is loaded the first time it is opened, which
 // keeps the first download small. ScreenFrame shows a placeholder meanwhile.
-const PendingPayments = lazy(() => import("./PendingPayments"));
-const CategoryManager = lazy(() => import("./CategoryManager"));
-const BudgetManager = lazy(() => import("./BudgetManager"));
-const RecurringEntries = lazy(() => import("./RecurringEntries"));
-const AnalyticsTab = lazy(() => import("./AnalyticsTab"));
-const DistributionTab = lazy(() => import("./DistributionTab"));
-const SettingsScreen = lazy(() => import("./SettingsScreen"));
-const HelpCenter = lazy(() => import("./HelpCenter"));
+const PendingPayments = lazy(() => import("./pending/PendingPayments"));
+const CategoryManager = lazy(() => import("./categories/CategoryManager"));
+const BudgetManager = lazy(() => import("./categories/BudgetManager"));
+const RecurringEntries = lazy(() => import("./planner/RecurringEntries"));
+const AnalyticsTab = lazy(() => import("./analytics/AnalyticsTab"));
+const DistributionTab = lazy(() => import("./cash/DistributionTab"));
+const SettingsScreen = lazy(() => import("./settings/SettingsScreen"));
+const HelpCenter = lazy(() => import("./settings/HelpCenter"));
 
 type Props = {
   activeTab: Tab;

@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from "react";
-import Skeleton from "./Skeleton";
+import Skeleton from "./shared/Skeleton";
 
 /**
  * The box one screen is drawn in. Screens are loaded when first opened, so it

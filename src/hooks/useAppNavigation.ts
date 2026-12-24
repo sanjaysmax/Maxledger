@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { type Tab } from "../appConfig";
-import type { AnalyticsView } from "../components/AnalyticsTab";
+import type { AnalyticsView } from "../components/analytics/AnalyticsTab";
 import { HELP_OPEN_EVENT, tutorialIdFromEvent } from "../services/help/helpLaunch";
 import { useBackClose } from "./useBackClose";
 

@@ -7,7 +7,7 @@ import {
   HelpCircle,
   RefreshCw
 } from "lucide-react";
-import BrandMark from "./BrandMark";
+import BrandMark from "./shared/BrandMark";
 import { NAV_TABS, SYNC_LABELS, type SyncState, type Tab } from "../appConfig";
 
 type Props = {

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { ReportTab } from "../components/CashReports";
+import type { ReportTab } from "../components/cash/CashReports";
 import {
   paymentsInEvents,
   totalsForEvents,

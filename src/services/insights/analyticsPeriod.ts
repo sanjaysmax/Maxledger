@@ -75,3 +75,19 @@ export const dateFromKey = (key: string): Date => {
 
   return new Date(year, month - 1, day);
 };
+
+/** The chosen period in words, for headings and export names. */
+export function describePeriod({ mode, month, year, from, to }: AnalyticsPeriod): string {
+  if (mode === "monthly") {
+    const [y, m] = month.split("-").map(Number);
+
+    return new Date(y, m - 1, 1).toLocaleDateString("en-IN", {
+      month: "long",
+      year: "numeric"
+    });
+  }
+
+  if (mode === "yearly") return year;
+
+  return from && to ? `${from} to ${to}` : "Select date range";
+}

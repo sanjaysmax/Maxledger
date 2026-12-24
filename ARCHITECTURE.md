@@ -44,6 +44,20 @@ Files for one area sit together, with their tests.
 - `services/data`: saving, merging, backup, restore and record checks.
 - `services/cloud`: sign-in, sync, cloud backups and account deletion.
 
+## Folders in components
+
+Only the app frame (`AppScreens`, `ScreenFrame`, `AppHeader`, `BottomNav`) stays at the top.
+
+- `components/shared`: pieces used by more than one area.
+- `components/home`: dashboard and transactions.
+- `components/cash`: Cash Distribution and events.
+- `components/analytics`: analytics, insights and export panel.
+- `components/planner`: recurring entries, forecast and calendar.
+- `components/pending`: pending payments.
+- `components/categories`: categories and budgets.
+- `components/settings`: settings, backup and help.
+- `components/auth`: sign-in, welcome and app lock.
+
 ## Data
 
 - The whole ledger is one document: saved on the phone, and as one versioned

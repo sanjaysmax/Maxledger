@@ -2,10 +2,10 @@
 import { act, createElement, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import AppLockSettings from "../components/AppLockSettings";
-import BackupManager from "../components/BackupManager";
-import CrashReportSettings from "../components/CrashReportSettings";
-import PaymentReminderSettings from "../components/PaymentReminderSettings";
+import AppLockSettings from "../components/settings/AppLockSettings";
+import BackupManager from "../components/settings/BackupManager";
+import CrashReportSettings from "../components/settings/CrashReportSettings";
+import PaymentReminderSettings from "../components/settings/PaymentReminderSettings";
 import { getAppLockInfo } from "./security/appLock";
 import type { AppData } from "../types";
 

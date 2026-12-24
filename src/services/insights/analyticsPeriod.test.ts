@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   dateFromKey,
   defaultAnalyticsPeriod,
+  describePeriod,
   monthKey,
   msUntilNextDay,
   shiftMonthKey,
@@ -125,5 +126,29 @@ describe("dateFromKey", () => {
     expect(date.getMonth()).toBe(10);
     expect(date.getDate()).toBe(30);
     expect(date.getHours()).toBe(0);
+  });
+});
+
+describe("describePeriod", () => {
+  const period = {
+    mode: "monthly" as const,
+    month: "2026-12",
+    year: "2026",
+    from: "2026-01-01",
+    to: "2026-12-24"
+  };
+
+  it("names a month, a year and a range", () => {
+    expect(describePeriod(period)).toBe("December 2026");
+    expect(describePeriod({ ...period, mode: "yearly" })).toBe("2026");
+    expect(describePeriod({ ...period, mode: "custom" })).toBe(
+      "2026-01-01 to 2026-12-24"
+    );
+  });
+
+  it("asks for a range when a date is missing", () => {
+    expect(describePeriod({ ...period, mode: "custom", to: "" })).toBe(
+      "Select date range"
+    );
   });
 });

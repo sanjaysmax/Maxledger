@@ -5,17 +5,17 @@ import { useCallback, useMemo, useRef, useState } from "react";
 
 import { Plus } from "lucide-react";
 
-import TransactionSheet from "./components/TransactionSheet";
-import TransactionFilters from "./components/TransactionFilters";
-import TransactionList from "./components/TransactionList";
-import Skeleton from "./components/Skeleton";
+import TransactionSheet from "./components/home/TransactionSheet";
+import TransactionFilters from "./components/home/TransactionFilters";
+import TransactionList from "./components/home/TransactionList";
+import Skeleton from "./components/shared/Skeleton";
 
-import DataUnreadable from "./components/DataUnreadable";
+import DataUnreadable from "./components/auth/DataUnreadable";
 import type { DashboardPreferences, Transaction } from "./types";
 
 import { dueForConfirmation } from "./services/planner/recurringGenerate";
-import CustomDashboard from "./components/CustomDashboard";
-import BackupReminder from "./components/BackupReminder";
+import CustomDashboard from "./components/home/CustomDashboard";
+import BackupReminder from "./components/home/BackupReminder";
 
 import { exportBackup } from "./services/data/backup";
 import { useTransactionFilters } from "./hooks/useTransactionFilters";
@@ -33,8 +33,8 @@ import { NAV_TABS } from "./appConfig";
 import { today } from "./services/money/format";
 import { calculateTotals } from "./services/money/totals";
 import { useFlip } from "./hooks/useFlip";
-import SuccessCheck from "./components/SuccessCheck";
-import ErrorBoundary from "./components/ErrorBoundary";
+import SuccessCheck from "./components/shared/SuccessCheck";
+import ErrorBoundary from "./components/shared/ErrorBoundary";
 import ScreenFrame from "./components/ScreenFrame";
 
 export default function App() {

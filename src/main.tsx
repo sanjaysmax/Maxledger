@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
-import GoogleAuth from "./components/GoogleAuth";
-import WelcomeScreen from "./components/WelcomeScreen";
-import ErrorBoundary from "./components/ErrorBoundary";
-import Skeleton from "./components/Skeleton";
-import AppLockGate from "./components/AppLockGate";
+import GoogleAuth from "./components/auth/GoogleAuth";
+import WelcomeScreen from "./components/auth/WelcomeScreen";
+import ErrorBoundary from "./components/shared/ErrorBoundary";
+import Skeleton from "./components/shared/Skeleton";
+import AppLockGate from "./components/auth/AppLockGate";
 import { Preferences } from "@capacitor/preferences";
 import { INTRO_TUTORIAL_ID, requestHelp } from "./services/help/helpLaunch";
 import { auth, onAuthStateChanged } from "./services/cloud/supabase";
