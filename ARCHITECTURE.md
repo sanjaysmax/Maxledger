@@ -22,6 +22,7 @@ Imports point downwards only.
 | A service never imports a component, a hook or `App` | `eslint.config.js`         |
 | A hook imports only types from a component or `App`  | `eslint.config.js`         |
 | A component never writes the ledger (`setData`)      | `src/architecture.test.ts` |
+| A component never imports the cloud code             | `src/architecture.test.ts` |
 | A source file has at most 600 lines                  | `eslint.config.js`         |
 | No import loops                                      | `src/architecture.test.ts` |
 
@@ -47,3 +48,8 @@ No file is exempt. When a file reaches the limit, split it.
 Screens call a handler in `hooks/useDataHandlers.ts`. The change itself is a function in
 `services/ledgerChanges.ts`, which also records what it removes so sync keeps it removed.
 Both restores, from a file and from the cloud, end in `restoreLedger`.
+
+## Sign-in and cloud from a screen
+
+Screens ask `services/account.ts` who is signed in, and to sign in or out. Cloud backups
+are in `hooks/useCloudBackups.ts`.
