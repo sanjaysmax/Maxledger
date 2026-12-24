@@ -28,6 +28,12 @@ Imports point downwards only.
 
 No file is exempt. When a file reaches the limit, split it.
 
+## Folders in services
+
+Files for one area sit together, with their tests.
+
+- `services/help`: Help Centre content, search and progress.
+
 ## Data
 
 - The whole ledger is one document: saved on the phone, and as one versioned

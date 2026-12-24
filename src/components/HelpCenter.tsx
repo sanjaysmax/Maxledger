@@ -23,17 +23,17 @@ import {
 import { useBackClose } from "../hooks/useBackClose";
 import { useHelpProgress } from "../hooks/useHelpProgress";
 import { confirmAction } from "../services/confirm";
-import { HELP_CATEGORIES, HELP_TUTORIALS } from "../services/helpContent";
+import { HELP_CATEGORIES, HELP_TUTORIALS } from "../services/help/helpContent";
 import {
   findCategory,
   findTutorial,
   tutorialPosition,
   tutorialsInCategory
-} from "../services/helpNav";
-import { INTRO_TUTORIAL_ID } from "../services/helpLaunch";
-import { completionPercent, countDone } from "../services/helpProgressMath";
-import { searchCategories, searchTutorials } from "../services/helpSearch";
-import type { HelpIconName } from "../services/helpTypes";
+} from "../services/help/helpNav";
+import { INTRO_TUTORIAL_ID } from "../services/help/helpLaunch";
+import { completionPercent, countDone } from "../services/help/helpProgressMath";
+import { searchCategories, searchTutorials } from "../services/help/helpSearch";
+import type { HelpIconName } from "../services/help/helpTypes";
 
 const ICONS: Record<HelpIconName, LucideIcon> = {
   rocket: Rocket,

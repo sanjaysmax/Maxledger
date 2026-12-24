@@ -1,5 +1,5 @@
 // Rules about how the files depend on each other. See ARCHITECTURE.md.
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
@@ -115,12 +115,32 @@ describe("cash screens", () => {
 // Sign-in and the cloud are reached through hooks and services/account.ts, so a
 // change to them does not mean editing screens.
 describe("cloud code", () => {
+  const cloudModule =
+    /from\s+"(\.\.\/)+services\/([\w-]+\/)*(supabase(Client)?|cloud(Auth|Ledger|Backups|Account|Stored))"/;
+
+  it("is recognised at any folder depth", () => {
+    expect(cloudModule.test('from "../services/supabase"')).toBe(true);
+    expect(cloudModule.test('from "../../services/cloud/cloudAuth"')).toBe(true);
+    expect(cloudModule.test('from "../services/account"')).toBe(false);
+  });
+
   it("is never imported by a component", () => {
-    const cloudModule =
-      /from\s+"\.\.\/services\/(supabase(Client)?|cloud(Auth|Ledger|Backups|Account|Stored))"/;
     const importers = Object.keys(sources).filter(
       path => path.startsWith("./components/") && cloudModule.test(sources[path])
     );
     expect(importers).toEqual([]);
+  });
+});
+
+// A coverage target is tied to a path. If the file moves and the path is not
+// updated, the target is silently skipped.
+describe("coverage targets", () => {
+  it("each point at a file that exists", () => {
+    const config = readFileSync("vite.config.ts", "utf8");
+    const targets = [...config.matchAll(/"(src\/[\w/.-]+\.ts)":/g)].map(
+      match => match[1]
+    );
+    expect(targets.length).toBeGreaterThan(10);
+    expect(targets.filter(file => !existsSync(file))).toEqual([]);
   });
 });

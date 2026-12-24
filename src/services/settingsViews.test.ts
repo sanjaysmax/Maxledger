@@ -7,7 +7,7 @@ import SettingsSwitch from "../components/SettingsSwitch";
 import type { AppData } from "../types";
 
 // A guest: nobody is signed in and no cloud call is possible.
-vi.mock("../services/supabase", () => ({
+vi.mock("./supabase", () => ({
   auth: { currentUser: null },
   createCloudBackup: vi.fn(),
   getCloudBackups: vi.fn(),
@@ -16,7 +16,7 @@ vi.mock("../services/supabase", () => ({
 }));
 
 // The fingerprint plugin only loads inside the installed app.
-vi.mock("../services/biometric", () => ({
+vi.mock("./biometric", () => ({
   authenticateBiometric: vi.fn(),
   isBiometricAvailable: vi.fn()
 }));

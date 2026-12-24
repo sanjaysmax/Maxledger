@@ -7,7 +7,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import Skeleton from "./components/Skeleton";
 import AppLockGate from "./components/AppLockGate";
 import { Preferences } from "@capacitor/preferences";
-import { INTRO_TUTORIAL_ID, requestHelp } from "./services/helpLaunch";
+import { INTRO_TUTORIAL_ID, requestHelp } from "./services/help/helpLaunch";
 import { auth, onAuthStateChanged } from "./services/supabase";
 import { accountChanged, cancelAllReminders } from "./services/paymentReminders";
 import { onGuestModeChange, readGuestMode, setGuestMode } from "./services/guestMode";

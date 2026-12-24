@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { loadHelpProgress, saveHelpProgress } from "../services/helpProgress";
+import { loadHelpProgress, saveHelpProgress } from "../services/help/helpProgress";
 import {
   EMPTY_PROGRESS,
   markViewed,
   mergeProgress,
   setCompleted,
   type HelpProgress
-} from "../services/helpProgressMath";
+} from "../services/help/helpProgressMath";
 
 /** Help Center progress, loaded from and saved to this device. */
 export function useHelpProgress() {

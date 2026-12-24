@@ -6,7 +6,7 @@ import AppLockSettings from "../components/AppLockSettings";
 import BackupManager from "../components/BackupManager";
 import CrashReportSettings from "../components/CrashReportSettings";
 import PaymentReminderSettings from "../components/PaymentReminderSettings";
-import { getAppLockInfo } from "../services/appLock";
+import { getAppLockInfo } from "./appLock";
 import type { AppData } from "../types";
 
 const cloud = vi.hoisted(() => ({
@@ -22,22 +22,22 @@ const reminders = vi.hoisted(() => ({
 const crash = vi.hoisted(() => ({ setCrashReportingEnabled: vi.fn() }));
 const confirm = vi.hoisted(() => ({ confirmAction: vi.fn() }));
 
-vi.mock("../services/supabase", () => ({
+vi.mock("./supabase", () => ({
   auth: { currentUser: { uid: "u1" } },
   ...cloud
 }));
-vi.mock("../services/paymentReminders", () => ({
+vi.mock("./paymentReminders", () => ({
   ...reminders,
   paymentRemindersAvailable: () => true,
   isPaymentRemindersEnabled: () => Promise.resolve(false)
 }));
-vi.mock("../services/crashReporting", () => ({
+vi.mock("./crashReporting", () => ({
   ...crash,
   crashReportingAvailable: () => true,
   isCrashReportingEnabled: () => Promise.resolve(true)
 }));
-vi.mock("../services/confirm", () => confirm);
-vi.mock("../services/biometric", () => ({
+vi.mock("./confirm", () => confirm);
+vi.mock("./biometric", () => ({
   authenticateBiometric: vi.fn(),
   isBiometricAvailable: () => Promise.resolve(false)
 }));

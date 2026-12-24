@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { type Tab } from "../appConfig";
 import type { AnalyticsView } from "../components/AnalyticsTab";
-import { HELP_OPEN_EVENT, tutorialIdFromEvent } from "../services/helpLaunch";
+import { HELP_OPEN_EVENT, tutorialIdFromEvent } from "../services/help/helpLaunch";
 import { useBackClose } from "./useBackClose";
 
 /** Which screen is open, including Help and the Back button. */
