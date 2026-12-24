@@ -1,7 +1,7 @@
-import type { Dispatch, SetStateAction } from "react";
 import FilterChips, { type FilterChip } from "./FilterChips";
 import { NO_CATEGORY } from "../services/eventCategories";
 import type { PaymentFilter } from "../services/distributionMath";
+import type { useCashEventFilters } from "../hooks/useCashEventFilters";
 import type { TeamMember } from "../types";
 
 const PAYMENT_CHIPS: FilterChip<PaymentFilter>[] = [
@@ -14,24 +14,9 @@ const PAYMENT_CHIPS: FilterChip<PaymentFilter>[] = [
 interface Props {
   /** How many events pass the filters now. */
   eventCount: number;
-  eventSearch: string;
-  setEventSearch: (value: string) => void;
-  showFilters: boolean;
-  setShowFilters: Dispatch<SetStateAction<boolean>>;
-  /** One chip per filter that is on, each with its own way to clear it. */
-  activeFilters: { key: string; label: string; clear: () => void }[];
-  clearAllFilters: () => void;
-  filterDate: string;
-  setFilterDate: (value: string) => void;
-  paymentFilter: PaymentFilter;
-  setPaymentFilter: (value: PaymentFilter) => void;
-  eventSort: string;
-  setEventSort: (value: string) => void;
-  teamFilter: string;
-  setTeamFilter: (value: string) => void;
+  /** Search, filters, sort order and the chips for the filters that are on. */
+  filters: ReturnType<typeof useCashEventFilters>;
   teamMembers: TeamMember[];
-  categoryFilter: string;
-  setCategoryFilter: (value: string) => void;
   categoryChoices: string[];
   categoryLabel: (name: string) => string;
 }
@@ -42,26 +27,28 @@ interface Props {
  */
 export default function CashEventFilters({
   eventCount,
-  eventSearch,
-  setEventSearch,
-  showFilters,
-  setShowFilters,
-  activeFilters,
-  clearAllFilters,
-  filterDate,
-  setFilterDate,
-  paymentFilter,
-  setPaymentFilter,
-  eventSort,
-  setEventSort,
-  teamFilter,
-  setTeamFilter,
+  filters,
   teamMembers,
-  categoryFilter,
-  setCategoryFilter,
   categoryChoices,
   categoryLabel
 }: Props) {
+  const { values, set, showFilters, setShowFilters } = filters;
+  const { activeFilters, clearAllFilters } = filters;
+  const {
+    search: eventSearch,
+    date: filterDate,
+    payment: paymentFilter,
+    team: teamFilter,
+    category: categoryFilter,
+    sort: eventSort
+  } = values;
+  const setEventSearch = (value: string) => set("search", value);
+  const setFilterDate = (value: string) => set("date", value);
+  const setPaymentFilter = (value: PaymentFilter) => set("payment", value);
+  const setTeamFilter = (value: string) => set("team", value);
+  const setCategoryFilter = (value: string) => set("category", value);
+  const setEventSort = (value: string) => set("sort", value);
+
   return (
     <>
       <div className="cash-section-head">
