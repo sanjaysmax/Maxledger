@@ -1,16 +1,22 @@
 import { useMemo } from "react";
 import type { ReportTab } from "../components/CashReports";
-import { paymentsInEvents, totalsForEvents } from "../services/cashReportData";
+import {
+  paymentsInEvents,
+  totalsForEvents,
+  type EventTotals,
+  type ReportPayment
+} from "../services/cashReportData";
 import { memberPaid, memberPending } from "../services/distributionMath";
 import { today } from "../services/format";
 import { sumMoney } from "../services/money";
 import {
   computePeriodRange,
   eventsInRange,
-  type PeriodMode
+  type PeriodMode,
+  type PeriodRange
 } from "../services/periodRange";
 import type { CashDistribution, TeamMember } from "../types";
-import { useFields } from "./useFields";
+import { useFields, type SetField } from "./useFields";
 
 const startingChoices = () => ({
   tab: "events" as ReportTab,
@@ -23,6 +29,26 @@ const startingChoices = () => ({
   search: ""
 });
 
+type ReportChoices = ReturnType<typeof startingChoices>;
+
+/** One person's totals and the events behind them. */
+export type MemberReport = TeamMember &
+  EventTotals & {
+    rows: (EventTotals & { event: string; date: string })[];
+    eventCount: number;
+  };
+
+/** What the report screens may use. */
+export interface CashReportsState {
+  choices: ReportChoices;
+  set: SetField<ReportChoices>;
+  periodRange: PeriodRange;
+  periodSummary: EventTotals & { eventCount: number };
+  periodPayments: ReportPayment[];
+  yearOptions: string[];
+  filteredMemberReports: MemberReport[];
+}
+
 /** Member and period reports under the event list. */
 export function useCashReports({
   distributions,
@@ -30,7 +56,7 @@ export function useCashReports({
 }: {
   distributions: CashDistribution[];
   teamMembers: TeamMember[];
-}) {
+}): CashReportsState {
   const [choices, set] = useFields(startingChoices);
   const { periodMode, search } = choices;
 
