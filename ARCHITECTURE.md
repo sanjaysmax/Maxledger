@@ -25,6 +25,7 @@ Imports point downwards only.
 | A component never imports the cloud code             | `src/architecture.test.ts` |
 | A source file has at most 600 lines                  | `eslint.config.js`         |
 | No import loops                                      | `src/architecture.test.ts` |
+| A component folder imports only what it is allowed   | `src/architecture.test.ts` |
 
 No file is exempt. When a file reaches the limit, split it.
 
@@ -57,6 +58,11 @@ Only the app frame (`AppScreens`, `ScreenFrame`, `AppHeader`, `BottomNav`) stays
 - `components/categories`: categories and budgets.
 - `components/settings`: settings, backup and help.
 - `components/auth`: sign-in, welcome and app lock.
+
+A folder imports its own files and `components/shared`. The one exception is
+`analytics`, which also uses `planner`. `shared` imports from no other folder, and
+no folder imports the app frame. A new folder is added to `MAY_IMPORT` in
+`src/architecture.test.ts`.
 
 ## Data
 
