@@ -7,7 +7,11 @@ import {
   exportTeamListPdf
 } from "../services/cashFileExports";
 import { memberOptionsFor } from "../services/cashReportData";
-import { scopeEventsInPeriod, type ExportScopeMode } from "../services/cashExportScope";
+import {
+  scopeEventsInPeriod,
+  type ExportScopeMode,
+  type ScopedExport
+} from "../services/cashExportScope";
 import { today } from "../services/format";
 import {
   computePeriodRange,
@@ -17,7 +21,7 @@ import {
 import { buildTeamList } from "../services/teamList";
 import { showToast } from "../services/toast";
 import type { CashDistribution, TeamMember } from "../types";
-import { useFields } from "./useFields";
+import { useFields, type SetField } from "./useFields";
 
 interface ExportChoices {
   mode: ExportScopeMode;
@@ -54,6 +58,18 @@ const startingChoices = (): ExportChoices => ({
   clients: []
 });
 
+/** What the Export card may use. */
+export interface CashExporter {
+  choices: ExportChoices;
+  set: SetField<ExportChoices>;
+  memberOptions: ReturnType<typeof memberOptionsFor>;
+  selection: ScopedExport;
+  teamCount: number;
+  periodInvalid: boolean;
+  needsChoice: boolean;
+  runExport: (kind: "excel" | "pdf" | "csv") => void;
+}
+
 /** The Export card: what to include, and running the download. */
 export function useCashExport({
   distributions,
@@ -61,7 +77,7 @@ export function useCashExport({
 }: {
   distributions: CashDistribution[];
   teamMembers: TeamMember[];
-}) {
+}): CashExporter {
   const [choices, set] = useFields(startingChoices);
   const { mode, content, teamAmounts, periodChoice } = choices;
   const { categories, memberId, clients } = choices;
