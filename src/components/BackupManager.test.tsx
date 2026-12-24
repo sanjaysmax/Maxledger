@@ -95,7 +95,7 @@ describe("BackupManager", () => {
     await click(restoreButton());
     await settle();
 
-    expect(cloud.restoreCloudBackup).toHaveBeenCalledWith("u1", "b1");
+    expect(cloud.restoreCloudBackup).toHaveBeenCalledWith("u1", "b1", data);
     expect(onRestore).toHaveBeenCalledWith(data);
     expect(shown()).toContain("Backup restored successfully.");
   });
