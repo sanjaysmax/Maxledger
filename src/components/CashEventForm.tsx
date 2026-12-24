@@ -8,11 +8,11 @@ import EmptyState from "./EmptyState";
 import { CUSTOM_OPTION, MAX_CATEGORY_LENGTH } from "../services/eventCategories";
 import type { EventClient, TeamMember } from "../types";
 import { Users, X } from "lucide-react";
-import type { useCashEventForm } from "../hooks/useCashEventForm";
+import type { CashEventFormState } from "../hooks/useCashEventForm";
 
 interface Props {
   /** Everything typed in the form, with its setters and handlers. */
-  form: ReturnType<typeof useCashEventForm>;
+  form: CashEventFormState;
   categoryChoices: string[];
   /** The category name with its emoji, for the dropdown. */
   categoryLabel: (name: string) => string;
