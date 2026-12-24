@@ -42,53 +42,29 @@ export default function CashEventHistory(props: Props) {
   const { distributions, eventCategories, pendingPayments, transactions } = props;
   const { onPendingPaymentsChange, expenseCategories, onAddEventExpense } = props;
   const { startNew, openEditEvent } = props;
+  const { clearAllFilters, filteredEvents, sortedEvents } = filters;
+  const { expandedEventId, moreMenuEventId } = actions.open;
+  const { set } = actions;
   const {
-    eventSearch,
-    setEventSearch,
-    showFilters,
-    setShowFilters,
-    activeFilters,
-    clearAllFilters,
-    filterDate,
-    setFilterDate,
-    paymentFilter,
-    setPaymentFilter,
-    eventSort,
-    setEventSort,
-    teamFilter,
-    setTeamFilter,
-    categoryFilter,
-    setCategoryFilter,
-    filteredEvents,
-    sortedEvents
-  } = filters;
-  const {
-    expandedEventId,
-    setExpandedEventId,
-    moreMenuEventId,
-    setMoreMenuEventId,
-    stableOpenPayment: openPayment,
-    stablePayAll: payAllPendingMembers,
-    stableDeletePayment: deletePayment,
-    stableDuplicate: duplicateEvent,
-    stableDelete: deleteEvent
-  } = actions;
+    openPayment,
+    payAll: payAllPendingMembers,
+    deletePayment,
+    duplicate: duplicateEvent,
+    remove: deleteEvent
+  } = actions.card;
   const filteredEventCount = filteredEvents.length;
   const onClearFilters = clearAllFilters;
   // One stable function per action, shared by every card.
   const toggleDetails = useCallback(
-    (id: string) => setExpandedEventId(current => (current === id ? null : id)),
-    [setExpandedEventId]
+    (id: string) => set("expandedEventId", current => (current === id ? null : id)),
+    [set]
   );
-  const showDetails = useCallback(
-    (id: string) => setExpandedEventId(id),
-    [setExpandedEventId]
-  );
+  const showDetails = useCallback((id: string) => set("expandedEventId", id), [set]);
   const toggleMenu = useCallback(
-    (id: string) => setMoreMenuEventId(current => (current === id ? null : id)),
-    [setMoreMenuEventId]
+    (id: string) => set("moreMenuEventId", current => (current === id ? null : id)),
+    [set]
   );
-  const closeMenu = useCallback(() => setMoreMenuEventId(null), [setMoreMenuEventId]);
+  const closeMenu = useCallback(() => set("moreMenuEventId", null), [set]);
 
   return (
     <section
@@ -98,23 +74,8 @@ export default function CashEventHistory(props: Props) {
     >
       <CashEventFilters
         eventCount={filteredEventCount}
-        eventSearch={eventSearch}
-        setEventSearch={setEventSearch}
-        showFilters={showFilters}
-        setShowFilters={setShowFilters}
-        activeFilters={activeFilters}
-        clearAllFilters={clearAllFilters}
-        filterDate={filterDate}
-        setFilterDate={setFilterDate}
-        paymentFilter={paymentFilter}
-        setPaymentFilter={setPaymentFilter}
-        eventSort={eventSort}
-        setEventSort={setEventSort}
-        teamFilter={teamFilter}
-        setTeamFilter={setTeamFilter}
+        filters={filters}
         teamMembers={teamMembers}
-        categoryFilter={categoryFilter}
-        setCategoryFilter={setCategoryFilter}
         categoryChoices={categoryChoices}
         categoryLabel={categoryLabel}
       />
