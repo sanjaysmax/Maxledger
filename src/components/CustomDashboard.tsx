@@ -16,8 +16,8 @@ import type {
   DashboardPreferences
 } from "../types";
 import { isReducedMotion } from "../services/motionPref";
-import { calculateTotals } from "../services/totals";
-import { sumMoney } from "../services/money";
+import { calculateTotals } from "../services/money/totals";
+import { sumMoney } from "../services/money/money";
 import { moveInOrder } from "../services/dashboardOrder";
 import {
   DEFAULT_PREFERENCES as DEFAULTS,

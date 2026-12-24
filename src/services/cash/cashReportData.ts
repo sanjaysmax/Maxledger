@@ -1,6 +1,6 @@
 import type { CashDistribution, TeamMember } from "../../types";
 import { eventAllocated, eventPaid, eventPending } from "./distributionMath";
-import { sumMoney } from "../money";
+import { sumMoney } from "../money/money";
 
 /** Money across a set of events. */
 export type EventTotals = { allocated: number; paid: number; pending: number };

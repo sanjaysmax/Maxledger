@@ -88,7 +88,7 @@ describe("architecture", () => {
   });
 });
 
-// A change made outside services/ledgerChanges.ts can forget to record what it
+// A change made outside services/data/ledgerChanges.ts can forget to record what it
 // removed, and sync then brings the record back.
 describe("ledger changes", () => {
   it("are never written by a component", () => {
@@ -112,7 +112,7 @@ describe("cash screens", () => {
   });
 });
 
-// Sign-in and the cloud are reached through hooks and services/account.ts, so a
+// Sign-in and the cloud are reached through hooks and services/cloud/account.ts, so a
 // change to them does not mean editing screens.
 describe("cloud code", () => {
   const cloudModule =

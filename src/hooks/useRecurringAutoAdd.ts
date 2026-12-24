@@ -4,7 +4,7 @@ import {
   type MutableRefObject,
   type SetStateAction
 } from "react";
-import { today } from "../services/format";
+import { today } from "../services/money/format";
 import { generateAutomatic } from "../services/planner/recurringGenerate";
 import { showToast } from "../services/toast";
 import type { AppData } from "../types";

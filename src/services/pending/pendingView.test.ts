@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PendingPayment } from "../../types";
-import { formatDate, plural } from "../format";
+import { formatDate, plural } from "../money/format";
 import { daysUntil, dueInfo, progressPercent, rupees } from "./pendingView";
 
 function payment(overrides: Partial<PendingPayment> = {}): PendingPayment {

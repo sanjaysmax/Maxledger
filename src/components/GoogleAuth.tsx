@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
-import { signInWithGoogle } from "../services/account";
+import { signInWithGoogle } from "../services/cloud/account";
 import BrandMark from "./BrandMark";
 import LegalScreen from "./LegalScreen";
 import type { LegalDocId } from "../services/legalContent";

@@ -12,8 +12,8 @@ import type { Category, EventClient, PendingPayment, PaymentReceipt } from "../t
 import { splitClients } from "../services/cash/clientList";
 import { confirmAction } from "../services/confirm";
 import { labelWithEmoji } from "../services/categories/emoji";
-import { today, plural } from "../services/format";
-import { sumMoney } from "../services/money";
+import { today, plural } from "../services/money/format";
+import { sumMoney } from "../services/money/money";
 import {
   pendingEditProblem,
   type PendingPaymentEdit

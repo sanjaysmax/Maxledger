@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateAppData } from "../restore";
+import { validateAppData } from "../data/restore";
 import { transactionsSheet } from "../exports/excel";
 import type { Transaction } from "../../types";
 

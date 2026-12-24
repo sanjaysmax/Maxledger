@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import type { Category, PendingPayment } from "../types";
 import { labelWithEmoji } from "../services/categories/emoji";
-import { formatDate, formatTime12 } from "../services/format";
+import { formatDate, formatTime12 } from "../services/money/format";
 import { exportPendingReceiptPdf } from "../services/pending/pendingReceipt";
 import {
   PENDING_STATUS_LABELS,

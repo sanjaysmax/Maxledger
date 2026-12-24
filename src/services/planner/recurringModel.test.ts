@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { decodeLedger, encodeLedger } from "../ledgerFormat";
-import { mergeData } from "../dataMerge";
+import { decodeLedger, encodeLedger } from "../data/ledgerFormat";
+import { mergeData } from "../data/dataMerge";
 import {
   isOccurrenceHandled,
   normalizeRecurringEntry,

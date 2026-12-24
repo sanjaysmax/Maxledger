@@ -8,7 +8,7 @@ import type { PdfSurface } from "./pdfSurface";
 import { buildClientLabels } from "../transactionClients";
 
 // report.ts reads the signed-in user; keep the real sign-in client out of the test.
-vi.mock("../supabase", () => ({ auth: { currentUser: null } }));
+vi.mock("../cloud/supabase", () => ({ auth: { currentUser: null } }));
 
 const tx = (id: string, extra: Partial<Transaction> = {}): Transaction => ({
   id,

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { describeBackup, validateAppData } from "../restore";
-import { decodeLedger, encodeLedger } from "../ledgerFormat";
+import { describeBackup, validateAppData } from "../data/restore";
+import { decodeLedger, encodeLedger } from "../data/ledgerFormat";
 import { generateAutomatic } from "./recurringGenerate";
-import { mergeData, migrateData } from "../dataMerge";
+import { mergeData, migrateData } from "../data/dataMerge";
 import type { AppData } from "../../types";
 
 const entry = (over: Record<string, unknown> = {}) => ({

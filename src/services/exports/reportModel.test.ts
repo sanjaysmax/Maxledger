@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildLedgerModel, monthLabel } from "./reportModel";
-import { calculateTotals } from "../totals";
+import { calculateTotals } from "../money/totals";
 
 const tx = (
   id: string,

@@ -10,7 +10,7 @@
  * Everything that goes into the page must be passed through `escapeHtml`
  * by the caller; these helpers only escape the labels they receive.
  */
-import { escapeHtml } from "../format";
+import { escapeHtml } from "../money/format";
 
 export type ReportTheme = "ledger" | "navy" | "receipt";
 

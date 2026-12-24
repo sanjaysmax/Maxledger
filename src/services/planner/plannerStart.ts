@@ -1,5 +1,5 @@
 import { Preferences } from "@capacitor/preferences";
-import { toPaise } from "../money";
+import { toPaise } from "../money/money";
 
 /**
  * Custom starting amount for the Planner forecast (a what-if).

@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import MoneyText from "./MoneyText";
-import { formatDate, moneyFromPaise } from "../services/format";
-import { fromPaise } from "../services/money";
+import { formatDate, moneyFromPaise } from "../services/money/format";
+import { fromPaise } from "../services/money/money";
 import {
   formatAmountInput,
   parseStartAmount,

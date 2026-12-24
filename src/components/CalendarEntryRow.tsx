@@ -6,9 +6,9 @@ import {
   type CalendarEntry
 } from "../services/planner/financialCalendar";
 import { eventAllocated, eventPaid } from "../services/cash/distributionMath";
-import { formatDate, money, moneyFromPaise } from "../services/format";
+import { formatDate, money, moneyFromPaise } from "../services/money/format";
 import { remainingAmount } from "../services/pending/pendingMath";
-import { isValidIsoDate, parseMoney } from "../services/validation";
+import { isValidIsoDate, parseMoney } from "../services/data/validation";
 import type { CalendarProps } from "./FinancialCalendar";
 
 export function Dot({ colour }: { colour: CalendarColour }) {

@@ -7,9 +7,9 @@
  * `buildInsights` returns these together with the original recommendations.
  */
 import type { PendingPayment, Transaction } from "../../types";
-import { money as inr, plural } from "../format";
+import { money as inr, plural } from "../money/format";
 import { monthlyTrend, previousMonthKey } from "./insights";
-import { addMoney, subMoney, sumMoney } from "../money";
+import { addMoney, subMoney, sumMoney } from "../money/money";
 import { pendingStatusKey, remainingAmount } from "../pending/pendingMath";
 import { addDays } from "../planner/recurrence";
 import {

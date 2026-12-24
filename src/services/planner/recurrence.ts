@@ -9,7 +9,7 @@
  */
 import { daysBetween, pad2 } from "../dates";
 import type { RecurringEntry } from "../../types";
-import { round2, sumMoney } from "../money";
+import { round2, sumMoney } from "../money/money";
 import { stepOf } from "./recurringModel";
 
 type Shape = Pick<

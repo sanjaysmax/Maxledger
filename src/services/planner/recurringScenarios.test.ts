@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { migrateData, mergeData } from "../dataMerge";
+import { migrateData, mergeData } from "../data/dataMerge";
 import { nextOccurrenceAfter, occurrenceDate, resumeSchedule } from "./recurrence";
 import { dueForConfirmation, generateAutomatic } from "./recurringGenerate";
 import type { AppData, RecurringEntry } from "../../types";

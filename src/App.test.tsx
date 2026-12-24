@@ -13,7 +13,7 @@ const store = vi.hoisted(() => ({
   saveEye: vi.fn()
 }));
 
-vi.mock("./services/storage", async importOriginal => ({
+vi.mock("./services/data/storage", async importOriginal => ({
   ...(await importOriginal<object>()),
   loadData: store.load
 }));
@@ -74,7 +74,7 @@ afterEach(() => {
 
 describe("App", () => {
   it("shows the unreadable screen and loads nothing", async () => {
-    const { LocalDataUnreadableError } = await import("./services/storage");
+    const { LocalDataUnreadableError } = await import("./services/data/storage");
     store.load.mockRejectedValue(new LocalDataUnreadableError());
     render(<App />);
     await settle();

@@ -1,5 +1,5 @@
 import type { CashDistribution, DistributionPayment } from "../../types";
-import { checkPaymentAmount } from "../amountInput";
+import { checkPaymentAmount } from "../money/amountInput";
 import { memberPending } from "./distributionMath";
 
 /**

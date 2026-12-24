@@ -3,7 +3,7 @@
  * never income: nothing here touches the ledger totals.
  */
 import type { PendingPayment } from "../../types";
-import { sumMoney } from "../money";
+import { sumMoney } from "../money/money";
 import {
   localToday,
   PENDING_STATUS_LABELS,

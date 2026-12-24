@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { CalendarDays, Pause, Pencil, Play, Trash2 } from "lucide-react";
 import type { RecurringEntry } from "../types";
-import { formatDate, money } from "../services/format";
+import { formatDate, money } from "../services/money/format";
 import {
   describeFrequency,
   nextDueInfo,

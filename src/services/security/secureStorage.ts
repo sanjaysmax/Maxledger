@@ -1,6 +1,6 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
-import { createMigratingStore, type KeyValueStore } from "../migratingStore";
+import { createMigratingStore, type KeyValueStore } from "../data/migratingStore";
 
 /**
  * Native plugin (native/android/SecureStorePlugin.java). It keeps values

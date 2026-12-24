@@ -1,4 +1,4 @@
-import { formatDate } from "./format";
+import { formatDate } from "./money/format";
 
 export type FilterChipKey = "type" | "category" | "date" | "amount" | "sort";
 

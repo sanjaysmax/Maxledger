@@ -1,5 +1,5 @@
 import type { AppData } from "../types";
-import { distributionMemberIds, distributionPaymentIds } from "./dataMerge";
+import { distributionMemberIds, distributionPaymentIds } from "./data/dataMerge";
 
 /**
  * Undo support for deletes.

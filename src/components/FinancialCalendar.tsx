@@ -20,7 +20,7 @@ import {
   type CalendarFilters,
   type CalendarInput
 } from "../services/planner/financialCalendar";
-import { formatDate } from "../services/format";
+import { formatDate } from "../services/money/format";
 import {
   getRecurringReminderPrefs,
   isPaymentRemindersEnabled,

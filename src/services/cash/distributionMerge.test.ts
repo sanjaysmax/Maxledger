@@ -10,7 +10,7 @@ import {
   mergeCashDistributions,
   mergeData,
   withDeletedPayments
-} from "../dataMerge";
+} from "../data/dataMerge";
 import { revertDelete } from "../undo";
 
 function pay(

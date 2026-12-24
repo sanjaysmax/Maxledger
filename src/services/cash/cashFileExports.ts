@@ -19,7 +19,7 @@ import {
   paymentReceiptReference
 } from "./cashDocuments";
 import { memberPaid, memberPending, memberStatus, statusLabel } from "./distributionMath";
-import { formatTime12, today } from "../format";
+import { formatTime12, today } from "../money/format";
 import { showToast } from "../toast";
 import type {
   CashDistribution,

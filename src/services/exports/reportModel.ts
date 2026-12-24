@@ -5,7 +5,7 @@
  */
 import type { Category, Transaction } from "../../types";
 import { categoryPlace, rollUpByMain } from "../categories/categoryTree";
-import { addMoney, round2, subMoney, sumMoney } from "../money";
+import { addMoney, round2, subMoney, sumMoney } from "../money/money";
 
 type Item = Pick<
   Transaction,

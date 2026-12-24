@@ -8,14 +8,14 @@ import {
   type SetStateAction
 } from "react";
 import { CLOUD_SAVE_QUIET_MS, type SyncState } from "../appConfig";
-import { settleDeletedIds } from "../services/dataMerge";
+import { settleDeletedIds } from "../services/data/dataMerge";
 import { dismissToast } from "../services/toast";
-import { hasCloudAccount, saveData, saveDataMerged } from "../services/storage";
+import { hasCloudAccount, saveData, saveDataMerged } from "../services/data/storage";
 import {
   canShowMerged,
   cloudPushDelay,
   shouldRefreshFromCloud
-} from "../services/syncRules";
+} from "../services/cloud/syncRules";
 import type { AppData } from "../types";
 
 type Options = {

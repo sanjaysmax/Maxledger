@@ -5,7 +5,7 @@ import GoogleAuth from "./GoogleAuth";
 
 const signIn = vi.hoisted(() => vi.fn());
 
-vi.mock("../services/supabase", () => ({ signInWithGoogle: signIn }));
+vi.mock("../services/cloud/supabase", () => ({ signInWithGoogle: signIn }));
 // The wordmark draws on a canvas, which jsdom does not have.
 vi.mock("./TechText", () => ({ default: () => null }));
 

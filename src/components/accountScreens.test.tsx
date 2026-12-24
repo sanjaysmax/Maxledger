@@ -18,11 +18,11 @@ const wipe = vi.hoisted(() => vi.fn());
 const setGuestMode = vi.hoisted(() => vi.fn());
 const confirmAction = vi.hoisted(() => vi.fn());
 
-vi.mock("../services/supabase", () => cloud);
+vi.mock("../services/cloud/supabase", () => cloud);
 vi.mock("../services/confirm", () => ({ confirmAction }));
 vi.mock("../services/security/biometric", () => ({ authenticateBiometric: vi.fn() }));
 vi.mock("../services/guestMode", () => ({ setGuestMode }));
-vi.mock("../services/accountDeletion", () => ({
+vi.mock("../services/cloud/accountDeletion", () => ({
   wipeLocalDataForUser: wipe,
   deleteAccountPermanently: vi.fn()
 }));

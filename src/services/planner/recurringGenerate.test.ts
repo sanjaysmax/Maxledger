@@ -5,8 +5,8 @@ import {
   generateAutomatic,
   skipOccurrence
 } from "./recurringGenerate";
-import { mergeData } from "../dataMerge";
-import { calculateTotals } from "../totals";
+import { mergeData } from "../data/dataMerge";
+import { calculateTotals } from "../money/totals";
 import type { AppData, RecurringEntry } from "../../types";
 
 const entry = (over: Partial<RecurringEntry> = {}): RecurringEntry => ({

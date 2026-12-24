@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import Skeleton from "./Skeleton";
 import { toDateValue, useCloudBackups } from "../hooks/useCloudBackups";
-import { formatDateTime12 } from "../services/format";
+import { formatDateTime12 } from "../services/money/format";
 import { describeCloudStatus, type CloudStatus } from "../services/settingsInfo";
 
 type Props = {

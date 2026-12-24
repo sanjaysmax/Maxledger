@@ -1,5 +1,10 @@
 import type { AppData, Category } from "../../types";
-import { escapeHtml, formatDate, formatDateTime12, moneyFixed as money } from "../format";
+import {
+  escapeHtml,
+  formatDate,
+  formatDateTime12,
+  moneyFixed as money
+} from "../money/format";
 import {
   PENDING_STATUS_LABELS,
   receivedTotal,
@@ -23,7 +28,7 @@ import {
   type CategoryRow,
   type TypeStats
 } from "./reportModel";
-import { auth } from "../supabase";
+import { auth } from "../cloud/supabase";
 import {
   footer,
   htmlDocument,

@@ -1,5 +1,5 @@
 import { Capacitor } from "@capacitor/core";
-import { auth, supabase } from "./supabase";
+import { auth, supabase } from "./cloud/supabase";
 import {
   FEEDBACK_COOLDOWN_MS,
   cleanFeedbackText,

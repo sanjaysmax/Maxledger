@@ -3,10 +3,10 @@
  * It follows the same layout as the team-member payment receipt.
  */
 import type { PaymentReceipt, PendingPayment } from "../../types";
-import { escapeHtml, formatDate, money, today } from "../format";
+import { escapeHtml, formatDate, money, today } from "../money/format";
 import { savePdfDocument } from "../exports/pdf";
 import type { PdfWriter } from "../exports/pdfWriter";
-import { subMoney, sumMoney } from "../money";
+import { subMoney, sumMoney } from "../money/money";
 import { brandHeader, footer, htmlDocument, row } from "../exports/reportTemplate";
 import { showToast } from "../toast";
 

@@ -2,7 +2,7 @@ import { lazy } from "react";
 import type { Tab } from "../appConfig";
 import type { AnalyticsView } from "./AnalyticsTab";
 import { exportPendingPaymentsCSV } from "../services/exports/export";
-import { exportBackup } from "../services/backup";
+import { exportBackup } from "../services/data/backup";
 import {
   exportPendingPaymentsExcel,
   exportBudgetsExcel,

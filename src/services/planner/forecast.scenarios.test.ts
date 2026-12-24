@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildForecast, forecastWindow, type ForecastInput } from "./forecast";
-import { toPaise } from "../money";
-import { calculateTotals } from "../totals";
+import { toPaise } from "../money/money";
+import { calculateTotals } from "../money/totals";
 import type { PendingPayment, RecurringEntry, Transaction } from "../../types";
 
 const TODAY = "2026-06-15";

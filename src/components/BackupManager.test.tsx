@@ -15,9 +15,9 @@ const cloud = vi.hoisted(() => ({
 const confirmAction = vi.hoisted(() => vi.fn());
 const recordBackup = vi.hoisted(() => vi.fn());
 
-vi.mock("../services/supabase", () => cloud);
+vi.mock("../services/cloud/supabase", () => cloud);
 vi.mock("../services/confirm", () => ({ confirmAction }));
-vi.mock("../services/backupReminder", () => ({ recordBackup }));
+vi.mock("../services/data/backupReminder", () => ({ recordBackup }));
 
 const data: AppData = {
   transactions: [],

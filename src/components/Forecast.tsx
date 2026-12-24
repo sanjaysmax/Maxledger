@@ -11,7 +11,7 @@ import PlannerStartControl from "./PlannerStartControl";
 import { useForecast } from "../hooks/useForecast";
 import type { ForecastInput, ForecastPeriod } from "../services/planner/forecast";
 import { compact, shortDate } from "../services/planner/forecastLabels";
-import { formatDate, money, moneyFromPaise } from "../services/format";
+import { formatDate, money, moneyFromPaise } from "../services/money/format";
 import { useMotion } from "../services/motionPref";
 
 const PERIODS: { id: ForecastPeriod; label: string }[] = [

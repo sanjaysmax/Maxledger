@@ -20,10 +20,10 @@
  */
 import { daysBetween } from "../dates";
 import { eventPending } from "../cash/distributionMath";
-import { money as formatRupees } from "../format";
-import { fromPaise, toPaise } from "../money";
+import { money as formatRupees } from "../money/format";
+import { fromPaise, toPaise } from "../money/money";
 import { addDays, addMonths, isRealDate } from "./recurrence";
-import { calculateTotals } from "../totals";
+import { calculateTotals } from "../money/totals";
 
 export type ForecastPeriod = "7d" | "30d" | "90d" | "6m" | "custom";
 import {

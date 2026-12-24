@@ -1,5 +1,5 @@
 import type { PendingPayment } from "../../types";
-import { sumMoney } from "../money";
+import { sumMoney } from "../money/money";
 import {
   escapeHtml,
   formatDate,
@@ -7,7 +7,7 @@ import {
   money,
   moneyFixed,
   today
-} from "../format";
+} from "../money/format";
 import { savePdfDocument } from "../exports/pdf";
 import { drawDonutChart } from "../exports/pdfCharts";
 import { analyzePending, customerName } from "./pendingAnalysis";

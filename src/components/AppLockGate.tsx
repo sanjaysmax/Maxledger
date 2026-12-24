@@ -11,9 +11,9 @@ import { shouldLockAfterAway, type AwayMark } from "../services/security/appLock
 import { monotonicNowMs } from "../services/security/secureClock";
 import { authenticateBiometric } from "../services/security/biometric";
 import { confirmAction } from "../services/confirm";
-import { signedInUser, signOut } from "../services/account";
+import { signedInUser, signOut } from "../services/cloud/account";
 import { setGuestMode } from "../services/guestMode";
-import { wipeLocalDataForUser } from "../services/accountDeletion";
+import { wipeLocalDataForUser } from "../services/cloud/accountDeletion";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 

@@ -13,7 +13,7 @@ import type {
   RecurringStatus,
   Transaction
 } from "../../types";
-import { isValidIsoDate, MAX_AMOUNT } from "../validation";
+import { isValidIsoDate, MAX_AMOUNT } from "../data/validation";
 
 export const RECURRENCE_FREQUENCIES: readonly RecurrenceFrequency[] = [
   "daily",

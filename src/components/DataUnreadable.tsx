@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
-import { saveRescueCopy } from "../services/rescue";
+import { saveRescueCopy } from "../services/data/rescue";
 
 /**
  * Shown instead of the app when the saved ledger is on this device but cannot

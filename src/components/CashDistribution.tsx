@@ -19,7 +19,7 @@ import { useStableCallback } from "../hooks/useStableCallback";
 import { categoryNames } from "../services/cash/eventCategories";
 import { totalsForEvents } from "../services/cash/cashReportData";
 import { labelWithEmoji } from "../services/categories/emoji";
-import { money } from "../services/format";
+import { money } from "../services/money/format";
 import type {
   CashDistribution,
   EventCategory,

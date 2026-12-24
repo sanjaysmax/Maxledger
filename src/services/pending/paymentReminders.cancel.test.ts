@@ -39,7 +39,7 @@ vi.mock("@capacitor/local-notifications", () => ({
   }
 }));
 
-vi.mock("../supabase", () => ({ auth: { currentUser: { uid: "u1" } } }));
+vi.mock("../cloud/supabase", () => ({ auth: { currentUser: { uid: "u1" } } }));
 
 import {
   accountChanged,

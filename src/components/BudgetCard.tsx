@@ -3,7 +3,7 @@ import { AlertCircle, AlertTriangle, CheckCircle, Pencil, Trash2 } from "lucide-
 import type { Budget } from "../types";
 import { currency } from "../services/insights/analyticsFormat";
 import { budgetPercent, type BudgetStatus } from "../services/categories/budgetView";
-import { subMoney } from "../services/money";
+import { subMoney } from "../services/money/money";
 import MoneyText from "./MoneyText";
 
 const statusText = {

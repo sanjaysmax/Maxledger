@@ -20,7 +20,7 @@ import { createWriter, drawLedgerReport } from "./pdfDocuments";
 import type { PdfSurface } from "./pdfSurface";
 
 // report.ts reads the signed-in name from the Supabase client, which cannot start in Node.
-vi.mock("../supabase", () => ({ auth: { currentUser: null } }));
+vi.mock("../cloud/supabase", () => ({ auth: { currentUser: null } }));
 
 const category = (id: string, name: string, extra: Partial<Category> = {}): Category => ({
   id,

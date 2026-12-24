@@ -1,10 +1,10 @@
 import type { CashDistribution, DistributionMember, TeamMember } from "../../types";
-import { parseAllocation, splitEqually } from "../amountInput";
+import { parseAllocation, splitEqually } from "../money/amountInput";
 import { joinClients, splitClients } from "./clientList";
 import { eventAllocated } from "./distributionMath";
 import { CUSTOM_OPTION, resolveCategory } from "./eventCategories";
-import { round2 } from "../money";
-import { isValidIsoDate, parseMoney } from "../validation";
+import { round2 } from "../money/money";
+import { isValidIsoDate, parseMoney } from "../data/validation";
 
 /**
  * The rules for the Cash Distribution add/edit event form. They only decide:

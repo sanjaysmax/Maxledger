@@ -13,7 +13,7 @@ import {
   entryCategories,
   hasChildren
 } from "../services/categories/categoryTree";
-import { today } from "../services/format";
+import { today } from "../services/money/format";
 import { FREQUENCY_LABELS, UNIT_LABELS } from "../services/planner/recurringLabels";
 import { MAX_INTERVAL } from "../services/planner/recurringModel";
 

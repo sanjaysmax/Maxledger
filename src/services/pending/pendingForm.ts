@@ -1,7 +1,7 @@
 import type { PaymentReceipt, PendingPayment } from "../../types";
 import type { PendingPaymentEdit } from "./pendingEdit";
 import { remainingAmount } from "./pendingMath";
-import { isValidIsoDate, parseMoney } from "../validation";
+import { isValidIsoDate, parseMoney } from "../data/validation";
 
 /**
  * Reads and checks the Pending forms. The checks and their messages are the

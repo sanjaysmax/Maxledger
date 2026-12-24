@@ -2,7 +2,7 @@ import { useState } from "react";
 import { CheckCircle2, ChevronDown, MessageSquare } from "lucide-react";
 import FilterChips, { type FilterChip } from "./FilterChips";
 import { sendFeedback } from "../services/feedback";
-import { signedInUser } from "../services/account";
+import { signedInUser } from "../services/cloud/account";
 import {
   FEEDBACK_MAX_LENGTH,
   cleanFeedbackText,

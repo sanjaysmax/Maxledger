@@ -13,7 +13,7 @@
  * - A main category with no sub categories is used directly, like before.
  */
 import type { Category, TransactionType } from "../../types";
-import { addMoney } from "../money";
+import { addMoney } from "../money/money";
 
 type Item = Pick<Category, "id" | "name" | "type" | "parentId">;
 

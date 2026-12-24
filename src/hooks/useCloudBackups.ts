@@ -5,10 +5,10 @@ import {
   getCloudBackupData,
   getCloudBackups,
   restoreCloudBackup
-} from "../services/supabase";
+} from "../services/cloud/supabase";
 import { confirmAction } from "../services/confirm";
-import { describeBackup, validateAppData } from "../services/restore";
-import { recordBackup } from "../services/backupReminder";
+import { describeBackup, validateAppData } from "../services/data/restore";
+import { recordBackup } from "../services/data/backupReminder";
 import type { AppData } from "../types";
 
 export type BackupItem = {

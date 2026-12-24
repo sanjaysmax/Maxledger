@@ -8,7 +8,7 @@ import {
   type PaymentFilter
 } from "../services/cash/distributionMath";
 import { matchesCategoryFilter, NO_CATEGORY } from "../services/cash/eventCategories";
-import { formatDate } from "../services/format";
+import { formatDate } from "../services/money/format";
 import type { CashDistribution, TeamMember } from "../types";
 
 interface FilterValues {

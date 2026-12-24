@@ -1,5 +1,5 @@
 import type { CashDistribution, DistributionMember } from "../../types";
-import { subMoney, sumMoney } from "../money";
+import { subMoney, sumMoney } from "../money/money";
 
 export type PaymentFilter = "all" | "paid" | "partial" | "unpaid";
 

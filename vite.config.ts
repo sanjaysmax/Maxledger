@@ -42,19 +42,19 @@ export default defineConfig({
       // bug there changes people's figures. Screens, Firebase and PDF
       // drawing need a device or a browser, so they have no target here.
       thresholds: {
-        "src/services/money.ts": {
+        "src/services/money/money.ts": {
           lines: 95,
           functions: 95,
           statements: 95,
           branches: 85
         },
-        "src/services/ledgerFormat.ts": {
+        "src/services/data/ledgerFormat.ts": {
           lines: 90,
           functions: 90,
           statements: 90,
           branches: 75
         },
-        "src/services/totals.ts": {
+        "src/services/money/totals.ts": {
           lines: 90,
           functions: 90,
           statements: 90,
@@ -66,13 +66,13 @@ export default defineConfig({
           statements: 85,
           branches: 70
         },
-        "src/services/dataMerge.ts": {
+        "src/services/data/dataMerge.ts": {
           lines: 80,
           functions: 80,
           statements: 80,
           branches: 65
         },
-        "src/services/storage.ts": {
+        "src/services/data/storage.ts": {
           lines: 85,
           functions: 80,
           statements: 85,
@@ -80,61 +80,61 @@ export default defineConfig({
         },
         // Sign-in and account deletion need a device, so this is a floor that
         // stops coverage falling, not a target. Raise it as tests are added.
-        "src/services/migratingStore.ts": {
+        "src/services/data/migratingStore.ts": {
           lines: 95,
           functions: 95,
           statements: 95,
           branches: 85
         },
-        "src/services/cloudAuth.ts": {
+        "src/services/cloud/cloudAuth.ts": {
           lines: 60,
           functions: 45,
           statements: 60,
           branches: 70
         },
-        "src/services/cloudStored.ts": {
+        "src/services/cloud/cloudStored.ts": {
           lines: 60,
           functions: 45,
           statements: 60,
           branches: 70
         },
-        "src/services/cloudLedger.ts": {
+        "src/services/cloud/cloudLedger.ts": {
           lines: 60,
           functions: 45,
           statements: 60,
           branches: 70
         },
-        "src/services/cloudBackups.ts": {
+        "src/services/cloud/cloudBackups.ts": {
           lines: 60,
           functions: 45,
           statements: 60,
           branches: 70
         },
-        "src/services/cloudAccount.ts": {
+        "src/services/cloud/cloudAccount.ts": {
           lines: 60,
           functions: 45,
           statements: 60,
           branches: 70
         },
-        "src/services/syncRules.ts": {
+        "src/services/cloud/syncRules.ts": {
           lines: 95,
           functions: 95,
           statements: 95,
           branches: 90
         },
-        "src/services/restoreSafety.ts": {
+        "src/services/data/restoreSafety.ts": {
           lines: 95,
           functions: 95,
           statements: 95,
           branches: 90
         },
-        "src/services/restore.ts": {
+        "src/services/data/restore.ts": {
           lines: 80,
           functions: 80,
           statements: 80,
           branches: 65
         },
-        "src/services/restoreChecks.ts": {
+        "src/services/data/restoreChecks.ts": {
           lines: 80,
           functions: 80,
           statements: 80,

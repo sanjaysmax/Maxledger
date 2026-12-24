@@ -9,7 +9,7 @@ import {
   validateOptionalDate,
   validateTitle
 } from "./transactionFormRules";
-import { round2 } from "./money";
+import { round2 } from "./money/money";
 
 describe("transaction form rules", () => {
   it("accepts real dates only", () => {

@@ -9,7 +9,7 @@ import {
 import { saveFileToDevice } from "./files";
 import { localToday } from "../pending/pendingMath";
 import { showError, showToast } from "../toast";
-import { formatTime12 } from "../format";
+import { formatTime12 } from "../money/format";
 import { clientCell, type ClientLabels } from "../transactionClients";
 
 type CsvCell = string | number | null | undefined;

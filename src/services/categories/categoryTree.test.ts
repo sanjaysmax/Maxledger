@@ -7,7 +7,7 @@ import {
   parentProblem,
   rolledUpAmount
 } from "./categoryTree";
-import { validateAppData } from "../restore";
+import { validateAppData } from "../data/restore";
 
 const cat = (id: string, name: string, extra: Partial<Category> = {}): Category => ({
   id,

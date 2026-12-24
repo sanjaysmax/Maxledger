@@ -13,7 +13,7 @@ import {
 } from "./pendingReceipt";
 import { createWriter } from "../exports/pdfDocuments";
 import type { PdfSurface } from "../exports/pdfSurface";
-import { isValidIsoDate, MAX_AMOUNT, parseMoney } from "../validation";
+import { isValidIsoDate, MAX_AMOUNT, parseMoney } from "../data/validation";
 
 describe("isValidIsoDate", () => {
   it("accepts real dates", () => {

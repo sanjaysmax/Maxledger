@@ -21,7 +21,7 @@ import type {
   PendingPayment,
   TeamMember
 } from "../types";
-import { makeId } from "../services/ids";
+import { makeId } from "../services/data/ids";
 
 /** Adding, renaming and deleting team members, clients and event categories. */
 export function useCashLists({

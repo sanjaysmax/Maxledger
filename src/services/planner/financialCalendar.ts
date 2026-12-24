@@ -13,8 +13,8 @@
  */
 import type { AppData } from "../../types";
 import { eventAllocated, eventPending } from "../cash/distributionMath";
-import { fromPaise, sumMoney, toPaise } from "../money";
-import { money as formatRupees } from "../format";
+import { fromPaise, sumMoney, toPaise } from "../money/money";
+import { money as formatRupees } from "../money/format";
 import { pendingStatusKey, remainingAmount } from "../pending/pendingMath";
 import { addDays, addMonths, dueOccurrences, isRealDate } from "./recurrence";
 import { isOccurrenceHandled } from "./recurringModel";

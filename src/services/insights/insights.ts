@@ -1,5 +1,5 @@
 import type { Transaction } from "../../types";
-import { addMoney, round2, subMoney, sumMoney } from "../money";
+import { addMoney, round2, subMoney, sumMoney } from "../money/money";
 
 type Row = Pick<Transaction, "type" | "amount" | "category" | "date">;
 

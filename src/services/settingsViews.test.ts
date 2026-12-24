@@ -7,7 +7,7 @@ import SettingsSwitch from "../components/SettingsSwitch";
 import type { AppData } from "../types";
 
 // A guest: nobody is signed in and no cloud call is possible.
-vi.mock("./supabase", () => ({
+vi.mock("./cloud/supabase", () => ({
   auth: { currentUser: null },
   createCloudBackup: vi.fn(),
   getCloudBackups: vi.fn(),

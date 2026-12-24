@@ -65,9 +65,9 @@ numbers, a target.
 ## How your data is stored
 
 - **Money:** inside the app amounts are rupees and all arithmetic goes through
-  `src/services/money.ts`, which works in whole paise so nothing drifts. When
+  `src/services/money/money.ts`, which works in whole paise so nothing drifts. When
   saved (on the phone, in the cloud and in backup files) amounts are stored as
-  whole paise with a `dataVersion: 2` marker (`src/services/ledgerFormat.ts`).
+  whole paise with a `dataVersion: 2` marker (`src/services/data/ledgerFormat.ts`).
   Older rupee data is read as it is and converted once.
 - **Sync:** every record has an `id` and `updatedAt`. Devices merge by newest
   edit, and deletes are remembered so they are not brought back.
@@ -111,7 +111,7 @@ numbers, a target.
 3. In Authentication > Providers, turn on Google. In Authentication > URL
    Configuration, add the web address the app runs on to the allowed redirect
    URLs. The web app signs in with `redirectTo: window.location.origin`.
-4. Put the project URL and publishable key in `src/services/supabaseConfig.ts`. Both
+4. Put the project URL and publishable key in `src/services/cloud/supabaseConfig.ts`. Both
    are public by design. Never use a service-role key in this app.
 
 ## Welcome email (optional)

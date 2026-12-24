@@ -7,7 +7,7 @@ import type {
   DistributionMember,
   DistributionPayment
 } from "../../types";
-import { subMoney, sumMoney } from "../money";
+import { subMoney, sumMoney } from "../money/money";
 import {
   eventAllocated,
   eventPaid,
@@ -18,7 +18,7 @@ import {
   memberStatus,
   statusLabel
 } from "./distributionMath";
-import { escapeHtml, formatDate, formatTime12, money, today } from "../format";
+import { escapeHtml, formatDate, formatTime12, money, today } from "../money/format";
 import {
   bannerHeader,
   brandHeader,

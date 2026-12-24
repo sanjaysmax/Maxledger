@@ -7,7 +7,7 @@
  * Nothing here changes how money is stored or calculated.
  */
 
-import { round2 } from "./money";
+import { round2 } from "./money/money";
 
 export type TransactionFieldName =
   "amount" | "title" | "category" | "date" | "eventAttendedDate";

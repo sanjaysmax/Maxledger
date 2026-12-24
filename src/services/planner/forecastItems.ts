@@ -1,6 +1,6 @@
 import { daysBetween } from "../dates";
 import type { AppData, Transaction } from "../../types";
-import { toPaise } from "../money";
+import { toPaise } from "../money/money";
 import { pendingStatusKey, remainingAmount } from "../pending/pendingMath";
 import { addDays, addMonths, dueOccurrences, isRealDate } from "./recurrence";
 import { isOccurrenceHandled } from "./recurringModel";

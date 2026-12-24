@@ -1,4 +1,4 @@
-import { formatDate } from "./format";
+import { formatDate } from "./money/format";
 
 export type PeriodMode = "daily" | "monthly" | "yearly" | "custom";
 

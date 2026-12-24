@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppData, PendingPayment } from "../../types";
-import { mergeData } from "../dataMerge";
+import { mergeData } from "../data/dataMerge";
 import { overReceivedAmount } from "./pendingMath";
 
 function payment(

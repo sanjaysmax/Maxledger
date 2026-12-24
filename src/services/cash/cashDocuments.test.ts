@@ -7,7 +7,7 @@ import {
   paymentReceiptReference
 } from "./cashDocuments";
 import { eventPending, memberStatus } from "./distributionMath";
-import { escapeHtml } from "../format";
+import { escapeHtml } from "../money/format";
 
 const event: CashDistribution = {
   id: "abcdef123456",

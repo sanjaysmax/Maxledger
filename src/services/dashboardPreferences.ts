@@ -1,5 +1,5 @@
 import type { PendingPayment } from "../types";
-import { subMoney, sumMoney } from "./money";
+import { subMoney, sumMoney } from "./money/money";
 
 export type WidgetId = "balance" | "recent" | "pending";
 export type WidgetSize = "compact" | "expanded";

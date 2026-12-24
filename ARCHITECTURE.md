@@ -40,14 +40,17 @@ Files for one area sit together, with their tests.
 - `services/insights`: analytics, insights and recommendations.
 - `services/categories`: categories, budgets and emoji.
 - `services/security`: app lock, biometrics and secure storage.
+- `services/money`: paise arithmetic, typed amounts, totals and formatting.
+- `services/data`: saving, merging, backup, restore and record checks.
+- `services/cloud`: sign-in, sync, cloud backups and account deletion.
 
 ## Data
 
 - The whole ledger is one document: saved on the phone, and as one versioned
   row in Supabase.
 - Money is stored as whole paise (`ledgerFormat.ts`) and added with the
-  functions in `services/money.ts`, never with plain `+` or `-`.
-- Two copies are combined by `services/dataMerge.ts`: the newest edit wins for
+  functions in `services/money/money.ts`, never with plain `+` or `-`.
+- Two copies are combined by `services/data/dataMerge.ts`: the newest edit wins for
   each record, and deletions are remembered for 365 days.
 
 ## Adding things
@@ -59,10 +62,10 @@ Files for one area sit together, with their tests.
 ## Changing the ledger
 
 Screens call a handler in `hooks/useDataHandlers.ts`. The change itself is a function in
-`services/ledgerChanges.ts`, which also records what it removes so sync keeps it removed.
+`services/data/ledgerChanges.ts`, which also records what it removes so sync keeps it removed.
 Both restores, from a file and from the cloud, end in `restoreLedger`.
 
 ## Sign-in and cloud from a screen
 
-Screens ask `services/account.ts` who is signed in, and to sign in or out. Cloud backups
+Screens ask `services/cloud/account.ts` who is signed in, and to sign in or out. Cloud backups
 are in `hooks/useCloudBackups.ts`.

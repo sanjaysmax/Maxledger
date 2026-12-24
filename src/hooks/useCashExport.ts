@@ -15,7 +15,7 @@ import {
   type ExportScopeMode,
   type ScopedExport
 } from "../services/cash/cashExportScope";
-import { today } from "../services/format";
+import { today } from "../services/money/format";
 import {
   computePeriodRange,
   type PeriodMode,

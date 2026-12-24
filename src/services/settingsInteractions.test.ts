@@ -22,7 +22,7 @@ const reminders = vi.hoisted(() => ({
 const crash = vi.hoisted(() => ({ setCrashReportingEnabled: vi.fn() }));
 const confirm = vi.hoisted(() => ({ confirmAction: vi.fn() }));
 
-vi.mock("./supabase", () => ({
+vi.mock("./cloud/supabase", () => ({
   auth: { currentUser: { uid: "u1" } },
   ...cloud
 }));

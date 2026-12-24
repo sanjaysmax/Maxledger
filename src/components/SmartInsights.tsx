@@ -5,7 +5,7 @@ import EmptyState from "./EmptyState";
 import FilterChips from "./FilterChips";
 import { useInsightsEntrance } from "../hooks/useInsightsEntrance";
 import { useToday } from "../hooks/useToday";
-import { formatDate, money } from "../services/format";
+import { formatDate, money } from "../services/money/format";
 import { buildInsights } from "../services/insights/insightsExtra";
 import {
   TONE_LABEL,

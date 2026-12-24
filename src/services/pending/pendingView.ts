@@ -1,6 +1,6 @@
 import { daysBetween } from "../dates";
 import type { PendingPayment } from "../../types";
-import { formatDate, plural } from "../format";
+import { formatDate, plural } from "../money/format";
 import { localToday, type PendingStatusKey } from "./pendingMath";
 
 /** The income category a pending payment is filed under when none is chosen. */

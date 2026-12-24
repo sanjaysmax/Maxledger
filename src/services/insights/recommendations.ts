@@ -19,8 +19,8 @@ import {
   monthsBetween,
   previousMonthKey
 } from "./insights";
-import { money as inr, plural } from "../format";
-import { addMoney, round2, subMoney, sumMoney } from "../money";
+import { money as inr, plural } from "../money/format";
+import { addMoney, round2, subMoney, sumMoney } from "../money/money";
 import { pendingStatusKey, remainingAmount } from "../pending/pendingMath";
 import { addDays } from "../planner/recurrence";
 

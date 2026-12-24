@@ -1,5 +1,5 @@
 import type { Filter } from "../appConfig";
-import { addMoney } from "./money";
+import { addMoney } from "./money/money";
 import type { Transaction } from "../types";
 
 /** What the Home search and filter controls are set to. */

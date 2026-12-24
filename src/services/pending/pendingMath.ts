@@ -1,5 +1,5 @@
 import type { PendingPayment } from "../../types";
-import { subMoney, sumMoney } from "../money";
+import { subMoney, sumMoney } from "../money/money";
 
 export type PendingStatusKey =
   "pending" | "partially_paid" | "overdue" | "paid" | "cancelled";

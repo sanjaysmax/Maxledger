@@ -18,7 +18,7 @@ import {
   statusLabel
 } from "../services/cash/distributionMath";
 import { emojiFor } from "../services/categories/emoji";
-import { formatDate, formatTime12, money } from "../services/format";
+import { formatDate, formatTime12, money } from "../services/money/format";
 import type {
   CashDistribution,
   DistributionMember,

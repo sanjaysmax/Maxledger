@@ -43,9 +43,9 @@ import {
   previousMonthKey,
   type TrendPoint
 } from "../services/insights/insights";
-import { addMoney, sumMoney } from "../services/money";
+import { addMoney, sumMoney } from "../services/money/money";
 import { computePeriodRange } from "../services/periodRange";
-import { calculateTotals } from "../services/totals";
+import { calculateTotals } from "../services/money/totals";
 import { describeTrend, monthName } from "../services/insights/analyticsFormat";
 import { NO_SUB } from "../services/insights/analyticsBreakdown";
 import {

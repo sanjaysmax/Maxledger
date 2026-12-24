@@ -11,8 +11,8 @@ import {
 } from "lucide-react";
 import type { Category, PendingPayment, Transaction } from "../types";
 import { labelWithEmoji } from "../services/categories/emoji";
-import { subMoney, sumMoney } from "../services/money";
-import { signedMoney } from "../services/signedMoney";
+import { subMoney, sumMoney } from "../services/money/money";
+import { signedMoney } from "../services/money/signedMoney";
 import { dayLabel } from "../services/transactionList";
 import CountUp from "./CountUp";
 import MoneyText from "./MoneyText";
