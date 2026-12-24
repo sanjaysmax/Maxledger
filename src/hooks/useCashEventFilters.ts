@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useFields } from "./useFields";
 import {
   eventPaid,
   eventPending,
@@ -18,14 +19,23 @@ export function useCashEventFilters({
   distributions: CashDistribution[];
   teamMembers: TeamMember[];
 }) {
-  const [eventSearch, setEventSearch] = useState("");
+  const [values, set] = useFields(() => ({
+    search: "",
+    date: "",
+    payment: "all" as PaymentFilter,
+    team: "all",
+    category: "all",
+    sort: "expectedDate"
+  }));
   const [showFilters, setShowFilters] = useState(false);
-  const [filterDate, setFilterDate] = useState("");
-  const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>("all");
-  const [teamFilter, setTeamFilter] = useState("all");
-  const [categoryFilter, setCategoryFilter] = useState("all");
-
-  const [eventSort, setEventSort] = useState("expectedDate");
+  const {
+    search: eventSearch,
+    date: filterDate,
+    payment: paymentFilter,
+    team: teamFilter,
+    category: categoryFilter,
+    sort: eventSort
+  } = values;
 
   const activeFilters: { key: string; label: string; clear: () => void }[] = [];
 
@@ -33,37 +43,37 @@ export function useCashEventFilters({
     activeFilters.push({
       key: "search",
       label: `Search: ${eventSearch.trim()}`,
-      clear: () => setEventSearch("")
+      clear: () => set("search", "")
     });
   }
   if (filterDate) {
     activeFilters.push({
       key: "date",
       label: `Date: ${formatDate(filterDate)}`,
-      clear: () => setFilterDate("")
+      clear: () => set("date", "")
     });
   }
   if (teamFilter !== "all") {
     activeFilters.push({
       key: "team",
       label: `Member: ${teamMembers.find(m => m.id === teamFilter)?.name || "Unknown"}`,
-      clear: () => setTeamFilter("all")
+      clear: () => set("team", "all")
     });
   }
   if (categoryFilter !== "all") {
     activeFilters.push({
       key: "category",
       label: `Category: ${categoryFilter === NO_CATEGORY ? "No category" : categoryFilter}`,
-      clear: () => setCategoryFilter("all")
+      clear: () => set("category", "all")
     });
   }
 
   function clearAllFilters() {
-    setEventSearch("");
-    setFilterDate("");
-    setPaymentFilter("all");
-    setTeamFilter("all");
-    setCategoryFilter("all");
+    set("search", "");
+    set("date", "");
+    set("payment", "all");
+    set("team", "all");
+    set("category", "all");
   }
 
   const filteredEvents = useMemo(
@@ -130,20 +140,10 @@ export function useCashEventFilters({
   }, [filteredEvents, eventSort]);
 
   return {
-    eventSearch,
-    setEventSearch,
+    values,
+    set,
     showFilters,
     setShowFilters,
-    filterDate,
-    setFilterDate,
-    paymentFilter,
-    setPaymentFilter,
-    teamFilter,
-    setTeamFilter,
-    categoryFilter,
-    setCategoryFilter,
-    eventSort,
-    setEventSort,
     activeFilters,
     filteredEvents,
     sortedEvents,
