@@ -133,6 +133,12 @@ export default defineConfig({
           functions: 80,
           statements: 80,
           branches: 65
+        },
+        "src/services/restoreChecks.ts": {
+          lines: 80,
+          functions: 80,
+          statements: 80,
+          branches: 65
         }
       }
     }
