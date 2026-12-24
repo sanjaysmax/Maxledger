@@ -44,7 +44,7 @@ describe("useCashEventFilters", () => {
   it("filters by payment status", () => {
     const hook = setup();
 
-    act(() => hook.current.setPaymentFilter("partial"));
+    act(() => hook.current.set("payment", "partial"));
 
     expect(hook.current.sortedEvents.map(item => item.id)).toEqual(["part"]);
   });
@@ -52,7 +52,7 @@ describe("useCashEventFilters", () => {
   it("sorts the most pending first", () => {
     const hook = setup();
 
-    act(() => hook.current.setEventSort("pending"));
+    act(() => hook.current.set("sort", "pending"));
 
     expect(hook.current.sortedEvents.map(item => item.id)).toEqual([
       "part",
@@ -64,8 +64,8 @@ describe("useCashEventFilters", () => {
   it("lists active filters and clears them all", () => {
     const hook = setup();
 
-    act(() => hook.current.setEventSearch("open"));
-    act(() => hook.current.setFilterDate("2026-01-01"));
+    act(() => hook.current.set("search", "open"));
+    act(() => hook.current.set("date", "2026-01-01"));
     expect(hook.current.activeFilters.map(item => item.key)).toEqual(["search", "date"]);
 
     act(() => hook.current.clearAllFilters());
