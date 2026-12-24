@@ -1,5 +1,7 @@
+import type { AppData } from "../types";
 import { validateAppData } from "./restore";
-import { nextRestoreEpoch } from "./dataMerge";
+import { isValidData, mergeData, nextRestoreEpoch, restoreLoser } from "./dataMerge";
+import { hasUserData } from "./restoreSafety";
 import { unpackLedger } from "./cloudCodec";
 import { encodeLedger } from "./ledgerFormat";
 import { supabase } from "./supabaseClient";
@@ -191,7 +193,32 @@ export async function getCloudBackupData(
   return readStoredLedger(backup.data);
 }
 
-export async function restoreCloudBackup(_userId: string, backupId: string) {
+/**
+ * What a restore is about to replace: the phone's data, which may hold changes
+ * not yet uploaded, together with the live cloud ledger. They are saved as one
+ * merged copy. If they cannot be merged without dropping one side, both are
+ * saved as they are.
+ */
+function safetyCopies(phone: AppData, cloud: unknown): unknown[] {
+  if (cloud === undefined) return hasUserData(phone) ? [phone] : [];
+
+  if (isValidData(cloud) && !restoreLoser(phone, cloud)) {
+    try {
+      return [mergeData(phone, cloud)];
+    } catch (error) {
+      // A damaged cloud ledger must not block the restore that would repair it.
+      console.warn("Could not merge for the safety copy:", error);
+    }
+  }
+
+  return [cloud, phone];
+}
+
+export async function restoreCloudBackup(
+  _userId: string,
+  backupId: string,
+  phoneData: AppData
+) {
   const id = await cloudUserId();
 
   const { data: backup, error } = await supabase
@@ -219,20 +246,24 @@ export async function restoreCloudBackup(_userId: string, backupId: string) {
 
   if (currentError) throw new Error(currentError.message);
 
-  let currentEpoch: number | undefined;
+  const currentLedger =
+    current && current.data ? await readStoredLedger(current.data) : undefined;
 
-  if (current && current.data) {
-    const currentLedger = await readStoredLedger(current.data);
+  const currentEpoch = (currentLedger as { restoreEpoch?: number } | null | undefined)
+    ?.restoreEpoch;
 
-    currentEpoch = (currentLedger as { restoreEpoch?: number } | null)?.restoreEpoch;
-
-    await createCloudBackup(id, currentLedger, "pre_restore");
+  for (const copy of safetyCopies(phoneData, currentLedger)) {
+    await createCloudBackup(id, copy, "pre_restore");
   }
 
   // Never lower than a restore already in the cloud, even on a slow clock.
   const restoredData = {
     ...backupData,
-    restoreEpoch: nextRestoreEpoch([currentEpoch, backupData.restoreEpoch])
+    restoreEpoch: nextRestoreEpoch([
+      currentEpoch,
+      phoneData.restoreEpoch,
+      backupData.restoreEpoch
+    ])
   };
 
   const { stored } = await prepareForCloud(restoredData);
