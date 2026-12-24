@@ -141,6 +141,8 @@ import {
   restoreCloudBackup
 } from "./supabase";
 import { decodeLedger, encodeLedger } from "./ledgerFormat";
+import type { AppData } from "../types";
+import { readStoredLedger } from "./cloudStored";
 
 const tx = (id: string, amount: number) => ({
   id,
@@ -162,6 +164,8 @@ const ledgerOf = (id: string, amount: number) => ({
 
 const CURRENT = ledgerOf("current", 500);
 const OLD = ledgerOf("restored", 12000);
+// What the phone holds when it has nothing waiting to upload.
+const ON_PHONE = CURRENT as unknown as AppData;
 
 const rowsOf = (table: "ledgers" | "ledger_backups") => db.tables[table];
 const transactionIds = (stored: unknown) =>
@@ -196,7 +200,7 @@ describe("restoreCloudBackup", () => {
     const backupId = await seedBackup(OLD);
     db.writes = [];
 
-    const restored = (await restoreCloudBackup("u1", backupId)) as {
+    const restored = (await restoreCloudBackup("u1", backupId, ON_PHONE)) as {
       transactions: Array<{ id: string }>;
       restoreEpoch: number;
     };
@@ -223,7 +227,7 @@ describe("restoreCloudBackup", () => {
       rowsOf("ledgers")[0].version = 9;
     };
 
-    await restoreCloudBackup("u1", backupId);
+    await restoreCloudBackup("u1", backupId, ON_PHONE);
 
     // Written on top of the newer version, not on the one first read.
     expect(rowsOf("ledgers")[0].version).toBe(10);
@@ -236,7 +240,7 @@ describe("restoreCloudBackup", () => {
     seedCurrentLedger({ ...CURRENT, restoreEpoch: farFuture });
     const backupId = await seedBackup(OLD);
 
-    const restored = (await restoreCloudBackup("u1", backupId)) as {
+    const restored = (await restoreCloudBackup("u1", backupId, ON_PHONE)) as {
       restoreEpoch: number;
     };
 
@@ -248,9 +252,9 @@ describe("restoreCloudBackup", () => {
     const backupId = await seedBackup(OLD);
     db.writes = [];
 
-    await restoreCloudBackup("u1", backupId);
+    await restoreCloudBackup("u1", backupId, ON_PHONE);
 
-    expect(db.writes).toEqual(["insert:ledgers"]);
+    expect(db.writes).toEqual(["insert:ledger_backups", "insert:ledgers"]);
     expect(transactionIds(rowsOf("ledgers")[0].data)).toEqual(["restored"]);
   });
 
@@ -261,7 +265,9 @@ describe("restoreCloudBackup", () => {
     const before = JSON.stringify(rowsOf("ledgers"));
     db.writes = [];
 
-    await expect(restoreCloudBackup("u1", backupId)).rejects.toThrow(/incomplete/);
+    await expect(restoreCloudBackup("u1", backupId, ON_PHONE)).rejects.toThrow(
+      /incomplete/
+    );
 
     expect(db.writes).toEqual([]);
     expect(JSON.stringify(rowsOf("ledgers"))).toBe(before);
@@ -270,7 +276,9 @@ describe("restoreCloudBackup", () => {
   it("refuses an unknown backup and writes nothing", async () => {
     seedCurrentLedger(CURRENT);
 
-    await expect(restoreCloudBackup("u1", "nope")).rejects.toThrow("Backup not found.");
+    await expect(restoreCloudBackup("u1", "nope", ON_PHONE)).rejects.toThrow(
+      "Backup not found."
+    );
 
     expect(db.writes).toEqual([]);
   });
@@ -281,7 +289,9 @@ describe("restoreCloudBackup", () => {
     rowsOf("ledger_backups")[0].user_id = "someone-else";
     db.writes = [];
 
-    await expect(restoreCloudBackup("u1", backupId)).rejects.toThrow("Backup not found.");
+    await expect(restoreCloudBackup("u1", backupId, ON_PHONE)).rejects.toThrow(
+      "Backup not found."
+    );
 
     expect(db.writes).toEqual([]);
   });
@@ -295,7 +305,7 @@ describe("restoreCloudBackup", () => {
       data: null
     });
 
-    await expect(restoreCloudBackup("u1", "empty")).rejects.toThrow(
+    await expect(restoreCloudBackup("u1", "empty", ON_PHONE)).rejects.toThrow(
       "Backup data is empty."
     );
 
@@ -309,10 +319,55 @@ describe("restoreCloudBackup", () => {
     db.writes = [];
     db.failInsertOn = "ledger_backups";
 
-    await expect(restoreCloudBackup("u1", backupId)).rejects.toThrow("insert failed");
+    await expect(restoreCloudBackup("u1", backupId, ON_PHONE)).rejects.toThrow(
+      "insert failed"
+    );
 
     expect(db.writes).toEqual([]);
     expect(JSON.stringify(rowsOf("ledgers"))).toBe(before);
+  });
+
+  // Backups are stored compressed, so they are read through the real reader.
+  const safetyIds = () =>
+    Promise.all(
+      rowsOf("ledger_backups")
+        .filter(row => row.kind === "pre_restore")
+        .map(async row =>
+          ((await readStoredLedger(row.data)) as typeof CURRENT).transactions
+            .map(item => item.id)
+            .sort()
+        )
+    );
+
+  const PHONE = {
+    ...CURRENT,
+    transactions: [...CURRENT.transactions, tx("not-uploaded", 700)]
+  } as unknown as AppData;
+
+  it("keeps changes not yet uploaded in the safety backup", async () => {
+    seedCurrentLedger(CURRENT);
+    const backupId = await seedBackup(OLD);
+
+    await restoreCloudBackup("u1", backupId, PHONE);
+
+    expect(await safetyIds()).toEqual([["current", "not-uploaded"]]);
+  });
+
+  it("keeps both copies when a restore marker stops them being merged", async () => {
+    seedCurrentLedger({ ...ledgerOf("cloud-side", 1), restoreEpoch: Date.now() });
+    const backupId = await seedBackup(OLD);
+
+    await restoreCloudBackup("u1", backupId, PHONE);
+
+    expect(await safetyIds()).toEqual([["cloud-side"], ["current", "not-uploaded"]]);
+  });
+
+  it("keeps the phone data when there is no live ledger yet", async () => {
+    const backupId = await seedBackup(OLD);
+
+    await restoreCloudBackup("u1", backupId, PHONE);
+
+    expect(await safetyIds()).toEqual([["current", "not-uploaded"]]);
   });
 });
 
