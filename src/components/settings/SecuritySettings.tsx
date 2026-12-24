@@ -7,7 +7,7 @@ import {
   REMINDER_AFTER_DAYS,
   getLastBackupAt
 } from "../../services/saving/backupReminder";
-import { describeLastBackup, type BackupAge } from "../../services/settingsInfo";
+import { describeLastBackup, type BackupAge } from "../../services/app/settingsInfo";
 
 /** What protects the data, in plain words. Includes the PIN app lock. */
 export default function SecuritySettings() {

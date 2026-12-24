@@ -8,7 +8,7 @@ vi.mock("html2canvas", () => ({
 
 vi.mock("jspdf", () => ({ jsPDF: class {} }));
 vi.mock("./files", () => ({ saveFileToDevice: vi.fn() }));
-vi.mock("../toast", () => ({ showToast: vi.fn() }));
+vi.mock("../ui/toast", () => ({ showToast: vi.fn() }));
 
 // The text-PDF path is skipped so the image-PDF path (the iframe) runs.
 vi.mock("./pdfDocuments", () => ({

@@ -45,10 +45,16 @@ Files for one area sit together, with their tests.
 - `services/saving`: saving on the phone and cloud, backup files and reminders.
 - `services/data`: the ledger's shape, merging, restore and record checks.
 - `services/reminders`: phone notifications for payments and planner entries.
+- `services/ui`: toasts, confirm dialog, back button and motion settings.
+- `services/app`: crash and problem reports, guest mode, legal and settings text.
+- `services/home`: dashboard order and the transaction list and form rules.
+- `services/dates`: dates and date ranges.
 - `services/cloud`: sign-in, sync, cloud backups and account deletion.
 
 Folders may use each other in one direction only, never in a circle
 (`src/architecture.test.ts`).
+
+Files in `hooks` sit in a folder named for their area.
 
 ## Folders in components
 
@@ -86,11 +92,11 @@ no folder imports the app frame. A new folder is added to `MAY_IMPORT` in
 
 ## Changing the ledger
 
-Screens call a handler in `hooks/useDataHandlers.ts`. The change itself is a function in
+Screens call a handler in `hooks/data/useDataHandlers.ts`. The change itself is a function in
 `services/data/ledgerChanges.ts`, which also records what it removes so sync keeps it removed.
 Both restores, from a file and from the cloud, end in `restoreLedger`.
 
 ## Sign-in and cloud from a screen
 
 Screens ask `services/cloud/account.ts` who is signed in, and to sign in or out. Cloud backups
-are in `hooks/useCloudBackups.ts`.
+are in `hooks/settings/useCloudBackups.ts`.

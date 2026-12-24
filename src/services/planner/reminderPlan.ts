@@ -14,7 +14,7 @@
  * A partly paid payment past its date is still late.
  */
 import type { PendingPayment } from "../../types";
-import { atHour, dateKey } from "../dates";
+import { atHour, dateKey } from "../dates/dates";
 import { formatDate, money } from "../money/format";
 import { remainingAmount } from "../pending/pendingMath";
 import { sumMoney } from "../money/money";

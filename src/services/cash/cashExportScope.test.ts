@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CashDistribution } from "../../types";
 import { NO_CLIENT, scopeEvents, scopeEventsInPeriod } from "./cashExportScope";
-import { computePeriodRange } from "../periodRange";
+import { computePeriodRange } from "../dates/periodRange";
 import { NO_CATEGORY } from "./eventCategories";
 
 const member = (teamMemberId: string, memberName: string, amount: number) => ({

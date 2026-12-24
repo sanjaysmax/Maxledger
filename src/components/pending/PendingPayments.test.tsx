@@ -6,7 +6,7 @@ import type { PendingPayment } from "../../types";
 import PendingPayments from "./PendingPayments";
 
 const confirmAction = vi.hoisted(() => vi.fn());
-vi.mock("../../services/confirm", () => ({ confirmAction }));
+vi.mock("../../services/ui/confirm", () => ({ confirmAction }));
 
 beforeEach(() => {
   vi.resetAllMocks();

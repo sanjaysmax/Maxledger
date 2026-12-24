@@ -24,7 +24,7 @@ import {
 } from "../../services/exports/eventReport";
 import { fileSafe, saveWorkbook } from "../../services/exports/excel";
 import { savePdfDocument } from "../../services/exports/pdf";
-import { showToast } from "../../services/toast";
+import { showToast } from "../../services/ui/toast";
 
 interface Props {
   event: CashDistribution;

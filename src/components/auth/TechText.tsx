@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-import { isReducedMotion } from "../../services/motionPref";
+import { isReducedMotion } from "../../services/ui/motionPref";
 import { drawAssembling, drawFilling, ensureCells } from "./techTextIntro";
 import { buildWord, family, fontFor, palette } from "./techTextLayout";
 import { approach, clamp01, smoothstep } from "./techTextMath";

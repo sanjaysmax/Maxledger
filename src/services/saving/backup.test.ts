@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../exports/files", () => ({ saveFileToDevice: vi.fn() }));
 vi.mock("./backupReminder", () => ({ recordBackup: vi.fn() }));
-vi.mock("../toast", () => ({ showToast: vi.fn(), showError: vi.fn() }));
+vi.mock("../ui/toast", () => ({ showToast: vi.fn(), showError: vi.fn() }));
 
 import { backupFileName } from "./backup";
 

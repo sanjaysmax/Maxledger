@@ -19,9 +19,9 @@ const setGuestMode = vi.hoisted(() => vi.fn());
 const confirmAction = vi.hoisted(() => vi.fn());
 
 vi.mock("../../services/cloud/supabase", () => cloud);
-vi.mock("../../services/confirm", () => ({ confirmAction }));
+vi.mock("../../services/ui/confirm", () => ({ confirmAction }));
 vi.mock("../../services/security/biometric", () => ({ authenticateBiometric: vi.fn() }));
-vi.mock("../../services/guestMode", () => ({ setGuestMode }));
+vi.mock("../../services/app/guestMode", () => ({ setGuestMode }));
 vi.mock("../../services/cloud/accountDeletion", () => ({
   wipeLocalDataForUser: wipe,
   deleteAccountPermanently: vi.fn()

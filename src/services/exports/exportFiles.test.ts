@@ -6,11 +6,11 @@ import {
   exportTransactionsCSV
 } from "./export";
 import { saveFileToDevice } from "./files";
-import { showError, showToast } from "../toast";
+import { showError, showToast } from "../ui/toast";
 
 // The phone's file system and the toast are the edges of these exports; fake both.
 vi.mock("./files", () => ({ saveFileToDevice: vi.fn() }));
-vi.mock("../toast", () => ({ showToast: vi.fn(), showError: vi.fn() }));
+vi.mock("../ui/toast", () => ({ showToast: vi.fn(), showError: vi.fn() }));
 
 const transaction: Transaction = {
   id: "a",

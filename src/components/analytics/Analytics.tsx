@@ -4,9 +4,9 @@ import {
   parentOf
 } from "../../services/categories/categoryTree";
 import { useCallback, useMemo, useState } from "react";
-import { useMotion } from "../../services/motionPref";
-import { useAnalyticsEntrance } from "../../hooks/useAnalyticsEntrance";
-import { useToday } from "../../hooks/useToday";
+import { useMotion } from "../../services/ui/motionPref";
+import { useAnalyticsEntrance } from "../../hooks/analytics/useAnalyticsEntrance";
+import { useToday } from "../../hooks/shared/useToday";
 import { BarChart3, CalendarDays } from "lucide-react";
 import type {
   CashDistribution,
@@ -22,7 +22,7 @@ import {
   clientsInEntries,
   matchesClientSelection,
   type ClientLabels
-} from "../../services/transactionClients";
+} from "../../services/home/transactionClients";
 import EmptyState from "../shared/EmptyState";
 import AnalyticsHero from "./AnalyticsHero";
 import AnalyticsTrendPanel from "./AnalyticsTrendPanel";
@@ -53,7 +53,7 @@ import {
   type TrendPoint
 } from "../../services/insights/insights";
 import { addMoney, sumMoney } from "../../services/money/money";
-import { computePeriodRange } from "../../services/periodRange";
+import { computePeriodRange } from "../../services/dates/periodRange";
 import { calculateTotals } from "../../services/money/totals";
 import { describeTrend, monthName } from "../../services/insights/analyticsFormat";
 import { NO_SUB } from "../../services/insights/analyticsBreakdown";

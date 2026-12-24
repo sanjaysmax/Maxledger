@@ -3,8 +3,8 @@ import { CircleAlert, CircleCheck, Info, Lightbulb } from "lucide-react";
 import type { Budget, PendingPayment, RecurringEntry, Transaction } from "../../types";
 import EmptyState from "../shared/EmptyState";
 import FilterChips from "../shared/FilterChips";
-import { useInsightsEntrance } from "../../hooks/useInsightsEntrance";
-import { useToday } from "../../hooks/useToday";
+import { useInsightsEntrance } from "../../hooks/analytics/useInsightsEntrance";
+import { useToday } from "../../hooks/shared/useToday";
 import { formatDate, money } from "../../services/money/format";
 import { buildInsights } from "../../services/insights/insightsExtra";
 import {

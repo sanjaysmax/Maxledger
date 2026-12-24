@@ -24,7 +24,7 @@ import {
   type CategoryRow,
   type TypeStats
 } from "./reportModel";
-import { clientCell, type ClientLabels } from "../transactionClients";
+import { clientCell, type ClientLabels } from "../home/transactionClients";
 
 /* ---------- Ledger report ---------- */
 

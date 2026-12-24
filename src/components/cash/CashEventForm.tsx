@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useBackClose } from "../../hooks/useBackClose";
-import { isReducedMotion } from "../../services/motionPref";
-import { SHEET_OUT_MS } from "../../services/motionTimings";
+import { useBackClose } from "../../hooks/shared/useBackClose";
+import { isReducedMotion } from "../../services/ui/motionPref";
+import { SHEET_OUT_MS } from "../../services/ui/motionTimings";
 import ClientPicker from "../shared/ClientPicker";
 import EmptyState from "../shared/EmptyState";
 import { CUSTOM_OPTION, MAX_CATEGORY_LENGTH } from "../../services/cash/eventCategories";
 import type { EventClient, TeamMember } from "../../types";
 import { Users, X } from "lucide-react";
-import type { CashEventFormState } from "../../hooks/useCashEventForm";
+import type { CashEventFormState } from "../../hooks/cash/useCashEventForm";
 
 interface Props {
   /** Everything typed in the form, with its setters and handlers. */

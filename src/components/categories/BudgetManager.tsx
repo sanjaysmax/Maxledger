@@ -1,5 +1,5 @@
-import { useBudgetsEntrance } from "../../hooks/useBudgetsEntrance";
-import { useBudgets } from "../../hooks/useBudgets";
+import { useBudgetsEntrance } from "../../hooks/categories/useBudgetsEntrance";
+import { useBudgets } from "../../hooks/categories/useBudgets";
 import { currency } from "../../services/insights/analyticsFormat";
 import {
   Plus,

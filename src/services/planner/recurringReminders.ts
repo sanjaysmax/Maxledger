@@ -12,8 +12,8 @@
  * Automatic entries are added when the app is opened (a phone cannot run the
  * app in the background reliably), so their wording says so.
  */
-import { toIsoDate } from "../dateRanges";
-import { atHour } from "../dates";
+import { toIsoDate } from "../dates/dateRanges";
+import { atHour } from "../dates/dates";
 import type { RecurringEntry } from "../../types";
 import { formatDate, money } from "../money/format";
 import { addDays, nextOccurrenceAfter } from "./recurrence";

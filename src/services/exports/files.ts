@@ -4,7 +4,7 @@ import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 
 import { Downloads, downloadsAvailable } from "./downloads";
-import { showToast } from "../toast";
+import { showToast } from "../ui/toast";
 
 export interface FilePayload {
   /** Plain text content (CSV, JSON...). */

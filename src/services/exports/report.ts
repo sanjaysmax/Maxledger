@@ -37,8 +37,8 @@ import {
   tableOrEmpty,
   titleBlock
 } from "./reportTemplate";
-import { showToast } from "../toast";
-import { clientCell, type ClientLabels } from "../transactionClients";
+import { showToast } from "../ui/toast";
+import { clientCell, type ClientLabels } from "../home/transactionClients";
 
 type Transactions = AppData["transactions"];
 

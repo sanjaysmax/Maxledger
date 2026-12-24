@@ -16,8 +16,8 @@ import SecuritySettings from "./SecuritySettings";
 import PaymentReminderSettings from "./PaymentReminderSettings";
 import RecurringReminderSettings from "./RecurringReminderSettings";
 import PlannerReminderSettings from "./PlannerReminderSettings";
-import type { LegalDocId } from "../../services/legalContent";
-import { useMotion } from "../../services/motionPref";
+import type { LegalDocId } from "../../services/app/legalContent";
+import { useMotion } from "../../services/ui/motionPref";
 import { paymentRemindersAvailable } from "../../services/reminders/paymentReminders";
 import type { AppData } from "../../types";
 

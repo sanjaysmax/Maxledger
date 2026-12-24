@@ -23,7 +23,7 @@ vi.mock("../cloud/supabase", () => ({
   createAutomaticCloudBackup: vi.fn()
 }));
 
-vi.mock("../toast", () => ({ showToast: vi.fn() }));
+vi.mock("../ui/toast", () => ({ showToast: vi.fn() }));
 
 import { hasCloudAccount, saveData, saveDataMerged } from "./storage";
 import type { AppData } from "../../types";

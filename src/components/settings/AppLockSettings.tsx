@@ -20,7 +20,7 @@ import {
   authenticateBiometric,
   isBiometricAvailable
 } from "../../services/security/biometric";
-import { showToast } from "../../services/toast";
+import { showToast } from "../../services/ui/toast";
 
 type Mode = "idle" | "set" | "change" | "remove";
 

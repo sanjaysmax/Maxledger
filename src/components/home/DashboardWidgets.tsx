@@ -13,7 +13,7 @@ import type { Category, PendingPayment, Transaction } from "../../types";
 import { labelWithEmoji } from "../../services/categories/emoji";
 import { subMoney, sumMoney } from "../../services/money/money";
 import { signedMoney } from "../../services/money/signedMoney";
-import { dayLabel } from "../../services/transactionList";
+import { dayLabel } from "../../services/home/transactionList";
 import CountUp from "../shared/CountUp";
 import MoneyText from "../shared/MoneyText";
 

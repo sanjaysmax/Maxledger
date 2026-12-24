@@ -1,6 +1,6 @@
 import { Preferences } from "@capacitor/preferences";
 import type { AppData } from "../../types";
-import { showToast } from "../toast";
+import { showToast } from "../ui/toast";
 import { decodeLedger, encodeLedger } from "../data/ledgerFormat";
 import {
   DEFAULT_CATEGORIES,

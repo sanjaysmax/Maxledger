@@ -8,7 +8,7 @@ import { savePdfDocument } from "./pdf";
 import type { PdfWriter } from "./pdfWriter";
 import { subMoney, sumMoney } from "../money/money";
 import { brandHeader, footer, htmlDocument, row } from "./reportTemplate";
-import { showToast } from "../toast";
+import { showToast } from "../ui/toast";
 
 const RECEIPT_RULE = "#d9eee5";
 const RECEIPT_TINT = "#effaf4";

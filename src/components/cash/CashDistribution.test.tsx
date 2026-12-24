@@ -28,8 +28,8 @@ vi.mock("./CashPaymentSheet", () => stub("sheet"));
 vi.mock("./CashTeamManager", () => stub("team"));
 vi.mock("./CashClientManager", () => stub("clients"));
 vi.mock("./CashCategoryManager", () => stub("categories"));
-vi.mock("../../services/toast", () => ({ showToast: toast }));
-vi.mock("../../services/confirm", () => ({ confirmAction: async () => true }));
+vi.mock("../../services/ui/toast", () => ({ showToast: toast }));
+vi.mock("../../services/ui/confirm", () => ({ confirmAction: async () => true }));
 vi.mock("../../services/exports/excel", () => ({
   exportCashDistributionExcel: excel,
   exportTeamListExcel: vi.fn()

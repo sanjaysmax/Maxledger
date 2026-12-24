@@ -9,7 +9,7 @@ import {
   dayLabel,
   limitDayGroups,
   type TransactionDayGroup
-} from "../../services/transactionList";
+} from "../../services/home/transactionList";
 import type { Category, Transaction } from "../../types";
 
 type Props = {

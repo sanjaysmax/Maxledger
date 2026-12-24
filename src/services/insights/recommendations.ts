@@ -10,7 +10,7 @@
  * Money is added and compared through money.ts, so amounts stay exact. Pending
  * money is expected money and is never treated as income here.
  */
-import { daysBetween } from "../dates";
+import { daysBetween } from "../dates/dates";
 import type { Budget, PendingPayment, RecurringEntry, Transaction } from "../../types";
 import {
   categoryIncreases,

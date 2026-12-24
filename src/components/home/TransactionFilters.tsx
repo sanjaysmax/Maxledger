@@ -1,12 +1,15 @@
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import FilterChips from "../shared/FilterChips";
 import { labelWithEmoji } from "../../services/categories/emoji";
-import { activeFilterChips, type FilterChipKey } from "../../services/homeFilterChips";
+import {
+  activeFilterChips,
+  type FilterChipKey
+} from "../../services/home/homeFilterChips";
 import {
   RANGE_PRESETS,
   type RangePreset,
   type presetForRange
-} from "../../services/dateRanges";
+} from "../../services/dates/dateRanges";
 import type { Category, Transaction } from "../../types";
 
 export type TypeFilter = "all" | "income" | "expense";

@@ -11,7 +11,7 @@ import {
   mergeData,
   withDeletedPayments
 } from "../data/dataMerge";
-import { revertDelete } from "../undo";
+import { revertDelete } from "../data/undo";
 
 function pay(
   id: string,

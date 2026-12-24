@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft } from "lucide-react";
-import { useBackClose } from "../../hooks/useBackClose";
-import { LEGAL_DOCS, LEGAL_UPDATED, type LegalDocId } from "../../services/legalContent";
+import { useBackClose } from "../../hooks/shared/useBackClose";
+import {
+  LEGAL_DOCS,
+  LEGAL_UPDATED,
+  type LegalDocId
+} from "../../services/app/legalContent";
 
 interface Props {
   start: LegalDocId;

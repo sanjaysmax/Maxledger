@@ -18,7 +18,7 @@ vi.mock("../cloud/supabase", () => ({
   createAutomaticCloudBackup: vi.fn()
 }));
 
-vi.mock("../toast", () => ({ showToast: vi.fn() }));
+vi.mock("../ui/toast", () => ({ showToast: vi.fn() }));
 
 import { loadData, LocalDataUnreadableError } from "./storage";
 

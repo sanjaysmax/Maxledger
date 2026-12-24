@@ -1,7 +1,7 @@
 import type { CashDistribution } from "../../types";
 import { splitClients } from "./clientList";
 import { matchesCategoryFilter, NO_CATEGORY } from "./eventCategories";
-import { eventsInRange, type PeriodRange } from "../periodRange";
+import { eventsInRange, type PeriodRange } from "../dates/periodRange";
 
 export type ExportScopeMode = "all" | "category" | "member" | "client";
 

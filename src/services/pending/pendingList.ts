@@ -1,5 +1,5 @@
 import type { PendingPayment } from "../../types";
-import { rangeForPreset, toIsoDate, type RangePreset } from "../dateRanges";
+import { rangeForPreset, toIsoDate, type RangePreset } from "../dates/dateRanges";
 import { pendingStatusKey, localToday } from "./pendingMath";
 
 export const PENDING_FILTER_ORDER = [

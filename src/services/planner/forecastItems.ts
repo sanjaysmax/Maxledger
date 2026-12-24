@@ -1,4 +1,4 @@
-import { daysBetween } from "../dates";
+import { daysBetween } from "../dates/dates";
 import type { AppData, Transaction } from "../../types";
 import { toPaise } from "../money/money";
 import { pendingStatusKey, remainingAmount } from "../pending/pendingMath";

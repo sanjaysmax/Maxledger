@@ -2,7 +2,7 @@ import { saveFileToDevice } from "./files";
 import { createWriter, type PdfDocument } from "./pdfDocuments";
 import { createJsPdfSurface, type JsPdfLike } from "./pdfSurface";
 import type { ReportTheme } from "./reportTemplate";
-import { showToast } from "../toast";
+import { showToast } from "../ui/toast";
 
 function reason(error: unknown): string {
   const message =

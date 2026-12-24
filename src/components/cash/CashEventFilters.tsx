@@ -1,7 +1,7 @@
 import FilterChips, { type FilterChip } from "../shared/FilterChips";
 import { NO_CATEGORY } from "../../services/cash/eventCategories";
 import type { PaymentFilter } from "../../services/cash/distributionMath";
-import type { CashEventFiltersState } from "../../hooks/useCashEventFilters";
+import type { CashEventFiltersState } from "../../hooks/cash/useCashEventFilters";
 import type { TeamMember } from "../../types";
 
 const PAYMENT_CHIPS: FilterChip<PaymentFilter>[] = [

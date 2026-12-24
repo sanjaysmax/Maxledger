@@ -273,3 +273,13 @@ describe("service folders", () => {
     expect(folderLoops(sources)).toEqual([]);
   });
 });
+
+// A new file in services or hooks belongs in a folder, named for its area.
+describe("services and hooks", () => {
+  it("have no loose files", () => {
+    const loose = Object.keys(sources).filter(path =>
+      /^\.\/(services|hooks)\/[^/]+$/.test(path)
+    );
+    expect(loose).toEqual([]);
+  });
+});

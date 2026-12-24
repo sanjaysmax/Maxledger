@@ -35,7 +35,7 @@ vi.mock("../cloud/supabase", () => ({
   createCloudBackup
 }));
 
-vi.mock("../toast", () => ({ showToast: toast }));
+vi.mock("../ui/toast", () => ({ showToast: toast }));
 
 import type { AppData, Transaction } from "../../types";
 import { mergeWithCloud } from "../data/dataMerge";

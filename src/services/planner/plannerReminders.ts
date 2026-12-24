@@ -8,7 +8,7 @@
  *    not ended, with how much of the limit is used so far.
  */
 import type { Budget, CashDistribution, Transaction } from "../../types";
-import { atHour, dateKey, pad2 } from "../dates";
+import { atHour, dateKey, pad2 } from "../dates/dates";
 import { formatDate, money } from "../money/format";
 import { fromPaise, sumMoney, toPaise } from "../money/money";
 import { addDays } from "./recurrence";

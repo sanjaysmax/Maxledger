@@ -10,7 +10,7 @@ import {
 import { Plus, Wallet, CheckCircle, X, Search, AlertTriangle } from "lucide-react";
 import type { Category, EventClient, PendingPayment, PaymentReceipt } from "../../types";
 import { splitClients } from "../../services/cash/clientList";
-import { confirmAction } from "../../services/confirm";
+import { confirmAction } from "../../services/ui/confirm";
 import { labelWithEmoji } from "../../services/categories/emoji";
 import { today, plural } from "../../services/money/format";
 import { sumMoney } from "../../services/money/money";
@@ -30,7 +30,7 @@ import {
   rupees as money
 } from "../../services/pending/pendingView";
 import CountUp from "../shared/CountUp";
-import { isReducedMotion } from "../../services/motionPref";
+import { isReducedMotion } from "../../services/ui/motionPref";
 import SuccessCheck from "../shared/SuccessCheck";
 import FilterChips from "../shared/FilterChips";
 import EmptyState from "../shared/EmptyState";
@@ -38,8 +38,8 @@ import MoneyText from "../shared/MoneyText";
 import PendingCard from "./PendingCard";
 import PendingSheet from "../shared/PendingSheet";
 import { PendingFields, ReceiveFields } from "./PendingFields";
-import { RANGE_PRESETS, type RangePreset } from "../../services/dateRanges";
-import { useToday } from "../../hooks/useToday";
+import { RANGE_PRESETS, type RangePreset } from "../../services/dates/dateRanges";
+import { useToday } from "../../hooks/shared/useToday";
 import {
   buildPendingList,
   PENDING_FILTER_LABELS,

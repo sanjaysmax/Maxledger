@@ -3,7 +3,7 @@ import { ShieldCheck } from "lucide-react";
 import { signInWithGoogle } from "../../services/cloud/account";
 import BrandMark from "../shared/BrandMark";
 import LegalScreen from "../shared/LegalScreen";
-import type { LegalDocId } from "../../services/legalContent";
+import type { LegalDocId } from "../../services/app/legalContent";
 import TechText from "./TechText";
 
 interface Props {

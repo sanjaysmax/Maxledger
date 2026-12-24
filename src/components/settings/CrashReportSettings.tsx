@@ -5,7 +5,7 @@ import {
   crashReportingAvailable,
   isCrashReportingEnabled,
   setCrashReportingEnabled
-} from "../../services/crashReporting";
+} from "../../services/app/crashReporting";
 
 /** Lets the person turn crash reports on or off. Shown in the installed app only. */
 export default function CrashReportSettings() {

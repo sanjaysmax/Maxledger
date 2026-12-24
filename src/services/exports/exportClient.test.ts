@@ -5,7 +5,7 @@ import { fileSafe, financialReportSheets } from "./excel";
 import { buildReportHtml } from "./report";
 import { createWriter, drawLedgerReport } from "./pdfDocuments";
 import type { PdfSurface } from "./pdfSurface";
-import { buildClientLabels } from "../transactionClients";
+import { buildClientLabels } from "../home/transactionClients";
 
 // report.ts reads the signed-in user; keep the real sign-in client out of the test.
 vi.mock("../cloud/supabase", () => ({ auth: { currentUser: null } }));

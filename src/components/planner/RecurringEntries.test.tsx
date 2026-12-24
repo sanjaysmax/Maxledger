@@ -6,8 +6,8 @@ import type { RecurringEntry } from "../../types";
 import RecurringEntries from "./RecurringEntries";
 
 const confirmAction = vi.hoisted(() => vi.fn());
-vi.mock("../../services/confirm", () => ({ confirmAction }));
-vi.mock("../../services/motionPref", () => ({ isReducedMotion: () => true }));
+vi.mock("../../services/ui/confirm", () => ({ confirmAction }));
+vi.mock("../../services/ui/motionPref", () => ({ isReducedMotion: () => true }));
 
 beforeEach(() => {
   // jsdom has no scrolling; the sheet scrolls its error message into view.

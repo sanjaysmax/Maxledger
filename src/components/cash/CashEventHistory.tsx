@@ -11,8 +11,8 @@ import type {
   TeamMember,
   Transaction
 } from "../../types";
-import type { CashEventActions } from "../../hooks/useCashEventActions";
-import type { CashEventFiltersState } from "../../hooks/useCashEventFilters";
+import type { CashEventActions } from "../../hooks/cash/useCashEventActions";
+import type { CashEventFiltersState } from "../../hooks/cash/useCashEventFilters";
 
 interface Props {
   /** Search, filters and the filtered list. */

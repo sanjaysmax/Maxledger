@@ -7,15 +7,15 @@ import type {
   RecurringEntry,
   Transaction
 } from "../../types";
-import { confirmAction } from "../../services/confirm";
-import { showToast } from "../../services/toast";
+import { confirmAction } from "../../services/ui/confirm";
+import { showToast } from "../../services/ui/toast";
 import CategoryRow from "./CategoryRow";
 import CategorySheet from "./CategorySheet";
 import EmptyState from "../shared/EmptyState";
 import { buildCategoryList } from "../../services/categories/categoryList";
 import { deleteBlocker } from "../../services/categories/categoryDelete";
 import { childrenOf } from "../../services/categories/categoryTree";
-import { useCategoriesEntrance } from "../../hooks/useCategoriesEntrance";
+import { useCategoriesEntrance } from "../../hooks/categories/useCategoriesEntrance";
 
 // Search only helps once the list is long enough to need it.
 const CATEGORY_SEARCH_MIN = 8;

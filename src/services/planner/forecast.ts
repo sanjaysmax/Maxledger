@@ -18,7 +18,7 @@
  *   forecast: guessing when they arrive would be misleading.
  * - "Usual spending" is a separate, optional estimate, never mixed in.
  */
-import { daysBetween } from "../dates";
+import { daysBetween } from "../dates/dates";
 import { eventPending } from "../cash/distributionMath";
 import { money as formatRupees } from "../money/format";
 import { fromPaise, toPaise } from "../money/money";

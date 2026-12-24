@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { CheckCircle2, ChevronDown, MessageSquare } from "lucide-react";
 import FilterChips, { type FilterChip } from "../shared/FilterChips";
-import { sendFeedback } from "../../services/feedback";
+import { sendFeedback } from "../../services/app/feedback";
 import { signedInUser } from "../../services/cloud/account";
 import {
   FEEDBACK_MAX_LENGTH,
   cleanFeedbackText,
   validateFeedback,
   type FeedbackType
-} from "../../services/feedbackModel";
+} from "../../services/app/feedbackModel";
 
 const TYPE_CHIPS: FilterChip<FeedbackType>[] = [
   { id: "bug", label: "Problem" },

@@ -13,11 +13,11 @@ import {
   accountChanged,
   cancelAllReminders
 } from "./services/reminders/paymentReminders";
-import { onGuestModeChange, readGuestMode, setGuestMode } from "./services/guestMode";
-import { startCrashReporting } from "./services/crashReporting";
+import { onGuestModeChange, readGuestMode, setGuestMode } from "./services/app/guestMode";
+import { startCrashReporting } from "./services/app/crashReporting";
 import "@fontsource-variable/inter";
 import "./styles/index.css";
-import { initMotion } from "./services/motionPref";
+import { initMotion } from "./services/ui/motionPref";
 
 void startCrashReporting();
 

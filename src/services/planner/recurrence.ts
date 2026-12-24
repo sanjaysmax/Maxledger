@@ -7,7 +7,7 @@
  * monthly entry that starts on 31 Jan falls on 28 Feb, then 31 Mar, 30 Apr,
  * and does not drift to the 28th for good.
  */
-import { daysBetween, pad2 } from "../dates";
+import { daysBetween, pad2 } from "../dates/dates";
 import type { RecurringEntry } from "../../types";
 import { round2, sumMoney } from "../money/money";
 import { stepOf } from "./recurringModel";

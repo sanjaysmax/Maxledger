@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useCountUp } from "../../hooks/useCountUp";
+import { useCountUp } from "../../hooks/shared/useCountUp";
 
 /**
  * Counts a figure up and hands each shown value to `children`.

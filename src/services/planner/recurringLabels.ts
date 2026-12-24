@@ -4,7 +4,7 @@ import type {
   RecurringEntry,
   RecurringStatus
 } from "../../types";
-import { daysBetween } from "../dates";
+import { daysBetween } from "../dates/dates";
 import { formatDate } from "../money/format";
 
 export const FREQUENCY_LABELS: Record<RecurrenceFrequency, string> = {

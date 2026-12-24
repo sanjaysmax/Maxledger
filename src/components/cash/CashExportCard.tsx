@@ -1,8 +1,8 @@
 import { NO_CATEGORY } from "../../services/cash/eventCategories";
 import { NO_CLIENT, type ExportScopeMode } from "../../services/cash/cashExportScope";
-import type { PeriodMode } from "../../services/periodRange";
+import type { PeriodMode } from "../../services/dates/periodRange";
 import type { EventClient } from "../../types";
-import type { CashExporter } from "../../hooks/useCashExport";
+import type { CashExporter } from "../../hooks/cash/useCashExport";
 
 interface Props {
   /** The export choices and the button that runs them. */

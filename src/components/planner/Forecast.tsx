@@ -8,11 +8,11 @@ import { WarningRow } from "./ForecastLists";
 import Skeleton from "../shared/Skeleton";
 import MoneyText from "../shared/MoneyText";
 import PlannerStartControl from "./PlannerStartControl";
-import { useForecast } from "../../hooks/useForecast";
+import { useForecast } from "../../hooks/planner/useForecast";
 import type { ForecastInput, ForecastPeriod } from "../../services/planner/forecast";
 import { compact, shortDate } from "../../services/planner/forecastLabels";
 import { formatDate, money, moneyFromPaise } from "../../services/money/format";
-import { useMotion } from "../../services/motionPref";
+import { useMotion } from "../../services/ui/motionPref";
 
 const PERIODS: { id: ForecastPeriod; label: string }[] = [
   { id: "7d", label: "7 days" },

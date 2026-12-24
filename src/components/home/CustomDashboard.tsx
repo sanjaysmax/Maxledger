@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useState } from "react";
-import { useBackClose } from "../../hooks/useBackClose";
+import { useBackClose } from "../../hooks/shared/useBackClose";
 import {
   Settings2,
   Eye,
@@ -15,18 +15,18 @@ import type {
   PendingPayment,
   DashboardPreferences
 } from "../../types";
-import { isReducedMotion } from "../../services/motionPref";
+import { isReducedMotion } from "../../services/ui/motionPref";
 import { calculateTotals } from "../../services/money/totals";
 import { sumMoney } from "../../services/money/money";
-import { moveInOrder } from "../../services/dashboardOrder";
+import { moveInOrder } from "../../services/home/dashboardOrder";
 import {
   DEFAULT_PREFERENCES as DEFAULTS,
   normalizePreferences,
   pendingAmount,
   type Preferences,
   type WidgetId
-} from "../../services/dashboardPreferences";
-import { useToday } from "../../hooks/useToday";
+} from "../../services/home/dashboardPreferences";
+import { useToday } from "../../hooks/shared/useToday";
 import { BalanceWidget, PendingWidget, RecentWidget } from "./DashboardWidgets";
 
 interface Props {

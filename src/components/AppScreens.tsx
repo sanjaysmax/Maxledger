@@ -10,7 +10,7 @@ import {
 } from "../services/exports/excel";
 import { exportPendingPaymentsPdf } from "../services/exports/pendingReport";
 import { ensureEventClients } from "../services/cash/eventClients";
-import type { useDataHandlers } from "../hooks/useDataHandlers";
+import type { useDataHandlers } from "../hooks/data/useDataHandlers";
 import type { AppData } from "../types";
 
 // Each screen other than Home is loaded the first time it is opened, which

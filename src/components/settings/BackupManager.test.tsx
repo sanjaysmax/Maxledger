@@ -16,7 +16,7 @@ const confirmAction = vi.hoisted(() => vi.fn());
 const recordBackup = vi.hoisted(() => vi.fn());
 
 vi.mock("../../services/cloud/supabase", () => cloud);
-vi.mock("../../services/confirm", () => ({ confirmAction }));
+vi.mock("../../services/ui/confirm", () => ({ confirmAction }));
 vi.mock("../../services/saving/backupReminder", () => ({ recordBackup }));
 
 const data: AppData = {

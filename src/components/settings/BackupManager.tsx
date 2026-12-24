@@ -13,9 +13,9 @@ import {
   Upload
 } from "lucide-react";
 import Skeleton from "../shared/Skeleton";
-import { toDateValue, useCloudBackups } from "../../hooks/useCloudBackups";
+import { toDateValue, useCloudBackups } from "../../hooks/settings/useCloudBackups";
 import { formatDateTime12 } from "../../services/money/format";
-import { describeCloudStatus, type CloudStatus } from "../../services/settingsInfo";
+import { describeCloudStatus, type CloudStatus } from "../../services/app/settingsInfo";
 
 type Props = {
   currentData: AppData;

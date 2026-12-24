@@ -2,8 +2,8 @@ import { FileText } from "lucide-react";
 import EmptyState from "../shared/EmptyState";
 import { money } from "../../services/money/format";
 import { sumMoney } from "../../services/money/money";
-import type { PeriodMode } from "../../services/periodRange";
-import type { CashReportsState } from "../../hooks/useCashReports";
+import type { PeriodMode } from "../../services/dates/periodRange";
+import type { CashReportsState } from "../../hooks/cash/useCashReports";
 
 export type ReportTab = "members" | "events";
 

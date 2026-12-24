@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { LogIn, LogOut, Trash2 } from "lucide-react";
 import { signedInUser, signOut } from "../../services/cloud/account";
-import { confirmAction } from "../../services/confirm";
-import { setGuestMode } from "../../services/guestMode";
+import { confirmAction } from "../../services/ui/confirm";
+import { setGuestMode } from "../../services/app/guestMode";
 import { deleteAccountPermanently } from "../../services/cloud/accountDeletion";
 import type { AppData } from "../../types";
 

@@ -10,9 +10,9 @@ import {
 import { shouldLockAfterAway, type AwayMark } from "../../services/security/appLockMath";
 import { monotonicNowMs } from "../../services/security/secureClock";
 import { authenticateBiometric } from "../../services/security/biometric";
-import { confirmAction } from "../../services/confirm";
+import { confirmAction } from "../../services/ui/confirm";
 import { signedInUser, signOut } from "../../services/cloud/account";
-import { setGuestMode } from "../../services/guestMode";
+import { setGuestMode } from "../../services/app/guestMode";
 import { wipeLocalDataForUser } from "../../services/cloud/accountDeletion";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];

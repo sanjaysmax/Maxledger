@@ -20,9 +20,9 @@ import {
   X,
   type LucideIcon
 } from "lucide-react";
-import { useBackClose } from "../../hooks/useBackClose";
-import { useHelpProgress } from "../../hooks/useHelpProgress";
-import { confirmAction } from "../../services/confirm";
+import { useBackClose } from "../../hooks/shared/useBackClose";
+import { useHelpProgress } from "../../hooks/settings/useHelpProgress";
+import { confirmAction } from "../../services/ui/confirm";
 import { HELP_CATEGORIES, HELP_TUTORIALS } from "../../services/help/helpContent";
 import {
   findCategory,

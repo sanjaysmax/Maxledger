@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { useToday } from "../../hooks/useToday";
-import { useStableCallback } from "../../hooks/useStableCallback";
-import { useRecurringEntrance } from "../../hooks/useRecurringEntrance";
+import { useToday } from "../../hooks/shared/useToday";
+import { useStableCallback } from "../../hooks/shared/useStableCallback";
+import { useRecurringEntrance } from "../../hooks/planner/useRecurringEntrance";
 import { CalendarDays, Check, Plus, Repeat, Search, X } from "lucide-react";
 import type {
   Category,
@@ -28,7 +28,7 @@ import {
 } from "../../services/planner/recurringModel";
 import { dueForConfirmation } from "../../services/planner/recurringGenerate";
 import { upcomingEntries } from "../../services/planner/recurringView";
-import { confirmAction } from "../../services/confirm";
+import { confirmAction } from "../../services/ui/confirm";
 import FilterChips from "../shared/FilterChips";
 import EmptyState from "../shared/EmptyState";
 import PendingSheet from "../shared/PendingSheet";

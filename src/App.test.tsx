@@ -17,14 +17,14 @@ vi.mock("./services/saving/storage", async importOriginal => ({
   ...(await importOriginal<object>()),
   loadData: store.load
 }));
-vi.mock("./hooks/useCloudSync", () => ({
+vi.mock("./hooks/data/useCloudSync", () => ({
   useCloudSync: ({ data }: { data: unknown }) => {
     store.latest = data;
     return { syncState: "idle", retrySync: vi.fn() };
   }
 }));
-vi.mock("./hooks/useReminderSync", () => ({ useReminderSync: vi.fn() }));
-vi.mock("./services/balanceVisibility", () => ({
+vi.mock("./hooks/data/useReminderSync", () => ({ useReminderSync: vi.fn() }));
+vi.mock("./services/ui/balanceVisibility", () => ({
   loadBalanceVisible: async () => true,
   saveBalanceVisible: store.saveEye
 }));

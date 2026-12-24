@@ -9,13 +9,13 @@ import CashReports from "./CashReports";
 import CashTeamManager from "./CashTeamManager";
 import CountUp from "../shared/CountUp";
 import MoneyText from "../shared/MoneyText";
-import { useCashEventActions } from "../../hooks/useCashEventActions";
-import { useCashEventFilters } from "../../hooks/useCashEventFilters";
-import { useCashEventForm } from "../../hooks/useCashEventForm";
-import { useCashExport } from "../../hooks/useCashExport";
-import { useCashLists } from "../../hooks/useCashLists";
-import { useCashReports } from "../../hooks/useCashReports";
-import { useStableCallback } from "../../hooks/useStableCallback";
+import { useCashEventActions } from "../../hooks/cash/useCashEventActions";
+import { useCashEventFilters } from "../../hooks/cash/useCashEventFilters";
+import { useCashEventForm } from "../../hooks/cash/useCashEventForm";
+import { useCashExport } from "../../hooks/cash/useCashExport";
+import { useCashLists } from "../../hooks/cash/useCashLists";
+import { useCashReports } from "../../hooks/cash/useCashReports";
+import { useStableCallback } from "../../hooks/shared/useStableCallback";
 import { categoryNames } from "../../services/cash/eventCategories";
 import { totalsForEvents } from "../../services/cash/cashReportData";
 import { labelWithEmoji } from "../../services/categories/emoji";
@@ -28,7 +28,7 @@ import type {
   EventClient,
   Transaction
 } from "../../types";
-import { isReducedMotion } from "../../services/motionPref";
+import { isReducedMotion } from "../../services/ui/motionPref";
 
 interface Props {
   distributions: CashDistribution[];
