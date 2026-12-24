@@ -11,14 +11,14 @@ import type {
   TeamMember,
   Transaction
 } from "../types";
-import type { useCashEventActions } from "../hooks/useCashEventActions";
-import type { useCashEventFilters } from "../hooks/useCashEventFilters";
+import type { CashEventActions } from "../hooks/useCashEventActions";
+import type { CashEventFiltersState } from "../hooks/useCashEventFilters";
 
 interface Props {
   /** Search, filters and the filtered list. */
-  filters: ReturnType<typeof useCashEventFilters>;
+  filters: CashEventFiltersState;
   /** What is open on a card, and the card buttons. */
-  actions: ReturnType<typeof useCashEventActions>;
+  actions: CashEventActions;
   teamMembers: TeamMember[];
   categoryChoices: string[];
   categoryLabel: (name: string) => string;
