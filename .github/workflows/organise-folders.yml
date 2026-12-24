@@ -1,0 +1,173 @@
+name: Organise folders (stage 1)
+
+# Run once by hand: Actions tab > this workflow > Run workflow.
+# Moves the help files into src/services/help, runs every check, and commits
+# only if all of them pass. Delete this file afterwards.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  organise:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HUSKY: 0
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Move files and update imports
+        run: |
+          cat > "$RUNNER_TEMP/move.mjs" <<'SCRIPT'
+          import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+          import { createRequire } from "node:module";
+          import path from "node:path";
+
+          const ts = createRequire(path.resolve("package.json"))("typescript");
+          const FROM = "src/services";
+          const TO = "src/services/help";
+
+          const names = readdirSync(FROM).filter(name => /^help[A-Za-z.]*\.ts$/.test(name));
+          if (names.length === 0) throw new Error("No help files left in src/services. Already moved?");
+          if (existsSync(TO)) throw new Error(TO + " already exists. Nothing was changed.");
+
+          const moves = new Map(names.map(name => [`${FROM}/${name}`, `${TO}/${name}`]));
+          const files = readdirSync("src", { recursive: true, encoding: "utf8" })
+            .map(name => `src/${name.replaceAll("\\", "/")}`)
+            .filter(name => /\.tsx?$/.test(name));
+          const before = new Set(files);
+
+          function target(from, spec) {
+            const base = path.posix.join(path.posix.dirname(from), spec);
+            return ["", ".ts", ".tsx"].map(end => ({ file: base + end, end })).find(x => before.has(x.file));
+          }
+
+          // Rewrite every relative path (import, lazy import, vi.mock) that the move changes.
+          const output = new Map();
+          for (const file of files) {
+            let text = readFileSync(file, "utf8");
+            const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+            const newFile = moves.get(file) ?? file;
+            const edits = [];
+            (function visit(node) {
+              if (ts.isStringLiteral(node) && /^\.\.?\//.test(node.text)) {
+                const found = target(file, node.text);
+                if (found) {
+                  let to = moves.get(found.file) ?? found.file;
+                  if (found.end) to = to.slice(0, -found.end.length);
+                  let spec = path.posix.relative(path.posix.dirname(newFile), to);
+                  if (!spec.startsWith(".")) spec = `./${spec}`;
+                  if (spec !== node.text) edits.push([node.getStart(source) + 1, node.end - 1, spec]);
+                }
+              }
+              ts.forEachChild(node, visit);
+            })(source);
+            for (const [start, end, spec] of edits.sort((a, b) => b[0] - a[0])) {
+              text = text.slice(0, start) + spec + text.slice(end);
+            }
+            if (edits.length) output.set(file, text);
+          }
+
+          function patch(file, find, replace) {
+            const text = output.get(file) ?? readFileSync(file, "utf8");
+            if (!text.includes(find)) throw new Error(`${file} has changed: cannot find ${find}`);
+            output.set(file, text.replace(find, () => replace));
+          }
+
+          // Guard 1: the cloud-import rule must still work when files sit in sub-folders.
+          const TEST = "src/architecture.test.ts";
+          const original = readFileSync(TEST, "utf8");
+          const start = original.indexOf("  it(\"is never imported by a component\"");
+          if (start < 0) throw new Error("architecture.test.ts has changed: cloud rule not found.");
+          const end = original.indexOf("\n  });\n", start) + "\n  });\n".length;
+          patch(
+            TEST,
+            original.slice(start, end),
+            `  const cloudModule =
+              /from\\s+"(\\.\\.\\/)+services\\/([\\w-]+\\/)*(supabase(Client)?|cloud(Auth|Ledger|Backups|Account|Stored))"/;
+
+            it("is recognised at any folder depth", () => {
+              expect(cloudModule.test('from "../services/supabase"')).toBe(true);
+              expect(cloudModule.test('from "../../services/cloud/cloudAuth"')).toBe(true);
+              expect(cloudModule.test('from "../services/account"')).toBe(false);
+            });
+
+            it("is never imported by a component", () => {
+              const importers = Object.keys(sources).filter(
+                path => path.startsWith("./components/") && cloudModule.test(sources[path])
+              );
+              expect(importers).toEqual([]);
+            });
+          `
+          );
+
+          // Guard 2: a coverage target whose file moved would be skipped without any error.
+          output.set(
+            TEST,
+            output.get(TEST) +
+              `
+          // A coverage target is tied to a path. If the file moves and the path is not
+          // updated, the target is silently skipped.
+          describe("coverage targets", () => {
+            it("each point at a file that exists", () => {
+              const config = readFileSync("vite.config.ts", "utf8");
+              const targets = [...config.matchAll(/"(src\\/[\\w/.-]+\\.ts)":/g)].map(match => match[1]);
+              expect(targets.length).toBeGreaterThan(10);
+              expect(targets.filter(file => !existsSync(file))).toEqual([]);
+            });
+          });
+          `
+          );
+          patch(TEST, "{ readdirSync, readFileSync }", "{ existsSync, readdirSync, readFileSync }");
+
+          patch(
+            "ARCHITECTURE.md",
+            "## Data\n",
+            "## Folders in services\n\nFiles for one area sit together, with their tests.\n\n- `services/help`: Help Centre content, search and progress.\n\n## Data\n"
+          );
+
+          mkdirSync(TO);
+          for (const [from, to] of moves) renameSync(from, to);
+          for (const [file, text] of output) writeFileSync(moves.get(file) ?? file, text);
+          console.log(`Moved ${moves.size} files and updated ${output.size}.`);
+          SCRIPT
+          node "$RUNNER_TEMP/move.mjs"
+
+      - name: Tidy formatting
+        run: npx prettier --write src ARCHITECTURE.md
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Run tests with coverage
+        run: npm run test:coverage
+
+      - name: Build MaxLedger
+        run: npm run build
+
+      - name: Commit the move
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A src ARCHITECTURE.md
+          git commit -m "Move help files into src/services/help"
+          git push
