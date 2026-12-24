@@ -47,7 +47,8 @@ A pre-commit hook (husky + lint-staged) lints and formats the files you commit.
 
 ## Test coverage targets
 
-Targets are set per file in `vite.config.ts` and checked by CI on every push.
+Targets are set in `vite.config.ts` and checked by CI on every push. Important
+services files have their own:
 
 | Area                                                      | Lines | Branches |
 | --------------------------------------------------------- | ----- | -------- |
@@ -58,8 +59,17 @@ Targets are set per file in `vite.config.ts` and checked by CI on every push.
 
 Code that handles money, saved data or backups is held to the highest bar,
 because a bug there changes people's figures. Screens, Firebase calls and PDF
-drawing need a device or a browser, so they are checked by hand and have no
-target. When you add a pure function, add a test and, if it matters to the
+drawing need a device or a browser, so they are also checked by hand.
+
+Hooks and screens have a floor for the folder as a whole, set just under today's
+figure so coverage cannot quietly fall:
+
+| Folder           | Lines | Branches |
+| ---------------- | ----- | -------- |
+| `src/hooks`      | 73%   | 53%      |
+| `src/components` | 55%   | 43%      |
+
+When you add a pure function, add a test and, if it matters to the
 numbers, a target.
 
 ## How your data is stored
