@@ -98,3 +98,16 @@ describe("ledger changes", () => {
     expect(writers).toEqual([]);
   });
 });
+
+// Sign-in and the cloud are reached through hooks and services/account.ts, so a
+// change to them does not mean editing screens.
+describe("cloud code", () => {
+  it("is never imported by a component", () => {
+    const cloudModule =
+      /from\s+"\.\.\/services\/(supabase(Client)?|cloud(Auth|Ledger|Backups|Account|Stored))"/;
+    const importers = Object.keys(sources).filter(
+      path => path.startsWith("./components/") && cloudModule.test(sources[path])
+    );
+    expect(importers).toEqual([]);
+  });
+});
