@@ -1,11 +1,3 @@
-import { useEffect, useState } from "react";
-import {
-  auth,
-  createCloudBackup,
-  getCloudBackupData,
-  getCloudBackups,
-  restoreCloudBackup
-} from "../services/supabase";
 import type { AppData } from "../types";
 import {
   Cloud,
@@ -20,18 +12,10 @@ import {
   Download,
   Upload
 } from "lucide-react";
-import { confirmAction } from "../services/confirm";
 import Skeleton from "./Skeleton";
-import { describeBackup, validateAppData } from "../services/restore";
-import { recordBackup } from "../services/backupReminder";
+import { toDateValue, useCloudBackups } from "../hooks/useCloudBackups";
 import { formatDateTime12 } from "../services/format";
 import { describeCloudStatus, type CloudStatus } from "../services/settingsInfo";
-
-type BackupItem = {
-  id: string;
-  createdAt: unknown;
-  kind: "automatic" | "manual" | "pre_restore";
-};
 
 type Props = {
   currentData: AppData;
@@ -43,42 +27,12 @@ type Props = {
   onRestoreFile?: () => void;
 };
 
-/** Cloud dates arrive as ISO text; older records may hold a number or a Date. */
-function toDateValue(value: unknown): Date | null {
-  if (!value) return null;
-
-  if (typeof value === "object" && "toDate" in value) {
-    const convert = (value as { toDate?: unknown }).toDate;
-    return typeof convert === "function" ? (convert.call(value) as Date) : null;
-  }
-
-  if (typeof value === "string" || typeof value === "number") {
-    return new Date(value);
-  }
-
-  return value instanceof Date ? value : null;
-}
-
 function formatBackupDate(value: unknown) {
   const date = toDateValue(value);
 
   if (!date || Number.isNaN(date.getTime())) return "Date unavailable";
 
   return formatDateTime12(date);
-}
-
-function isAppData(value: unknown): value is AppData {
-  if (!value || typeof value !== "object") return false;
-
-  const record = value as Record<string, unknown>;
-
-  return (
-    Array.isArray(record.transactions) &&
-    Array.isArray(record.pendingPayments) &&
-    Array.isArray(record.categories) &&
-    Array.isArray(record.accounts) &&
-    Array.isArray(record.budgets)
-  );
 }
 
 const CLOUD_BADGE: Record<CloudStatus, string> = {
@@ -96,152 +50,20 @@ export default function BackupManager({
   onBackupFile,
   onRestoreFile
 }: Props) {
-  const [backups, setBackups] = useState<BackupItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  const [messageError, setMessageError] = useState(false);
-  const [loadFailed, setLoadFailed] = useState(false);
-
-  const userId = auth.currentUser?.uid;
+  const {
+    signedIn,
+    backups,
+    loading,
+    busy,
+    message,
+    messageError,
+    loadFailed,
+    createBackup,
+    restore,
+    reload
+  } = useCloudBackups(currentData, onRestore);
   const transactionCount = currentData.transactions.length;
   const pendingCount = currentData.pendingPayments.length;
-
-  async function refreshBackups() {
-    if (!userId) {
-      setBackups([]);
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      const items = await getCloudBackups(userId);
-      setBackups(items as BackupItem[]);
-      setLoadFailed(false);
-
-      // A manual backup made on another device (or before a reinstall) still
-      // counts for the 30-day backup reminder.
-      const newestManual = (items as BackupItem[]).find(item => item.kind === "manual");
-
-      if (newestManual) {
-        const date = toDateValue(newestManual.createdAt);
-
-        if (date && !Number.isNaN(date.getTime())) {
-          void recordBackup(date.getTime());
-        }
-      }
-    } catch (error) {
-      console.error(error);
-      setLoadFailed(true);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    void refreshBackups();
-    // Reload only when the signed-in user changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
-
-  async function handleCreateBackup() {
-    if (!userId) {
-      setMessage("Please sign in first.");
-      setMessageError(true);
-      return;
-    }
-
-    setBusy(true);
-    setMessage("");
-
-    try {
-      await createCloudBackup(userId, currentData);
-      void recordBackup();
-      setMessage("Your manual backup is safely stored in the cloud.");
-      setMessageError(false);
-      await refreshBackups();
-    } catch (error) {
-      console.error(error);
-      setMessage("Backup failed. Please try again.");
-      setMessageError(true);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleRestore(backup: BackupItem) {
-    if (!userId) {
-      setMessage("Please sign in first.");
-      setMessageError(true);
-      return;
-    }
-
-    // Load this one backup, check it and show what is inside before replacing
-    // anything. The list itself holds no ledger data.
-    let preview: string;
-
-    setBusy(true);
-    setMessage("");
-
-    try {
-      const validated = validateAppData(await getCloudBackupData(userId, backup.id));
-      const savedAt = toDateValue(backup.createdAt);
-
-      preview = describeBackup(
-        savedAt instanceof Date && !Number.isNaN(savedAt.getTime())
-          ? { ...validated, exportedAt: savedAt.toISOString() }
-          : validated,
-        currentData
-      );
-    } catch (error) {
-      console.error(error);
-      setMessage(
-        error instanceof Error
-          ? `This backup can't be restored. ${error.message}`
-          : "This backup can't be restored."
-      );
-      setMessageError(true);
-      setBusy(false);
-      return;
-    }
-
-    setBusy(false);
-
-    const confirmed = await confirmAction(
-      `${preview}\n\nYour current data is saved as a safety backup first.`,
-      { title: "Restore this backup?", confirmLabel: "Restore", danger: true }
-    );
-
-    if (!confirmed) return;
-
-    setBusy(true);
-    setMessage("");
-
-    try {
-      const restored = await restoreCloudBackup(userId, backup.id);
-
-      if (!isAppData(restored)) {
-        throw new Error("Invalid backup format.");
-      }
-
-      onRestore(restored);
-      setMessage("Backup restored successfully.");
-      setMessageError(false);
-      await refreshBackups();
-    } catch (error) {
-      console.error(error);
-      setMessage(
-        error instanceof Error && error.message
-          ? `Restore failed. ${error.message}`
-          : "Restore failed. Please try again."
-      );
-      setMessageError(true);
-    } finally {
-      setBusy(false);
-    }
-  }
 
   // Newest restore point, for the status line. Display only.
   const newestBackup = backups.reduce<Date | null>((best, item) => {
@@ -251,7 +73,7 @@ export default function BackupManager({
   }, null);
 
   const status = describeCloudStatus({
-    signedIn: Boolean(userId),
+    signedIn,
     loading,
     failed: loadFailed,
     hasBackup: backups.length > 0
@@ -272,7 +94,7 @@ export default function BackupManager({
         </div>
 
         <span className="backup-kicker">Data & security</span>
-        <h2>{userId ? "Your data, backed up." : "Keep a copy of your data."}</h2>
+        <h2>{signedIn ? "Your data, backed up." : "Keep a copy of your data."}</h2>
         <p className="bk9-status">
           {status === "guest"
             ? "Cloud backup is off in guest mode"
@@ -285,15 +107,15 @@ export default function BackupManager({
                   : "No cloud backup yet"}
         </p>
         <p>
-          {userId
+          {signedIn
             ? "Keep your ledger safe with automatic snapshots and manual backups whenever you need them."
             : "Save a backup file below, or sign in from the Account tab to turn on cloud backup."}
         </p>
 
-        {userId && (
+        {signedIn && (
           <button
             className="backup-create-button"
-            onClick={() => void handleCreateBackup()}
+            onClick={() => void createBackup()}
             disabled={busy}
           >
             <CloudDownload size={18} strokeWidth={1.5} />
@@ -302,8 +124,8 @@ export default function BackupManager({
         )}
 
         {(onExportExcel || onBackupFile || onRestoreFile) && (
-          <details className="bk9-more" open={!userId}>
-            <summary>{userId ? "More ways to back up" : "Backup file options"}</summary>
+          <details className="bk9-more" open={!signedIn}>
+            <summary>{signedIn ? "More ways to back up" : "Backup file options"}</summary>
 
             {onExportExcel && (
               <button
@@ -344,7 +166,7 @@ export default function BackupManager({
         )}
       </div>
 
-      <div className={`backup-stats${userId ? "" : " bk9-local"}`}>
+      <div className={`backup-stats${signedIn ? "" : " bk9-local"}`}>
         <div className="backup-stat">
           <Database size={18} strokeWidth={1.5} />
           <strong>{transactionCount}</strong>
@@ -355,7 +177,7 @@ export default function BackupManager({
           <strong>{pendingCount}</strong>
           <span>Payment records</span>
         </div>
-        {userId && (
+        {signedIn && (
           <div className="backup-stat">
             <HardDrive size={18} strokeWidth={1.5} />
             <strong>{loading || historyUnknown ? "—" : backups.length}</strong>
@@ -380,7 +202,7 @@ export default function BackupManager({
         </div>
       )}
 
-      {userId && (
+      {signedIn && (
         <>
           <div className="backup-list-heading">
             <div>
@@ -390,10 +212,7 @@ export default function BackupManager({
             </div>
             <button
               className="backup-refresh-button"
-              onClick={() => {
-                setMessage("");
-                void refreshBackups();
-              }}
+              onClick={reload}
               disabled={loading || busy}
             >
               <RefreshCw size={18} strokeWidth={1.5} /> Refresh
@@ -452,8 +271,8 @@ export default function BackupManager({
                     <button
                       className="backup-restore-button"
                       aria-label={`Restore backup from ${formatBackupDate(backup.createdAt)}`}
-                      onClick={() => void handleRestore(backup)}
-                      disabled={busy || !userId}
+                      onClick={() => void restore(backup)}
+                      disabled={busy || !signedIn}
                     >
                       <RefreshCw size={18} strokeWidth={1.5} /> Restore
                     </button>
