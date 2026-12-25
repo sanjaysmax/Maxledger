@@ -106,6 +106,21 @@ describe("a change of account never moves data between accounts", () => {
     expect(store.has(key("b"))).toBe(false);
   });
 
+  it("leaves the guest ledger alone when a signs out around a save", async () => {
+    const { saveDataMerged } = await loadedAsA();
+    seed("guest", "from-guest");
+    const guest = store.get(key("guest"));
+
+    const during = saveDataMerged(ledger("during-a"));
+    signIn(null);
+    await during;
+    await saveDataMerged(ledger("after-a"));
+
+    expect(store.get(key("guest"))).toBe(guest);
+    expect(store.get(key("a"))).toContain("after-a");
+    expect(h.saveCloudDataMerged).not.toHaveBeenCalled();
+  });
+
   it.each(["b", null])(
     "does not copy the cloud result to %s after a switch mid-upload",
     async next => {
