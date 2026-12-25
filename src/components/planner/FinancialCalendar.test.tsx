@@ -35,6 +35,7 @@ async function open() {
       recurringEntries={[]}
       cashDistributions={[]}
       budgets={[]}
+      categories={[]}
       deletedTransactionIds={[]}
       onReceive={onReceive}
       onOpenTransaction={vi.fn()}
