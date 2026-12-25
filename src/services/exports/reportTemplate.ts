@@ -14,43 +14,24 @@ import { escapeHtml } from "../money/format";
 
 export type ReportTheme = "ledger" | "navy" | "receipt";
 
+const LEDGER: Record<string, string> = {
+  "--page-bg": "#ffffff",
+  "--ink": "#141a17",
+  "--muted": "#5c6963",
+  "--line": "#dde3e0",
+  "--row-line": "#e6ebe8",
+  "--th-bg": "#eef2f0",
+  "--th-ink": "#141a17",
+  "--accent": "#0e8a56",
+  "--stat-bg": "#ffffff",
+  "--footer": "#657169"
+};
+
+/** Every export shares the report look; the theme names are kept for callers. */
 export const THEMES: Record<ReportTheme, Record<string, string>> = {
-  ledger: {
-    "--page-bg": "#ffffff",
-    "--ink": "#141a17",
-    "--muted": "#5c6963",
-    "--line": "#dde3e0",
-    "--row-line": "#e6ebe8",
-    "--th-bg": "#eef2f0",
-    "--th-ink": "#141a17",
-    "--accent": "#0e8a56",
-    "--stat-bg": "#ffffff",
-    "--footer": "#657169"
-  },
-  navy: {
-    "--page-bg": "#f4f6fb",
-    "--ink": "#172033",
-    "--muted": "#636d81",
-    "--line": "#e1e6f0",
-    "--row-line": "#e8ebf2",
-    "--th-bg": "#edf1f8",
-    "--th-ink": "#34415c",
-    "--accent": "#243f75",
-    "--stat-bg": "#ffffff",
-    "--footer": "#656c7c"
-  },
-  receipt: {
-    "--page-bg": "#f3f6f5",
-    "--ink": "#17231f",
-    "--muted": "#66736c",
-    "--line": "#dce7e1",
-    "--row-line": "#e7eee9",
-    "--th-bg": "#effaf4",
-    "--th-ink": "#087a55",
-    "--accent": "#087a55",
-    "--stat-bg": "#ffffff",
-    "--footer": "#67716b"
-  }
+  ledger: LEDGER,
+  navy: LEDGER,
+  receipt: LEDGER
 };
 
 const BASE_CSS = `
