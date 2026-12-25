@@ -135,7 +135,7 @@ export async function exportPDF(source: CashDistribution[], label = "All events"
 
   try {
     await savePdfDocument(
-      `MaxLedger-Cash-Distribution-${fileSafe(label)}-${today()}.pdf`,
+      `Cash-Distribution-${fileSafe(label)}-${today()}.pdf`,
       "ledger",
       writer => drawCashDistributionReport(writer, source, label),
       () => buildCashDistributionReportHtml(source, label)
@@ -146,7 +146,7 @@ export async function exportPDF(source: CashDistribution[], label = "All events"
   }
 }
 
-// Generate a standalone, branded receipt for an individual team-member payment.
+// Generate a standalone receipt for an individual team-member payment.
 export async function exportPaymentReceipt(
   event: CashDistribution,
   member: DistributionMember,
@@ -192,7 +192,7 @@ export async function exportTeamListPdf(
 ) {
   try {
     await savePdfDocument(
-      `MaxLedger-Team-List-${fileSafe(label)}-${today()}.pdf`,
+      `Team-List-${fileSafe(label)}-${today()}.pdf`,
       "ledger",
       writer => drawTeamListReport(writer, source, label, includeAmounts),
       () => buildTeamListReportHtml(source, label, includeAmounts)
