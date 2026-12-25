@@ -147,7 +147,7 @@ export async function exportPendingPaymentsCSV(
       payment.category || "Pending payment",
       payment.expectedAmount,
       receivedTotal(payment),
-      remainingAmount(payment),
+      payment.status === "cancelled" ? 0 : remainingAmount(payment),
       payment.expectedDate || "",
       payment.eventAttendedDate || "",
       payment.location || "",
