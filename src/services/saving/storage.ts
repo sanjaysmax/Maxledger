@@ -43,15 +43,24 @@ const EMPTY_DATA: AppData = {
  * rupee copy. It is read once to move the data across and is never changed, so
  * an older app version on this phone keeps reading its own copy.
  */
-function getStorageKey(): string {
-  const user = auth.currentUser;
-  return user ? `maxledger_data_v2_${user.uid}` : "maxledger_data_v2_guest";
+function getStorageKey(uid: string | null): string {
+  return `maxledger_data_v2_${uid ?? "guest"}`;
 }
 
-function getLegacyStorageKey(): string {
-  const user = auth.currentUser;
-  return user ? `maxledger_data_v1_${user.uid}` : "maxledger_data_v1_guest";
+function getLegacyStorageKey(uid: string | null): string {
+  return `maxledger_data_v1_${uid ?? "guest"}`;
 }
+
+const currentUid = (): string | null => auth.currentUser?.uid ?? null;
+
+/**
+ * The account the ledger in memory was loaded for (null is the guest). A save
+ * belongs to this account even if another one has signed in since.
+ */
+let ledgerOwner: string | null | undefined;
+
+const ownerUid = (): string | null =>
+  ledgerOwner === undefined ? currentUid() : ledgerOwner;
 
 type ReadResult =
   { status: "ok"; data: AppData } | { status: "missing" } | { status: "unreadable" };
@@ -121,7 +130,7 @@ async function readFromKey(key: string): Promise<ReadResult> {
  * app cannot display it.
  */
 export async function readRawLocalData(): Promise<string | null> {
-  const key = getStorageKey();
+  const key = getStorageKey(currentUid());
 
   try {
     const result = await Preferences.get({ key });
@@ -138,8 +147,8 @@ export async function readRawLocalData(): Promise<string | null> {
   }
 }
 
-async function readLocalData(): Promise<AppData> {
-  const account = await readFromKey(getStorageKey());
+async function readLocalData(uid: string | null): Promise<AppData> {
+  const account = await readFromKey(getStorageKey(uid));
 
   if (account.status === "ok") return account.data;
 
@@ -150,13 +159,13 @@ async function readLocalData(): Promise<AppData> {
 
   // First run after the paise change (nothing stored under the new key): move
   // the old rupee copy across. The old copy is left where it is.
-  const legacy = await readFromKey(getLegacyStorageKey());
+  const legacy = await readFromKey(getLegacyStorageKey(uid));
 
   if (legacy.status === "ok") {
     const legacyData = legacy.data;
 
     try {
-      await writeLocalData(legacyData);
+      await writeLocalData(legacyData, uid);
     } catch (error) {
       console.warn("Could not copy data to the new format yet:", error);
     }
@@ -173,8 +182,8 @@ async function readLocalData(): Promise<AppData> {
   };
 }
 
-async function writeLocalData(data: AppData): Promise<void> {
-  const key = getStorageKey();
+async function writeLocalData(data: AppData, uid: string | null): Promise<void> {
+  const key = getStorageKey(uid);
   const serialized = JSON.stringify(encodeLedger(migrateData(data)));
 
   try {
@@ -200,20 +209,23 @@ async function writeLocalData(data: AppData): Promise<void> {
 }
 
 export async function loadData(): Promise<AppData> {
-  const localData = await readLocalData();
-  const user = auth.currentUser;
+  // Read once, before any waiting: everything below belongs to this account.
+  const uid = currentUid();
+  ledgerOwner = uid;
 
-  if (!user) return localData;
+  const localData = await readLocalData(uid);
+
+  if (!uid) return localData;
 
   try {
-    const cloudRecord = await getCloudData(user.uid);
+    const cloudRecord = await getCloudData(uid);
 
     if (!cloudRecord) {
       // No cloud copy yet. The merged save creates it, and merges instead of
       // overwriting if another phone creates it at the same moment.
-      const first = await saveCloudDataMerged(user.uid, localData, mergeWithCloud);
+      const first = await saveCloudDataMerged(uid, localData, mergeWithCloud);
 
-      await writeLocalData(first.merged);
+      if (currentUid() === uid) await writeLocalData(first.merged, uid);
 
       return first.merged;
     }
@@ -228,10 +240,10 @@ export async function loadData(): Promise<AppData> {
     const lost = restoreLoser(localData, cloudPayload);
     const merged = mergeData(localData, cloudPayload);
 
-    const result = await saveCloudDataMerged(user.uid, merged, mergeWithCloud);
+    const result = await saveCloudDataMerged(uid, merged, mergeWithCloud);
 
-    await writeLocalData(result.merged);
-    await keepLosingSide(lost);
+    if (currentUid() === uid) await writeLocalData(result.merged, uid);
+    await keepLosingSide(uid, lost);
 
     return result.merged;
   } catch (error) {
@@ -266,9 +278,13 @@ export function hasCloudAccount(): boolean {
  * undone. Throws when it cannot be saved (offline, signed out).
  */
 export async function saveCloudSafetyCopy(data: AppData): Promise<void> {
-  if (!hasCloudAccount()) throw new Error("No cloud account is signed in.");
+  const uid = ownerUid();
 
-  await createCloudBackup("", data, "pre_restore");
+  if (!uid || uid !== currentUid()) {
+    throw new Error("No cloud account is signed in.");
+  }
+
+  await createCloudBackup(uid, data, "pre_restore");
 }
 
 /**
@@ -276,11 +292,11 @@ export async function saveCloudSafetyCopy(data: AppData): Promise<void> {
  * so edits saved on only one phone can still be brought back. It never stops
  * the sync: a failed copy is only logged.
  */
-async function keepLosingSide(lost: AppData | undefined): Promise<void> {
+async function keepLosingSide(uid: string, lost: AppData | undefined): Promise<void> {
   if (!lost || !hasUserData(lost)) return;
 
   try {
-    await saveCloudSafetyCopy(lost);
+    await createCloudBackup(uid, lost, "pre_restore");
   } catch (error) {
     console.warn("Could not keep a copy of the replaced data:", error);
   }
@@ -317,29 +333,44 @@ export async function saveDataMerged(
   options: SaveOptions = {}
 ): Promise<SaveResult> {
   const safeData = migrateData(data);
+  // Taken before any waiting, so a sign-out or switch cannot redirect this save.
+  const uid = ownerUid();
 
   // Every save takes a number, including device-only ones. A cloud save that
   // finishes after a newer edit was saved must not write its merged copy back
   // over that edit (see the check below).
   const sequence = ++saveSequence;
 
-  if (!options.skipLocalWrite) await writeLocalData(safeData);
+  if (!options.skipLocalWrite) await writeLocalData(safeData, uid);
 
-  const user = auth.currentUser;
-
-  if (!user || options.localOnly) return { status: "local-only" };
+  if (!uid || options.localOnly || currentUid() !== uid) {
+    return { status: "local-only" };
+  }
 
   try {
     const sink: { lost?: AppData } = {};
     const run = saveQueue
       .catch(() => undefined)
-      .then(() => saveCloudDataMerged(user.uid, safeData, mergeRememberingLoser(sink)));
+      .then(() =>
+        // The account may have changed while earlier saves were running.
+        currentUid() === uid
+          ? saveCloudDataMerged(uid, safeData, mergeRememberingLoser(sink))
+          : null
+      );
 
     saveQueue = run;
 
-    const { bytes, merged } = await run;
+    const uploaded = await run;
 
-    await keepLosingSide(sink.lost);
+    if (!uploaded) return { status: "local-only" };
+
+    const { bytes, merged } = uploaded;
+
+    await keepLosingSide(uid, sink.lost);
+
+    // Signed out or switched while uploading: the cloud has the data, and
+    // nothing more may be written or shown.
+    if (currentUid() !== uid) return { status: "synced" };
 
     // Keep changes merged in from other devices, unless a newer
     // edit has already been saved on this device.
@@ -349,7 +380,7 @@ export async function saveDataMerged(
       sequence === saveSequence &&
       JSON.stringify(merged) !== JSON.stringify(safeData)
     ) {
-      await writeLocalData(merged);
+      await writeLocalData(merged, uid);
       mergedForScreen = merged;
     }
 
@@ -364,7 +395,7 @@ export async function saveDataMerged(
       lastAutoBackupAt = Date.now();
 
       try {
-        await createAutomaticCloudBackup(user.uid, merged);
+        await createAutomaticCloudBackup(uid, merged);
       } catch (backupError) {
         console.error("Automatic backup failed:", backupError);
       }
