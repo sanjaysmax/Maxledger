@@ -82,6 +82,16 @@ describe("eventProfit", () => {
     expect(result.collectedPercent).toBe(30);
   });
 
+  it("does not let one member's overpayment reduce what another is owed", () => {
+    const base = event([1200], 1000);
+    const owed = { ...base.members[0], id: "m2", allocatedAmount: 500, payments: [] };
+    const result = eventProfit({ ...base, members: [...base.members, owed] }, []);
+
+    expect(result.teamUnpaid).toBe(500);
+    expect(result.teamAllocated).toBe(1500);
+    expect(result.teamPaid).toBe(1200);
+  });
+
   it("ignores payments linked to other events or to none", () => {
     const result = eventProfit(event([]), [
       payment({ distributionId: "e2" }, [500]),
