@@ -60,6 +60,9 @@ export function useCloudSync({
     const retried = retryTick !== lastRetryTickRef.current;
     lastRetryTickRef.current = retryTick;
     let timer: number | undefined;
+    // Set when this effect ends, including when the screen closes on sign-out,
+    // so a device write that finishes afterwards cannot start an upload timer.
+    let ended = false;
 
     const fail = (error: unknown) => {
       if (run !== syncRunRef.current) return;
@@ -111,7 +114,7 @@ export function useCloudSync({
 
     saveData(data, { localOnly: true })
       .then(() => {
-        if (run !== syncRunRef.current) return;
+        if (ended || run !== syncRunRef.current) return;
 
         setStorageError("");
 
@@ -133,6 +136,7 @@ export function useCloudSync({
       .catch(fail);
 
     return () => {
+      ended = true;
       window.clearTimeout(timer);
       if (pendingCloudRef.current === pushToCloud) pendingCloudRef.current = null;
     };
