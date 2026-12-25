@@ -44,7 +44,11 @@ const event: CashDistribution = {
 function setup() {
   const onChange = vi.fn();
   const hook = renderHook(() =>
-    useCashEventActions({ distributions: [event], onDistributionsChange: onChange })
+    useCashEventActions({
+      distributions: [event],
+      onDistributionsChange: onChange,
+      onWalletEntries: vi.fn()
+    })
   );
   const saved = (): CashDistribution[] => onChange.mock.calls[0][0];
 
