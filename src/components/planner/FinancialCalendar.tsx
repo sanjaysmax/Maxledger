@@ -91,6 +91,7 @@ export default function FinancialCalendar(props: CalendarProps) {
       recurringEntries: props.recurringEntries,
       cashDistributions: props.cashDistributions,
       budgets: props.budgets,
+      categories: props.categories,
       deletedTransactionIds: props.deletedTransactionIds
     }),
     [
@@ -99,6 +100,7 @@ export default function FinancialCalendar(props: CalendarProps) {
       props.recurringEntries,
       props.cashDistributions,
       props.budgets,
+      props.categories,
       props.deletedTransactionIds
     ]
   );
