@@ -12,8 +12,9 @@
  *   transaction.
  */
 import type { AppData } from "../../types";
+import { budgetSpentInMonth } from "../categories/budgetView";
 import { eventAllocated, eventPending } from "../cash/distributionMath";
-import { fromPaise, sumMoney, toPaise } from "../money/money";
+import { fromPaise, toPaise } from "../money/money";
 import { money as formatRupees } from "../money/format";
 import { pendingStatusKey, remainingAmount } from "../pending/pendingMath";
 import { addDays, addMonths, dueOccurrences, isRealDate } from "./recurrence";
@@ -26,6 +27,7 @@ export type CalendarInput = Pick<
   | "recurringEntries"
   | "cashDistributions"
   | "budgets"
+  | "categories"
   | "deletedTransactionIds"
 >;
 
@@ -292,15 +294,11 @@ function budgetEntries(input: CalendarInput, from: string, to: string): Calendar
 
     const limit = toPaise(budget.amount);
     const spent = toPaise(
-      sumMoney(
-        (input.transactions ?? [])
-          .filter(
-            item =>
-              item.type === "expense" &&
-              item.category === budget.category &&
-              item.date.startsWith(budget.month)
-          )
-          .map(item => item.amount)
+      budgetSpentInMonth(
+        input.categories ?? [],
+        input.transactions ?? [],
+        budget.month,
+        budget.category
       )
     );
 
