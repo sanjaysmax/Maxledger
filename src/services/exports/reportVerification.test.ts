@@ -160,7 +160,7 @@ describe("ledger report verification", () => {
 
     // Body text never runs into the footer band.
     const body = r.drawn.filter(
-      d => !d.text.startsWith("Page ") && !d.text.startsWith("MaxLedger - Confidential")
+      d => !d.text.startsWith("Page ") && !d.text.startsWith("Confidential")
     );
     expect(Math.max(...body.map(d => d.y))).toBeLessThanOrEqual(297 - 12);
   });
