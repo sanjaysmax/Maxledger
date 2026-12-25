@@ -1,6 +1,12 @@
 import { useMemo, useState } from "react";
 import { CircleAlert, CircleCheck, Info, Lightbulb } from "lucide-react";
-import type { Budget, PendingPayment, RecurringEntry, Transaction } from "../../types";
+import type {
+  Budget,
+  Category,
+  PendingPayment,
+  RecurringEntry,
+  Transaction
+} from "../../types";
 import EmptyState from "../shared/EmptyState";
 import FilterChips from "../shared/FilterChips";
 import { useInsightsEntrance } from "../../hooks/analytics/useInsightsEntrance";
@@ -24,6 +30,7 @@ interface Props {
   transactions: Transaction[];
   pendingPayments: PendingPayment[];
   budgets: Budget[];
+  categories: Category[];
   recurringEntries?: RecurringEntry[];
 }
 
@@ -42,6 +49,7 @@ export default function SmartInsights({
   transactions,
   pendingPayments,
   budgets,
+  categories,
   recurringEntries
 }: Props) {
   // Changes at local midnight, so "up to today" and overdue wording stay right.
@@ -57,9 +65,12 @@ export default function SmartInsights({
   const items = useMemo(
     () =>
       visibleInsights(
-        buildInsights({ transactions, pendingPayments, budgets, recurringEntries }, today)
+        buildInsights(
+          { transactions, pendingPayments, budgets, categories, recurringEntries },
+          today
+        )
       ),
-    [transactions, pendingPayments, budgets, recurringEntries, today]
+    [transactions, pendingPayments, budgets, categories, recurringEntries, today]
   );
 
   const counts = useMemo(() => countTones(items), [items]);
