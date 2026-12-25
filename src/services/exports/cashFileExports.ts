@@ -1,4 +1,4 @@
-import { buildEventTeamListCsv } from "../cash/teamList";
+import { quotedCsvCell, buildEventTeamListCsv } from "../cash/teamList";
 import { fileSafe } from "./excel";
 import { withCsvTitle } from "./export";
 import { saveFileToDevice } from "./files";
@@ -110,10 +110,8 @@ export async function exportCSV(source: CashDistribution[], label = "All events"
     });
   });
 
-  const csvEscape = (value: string) => `"${String(value).replace(/"/g, '""')}"`;
-
   const csvContent = [headers, ...rows]
-    .map(row => row.map(csvEscape).join(","))
+    .map(row => row.map(quotedCsvCell).join(","))
     .join("\n");
 
   const fileContent = "\uFEFF" + csvContent;
