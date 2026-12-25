@@ -30,6 +30,8 @@ import type {
 } from "../../types";
 import { isReducedMotion } from "../../services/ui/motionPref";
 
+import type { WalletEntriesHandler } from "../../hooks/cash/useCashEventActions";
+
 interface Props {
   distributions: CashDistribution[];
   teamMembers: TeamMember[];
@@ -54,6 +56,7 @@ interface Props {
   transactions: Transaction[];
   expenseCategories: string[];
   onAddEventExpense: (expense: Transaction) => void;
+  onWalletEntries: WalletEntriesHandler;
 }
 
 export default function CashDistribution({
@@ -69,7 +72,8 @@ export default function CashDistribution({
   onPendingPaymentsChange,
   transactions,
   expenseCategories,
-  onAddEventExpense
+  onAddEventExpense,
+  onWalletEntries
 }: Props) {
   const stats = useMemo(() => totalsForEvents(distributions), [distributions]);
 
@@ -81,7 +85,7 @@ export default function CashDistribution({
   // The category name with its emoji, for dropdowns. The saved value stays the plain name.
   const categoryLabel = (name: string) => labelWithEmoji(name, eventCategories);
 
-  const filters = useCashEventFilters({ distributions, teamMembers });
+  const filters = useCashEventFilters({ distributions, teamMembers, transactions });
   const categoryFilter = filters.values.category;
 
   const form = useCashEventForm({
@@ -95,7 +99,11 @@ export default function CashDistribution({
 
   const exporter = useCashExport({ distributions, teamMembers });
   const reports = useCashReports({ distributions, teamMembers });
-  const actions = useCashEventActions({ distributions, onDistributionsChange });
+  const actions = useCashEventActions({
+    distributions,
+    onDistributionsChange,
+    onWalletEntries
+  });
   const { paymentTarget } = actions.open;
 
   const {
@@ -310,6 +318,9 @@ export default function CashDistribution({
           memberId={paymentTarget.memberId}
           initialAmount={paymentTarget.initialAmount}
           onDistributionsChange={onDistributionsChange}
+          receivePaymentId={paymentTarget.receivePaymentId}
+          transactions={transactions}
+          onWalletEntries={onWalletEntries}
           onClosed={() => actions.set("paymentTarget", null)}
         />
       )}
