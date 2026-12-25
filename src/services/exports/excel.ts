@@ -302,6 +302,7 @@ export function pendingPaymentSheets(payments: PendingPayment[]): SheetDefinitio
     {
       name: "Pending Payments",
       headers: [
+        "Customer",
         "Category",
         "Expected Amount",
         "Received",
@@ -319,6 +320,7 @@ export function pendingPaymentSheets(payments: PendingPayment[]): SheetDefinitio
         const received = sum(payment.receipts.map(item => item.amount));
 
         return [
+          payment.customerName?.trim() || "",
           payment.category || "Pending payment",
           payment.expectedAmount,
           received,
@@ -335,14 +337,15 @@ export function pendingPaymentSheets(payments: PendingPayment[]): SheetDefinitio
           payment.notes || ""
         ];
       }),
-      moneyColumns: [1, 2, 3],
-      dateColumns: [4, 5]
+      moneyColumns: [2, 3, 4],
+      dateColumns: [5, 6]
     },
     {
       name: "Receipts",
-      headers: ["Category", "Received Date", "Amount", "Method", "Notes"],
+      headers: ["Customer", "Category", "Received Date", "Amount", "Method", "Notes"],
       rows: sorted.flatMap(payment =>
         payment.receipts.map(receipt => [
+          payment.customerName?.trim() || "",
           payment.category || "Pending payment",
           receipt.receivedDate,
           receipt.amount,
@@ -350,8 +353,8 @@ export function pendingPaymentSheets(payments: PendingPayment[]): SheetDefinitio
           receipt.notes || ""
         ])
       ),
-      moneyColumns: [2],
-      dateColumns: [1]
+      moneyColumns: [3],
+      dateColumns: [2]
     }
   ];
 }
