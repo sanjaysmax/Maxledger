@@ -106,7 +106,9 @@ export default function AppScreens({
             categories={data.categories}
             transactions={data.transactions}
             onChange={handlers.handleBudgetsChange}
-            onExportExcel={() => void exportBudgetsExcel(data.budgets, data.transactions)}
+            onExportExcel={() =>
+              void exportBudgetsExcel(data.budgets, data.transactions, data.categories)
+            }
           />
 
           <RecurringEntries
