@@ -280,7 +280,7 @@ export function eventReportSheets(report: EventReport): SheetDefinition[] {
 export function drawEventReport(w: PdfWriter, report: EventReport): void {
   const { event, profit } = report;
 
-  w.brandHeader("Event Profit Report", "Event Report", event.eventName, "#d9eee5");
+  w.titleBlock(["Event Profit Report", event.eventName]);
 
   w.hero(
     [
@@ -309,7 +309,7 @@ export function drawEventReport(w: PdfWriter, report: EventReport): void {
     "Profit = money received minus team payments made minus other event expenses. Money still to collect and amounts still owed to the team are shown separately and are not part of profit."
   );
 
-  w.heading("Outstanding", false);
+  w.heading("Outstanding");
   w.table(
     [
       { header: "Item", weight: 30 },
@@ -329,7 +329,7 @@ export function drawEventReport(w: PdfWriter, report: EventReport): void {
     ]
   );
 
-  w.heading("Customer payments", false);
+  w.heading("Customer payments");
   w.table(
     [
       { header: "Customer", weight: 22 },
@@ -349,7 +349,7 @@ export function drawEventReport(w: PdfWriter, report: EventReport): void {
       : [["No customer payments linked", "", "", "", ""]]
   );
 
-  w.heading("Expenses", false);
+  w.heading("Expenses");
   w.table(
     [
       { header: "Name", weight: 20 },
@@ -369,7 +369,7 @@ export function drawEventReport(w: PdfWriter, report: EventReport): void {
       : [["No expenses recorded", "", "", "", ""]]
   );
 
-  w.heading("Team payments", false);
+  w.heading("Team payments");
   w.table(
     [
       { header: "Member", weight: 20 },
@@ -390,7 +390,7 @@ export function drawEventReport(w: PdfWriter, report: EventReport): void {
   );
 
   if (report.teamPayments.length || report.receipts.length) {
-    w.heading("Payment history", false);
+    w.heading("Payment history");
     w.table(
       [
         { header: "Type", weight: 14 },
