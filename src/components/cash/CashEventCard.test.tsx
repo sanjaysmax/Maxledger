@@ -26,6 +26,7 @@ function show(menuOpen = false) {
   const handlers = {
     onPay: vi.fn(),
     onPayAll: vi.fn(),
+    onReceive: vi.fn(),
     onDelete: vi.fn(),
     onCloseMenu: vi.fn()
   };
