@@ -1,5 +1,6 @@
 import { buildEventTeamListCsv } from "../cash/teamList";
 import { fileSafe } from "./excel";
+import { withCsvTitle } from "./export";
 import { saveFileToDevice } from "./files";
 import { savePdfDocument } from "./pdf";
 import {
@@ -119,7 +120,11 @@ export async function exportCSV(source: CashDistribution[], label = "All events"
   const fileName = `Cash-Distribution-${fileSafe(label)}-${today()}.csv`;
 
   try {
-    await saveFileToDevice(fileName, { text: fileContent }, "text/csv;charset=utf-8");
+    await saveFileToDevice(
+      fileName,
+      { text: withCsvTitle(fileContent, `Cash Distribution Report - ${label}`) },
+      "text/csv;charset=utf-8"
+    );
   } catch (error) {
     console.error("CSV export failed:", error);
     showToast("Unable to export CSV. Please try again.");
@@ -211,7 +216,12 @@ export async function exportTeamListCsv(
   try {
     await saveFileToDevice(
       `Team-List-${fileSafe(label)}-${today()}.csv`,
-      { text: buildEventTeamListCsv(source, includeAmounts) },
+      {
+        text: withCsvTitle(
+          buildEventTeamListCsv(source, includeAmounts),
+          `Team List - ${label}`
+        )
+      },
       "text/csv;charset=utf-8"
     );
   } catch (error) {
