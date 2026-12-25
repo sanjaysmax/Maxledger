@@ -173,6 +173,19 @@ export function useDataHandlers({
     );
   }
 
+  function handleWalletEntries(
+    entries: Transaction[],
+    distributions?: DistributionRecord[]
+  ) {
+    const now = Date.now();
+
+    setData(current =>
+      ledger.addWalletEntries(current, entries, distributions, now, () =>
+        crypto.randomUUID()
+      )
+    );
+  }
+
   function handleCategoriesChange(
     categories: AppData["categories"],
     transactions: Transaction[],
@@ -238,6 +251,7 @@ export function useDataHandlers({
     handleEventCategoriesChange,
     handleTeamMembersChange,
     handleEventExpense,
+    handleWalletEntries,
     handleCategoriesChange,
     handleBudgetsChange,
     handleRecurringChange,
