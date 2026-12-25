@@ -5,6 +5,7 @@ import {
   exportPendingPaymentsCSV,
   exportTransactionsCSV
 } from "./export";
+import { pendingPaymentSheets } from "./excel";
 import { saveFileToDevice } from "./files";
 import { showError, showToast } from "../ui/toast";
 
@@ -88,6 +89,24 @@ describe("exportTransactionsCSV", () => {
     await expect(exportTransactionsCSV([transaction])).resolves.toBeUndefined();
 
     expect(showError).toHaveBeenCalledWith("Unable to export CSV. Please try again.");
+  });
+});
+
+describe("cancelled payments", () => {
+  const cancelled: PendingPayment = { ...partPaid, status: "cancelled" };
+
+  it("show nothing remaining in the CSV", async () => {
+    await exportPendingPaymentsCSV([cancelled]);
+
+    const [, payload] = vi.mocked(saveFileToDevice).mock.calls[0];
+
+    expect(payload.text).toContain("1000.00,400.00,0.00,");
+  });
+
+  it("show nothing remaining in Excel", () => {
+    const [sheet] = pendingPaymentSheets([cancelled]);
+
+    expect(sheet.rows[0].slice(1, 4)).toEqual([1000, 400, 0]);
   });
 });
 
