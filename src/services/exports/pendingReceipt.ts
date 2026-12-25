@@ -10,7 +10,6 @@ import { subMoney, sumMoney } from "../money/money";
 import { brandHeader, footer, htmlDocument, row } from "./reportTemplate";
 import { showToast } from "../ui/toast";
 
-const RECEIPT_RULE = "#d9eee5";
 const RECEIPT_TINT = "#effaf4";
 const RECEIPT_NOTE = "#f7faf8";
 
@@ -66,16 +65,15 @@ export function drawPendingReceipt(
 ): void {
   const summary = pendingReceiptSummary(payment, receipt);
 
-  w.brandHeader(
-    "Payment tracker",
+  w.titleBlock([
     "Payment Receipt",
-    `Receipt ref: ${pendingReceiptReference(receipt)}`,
-    RECEIPT_RULE
-  );
+    "Payment tracker",
+    `Receipt ref: ${pendingReceiptReference(receipt)}`
+  ]);
 
   w.amountBlock("Payment received", money(receipt.amount), RECEIPT_TINT);
 
-  w.heading("Payment details", false);
+  w.heading("Payment details");
 
   const detail = (label: string, value: string) => [
     { text: label, color: w.colors.muted },
@@ -101,7 +99,7 @@ export function drawPendingReceipt(
     { header: false, size: 9.5 }
   );
 
-  w.heading("Payment summary", false);
+  w.heading("Payment summary");
   w.balanceBox([
     ["Total expected", money(summary.expected)],
     ["Total received up to this receipt", money(summary.receivedSoFar)],
