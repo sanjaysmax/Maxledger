@@ -40,9 +40,9 @@ const partPaid: PendingPayment = {
 
 const expectedPendingCsv = [
   "\uFEFF",
-  "Category,Expected Amount,Received,Remaining,Expected Date,Event Attended Date,",
+  "Customer,Category,Expected Amount,Received,Remaining,Expected Date,Event Attended Date,",
   "Location,Client (Sender),In Time,Out Time,Status,Notes\r\n",
-  "Pending payment,1000.00,400.00,600.00,2099-01-01,,Chennai,Ram,6:30 PM,,",
+  "Ram,Pending payment,1000.00,400.00,600.00,2099-01-01,,Chennai,Ram,6:30 PM,,",
   "Partially paid,\r\n"
 ].join("");
 
@@ -106,7 +106,7 @@ describe("cancelled payments", () => {
   it("show nothing remaining in Excel", () => {
     const [sheet] = pendingPaymentSheets([cancelled]);
 
-    expect(sheet.rows[0].slice(1, 4)).toEqual([1000, 400, 0]);
+    expect(sheet.rows[0].slice(2, 5)).toEqual([1000, 400, 0]);
   });
 });
 
@@ -137,5 +137,42 @@ describe("exportPendingPaymentsCSV", () => {
     await expect(exportPendingPaymentsCSV([partPaid])).resolves.toBeUndefined();
 
     expect(showError).toHaveBeenCalledWith("Unable to export CSV. Please try again.");
+  });
+});
+
+describe("customer name in pending exports", () => {
+  // The customer and the sender can be different people, so each has its own column.
+  const named: PendingPayment = { ...partPaid, customerName: "  Priya  " };
+
+  it("is the first column of the payments and receipts sheets", () => {
+    const [payments, receipts] = pendingPaymentSheets([named]);
+
+    expect(payments.headers[0]).toBe("Customer");
+    expect(payments.rows[0][0]).toBe("Priya");
+    expect(receipts.headers[0]).toBe("Customer");
+    expect(receipts.rows[0]).toEqual([
+      "Priya",
+      "Pending payment",
+      "2026-03-02",
+      400,
+      "Cash",
+      ""
+    ]);
+    expect(receipts.moneyColumns).toEqual([3]);
+    expect(receipts.dateColumns).toEqual([2]);
+  });
+
+  it("is left empty when the payment has none", () => {
+    const [payments] = pendingPaymentSheets([{ ...partPaid, customerName: "" }]);
+
+    expect(payments.rows[0][0]).toBe("");
+  });
+
+  it("is written to the CSV", async () => {
+    await exportPendingPaymentsCSV([named]);
+
+    const [, payload] = vi.mocked(saveFileToDevice).mock.calls[0];
+
+    expect(payload.text).toContain("\r\nPriya,Pending payment,1000.00,");
   });
 });
