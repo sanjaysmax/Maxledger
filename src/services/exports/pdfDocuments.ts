@@ -158,7 +158,7 @@ export function drawCashDistributionReport(
   }
 
   if (source.length > 1 && people.size > 0) {
-    w.heading("Team member summary", false);
+    w.heading("Team member summary");
     w.table(
       [
         { header: "Team member", weight: 28 },
@@ -186,7 +186,7 @@ export function drawCashDistributionReport(
 
   // A quick overview first, so the whole period reads at a glance.
   if (source.length > 1) {
-    w.heading(`Events overview (${source.length})`, false);
+    w.heading(`Events overview (${source.length})`);
 
     w.table(
       OVERVIEW_COLUMNS,
@@ -208,7 +208,7 @@ export function drawCashDistributionReport(
       { size: 8 }
     );
 
-    w.heading("Event details", false);
+    w.heading("Event details");
   }
 
   for (const event of source) {
