@@ -10,6 +10,7 @@ import {
 import {
   pendingEmptyText,
   pendingIntro,
+  pendingLabel,
   pendingOutsideNote,
   summarizePending,
   type SummaryRange
@@ -41,13 +42,6 @@ export interface LedgerReportOptions {
   categories?: Category[];
   /** When given, the details table gets a Client column. */
   clients?: ClientLabels;
-}
-
-/** Customer name over the income category, or just the category when there is no name. */
-function pendingLabel(item: PendingPayment): string {
-  const category = item.category || "Pending payment";
-  const name = item.customerName?.trim();
-  return name && name !== category ? `${name}\n${category}` : category;
 }
 
 const PENDING_COLORS: Partial<Record<PendingStatusKey, string>> = {
