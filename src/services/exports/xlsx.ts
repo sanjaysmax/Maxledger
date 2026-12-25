@@ -7,6 +7,8 @@
  * frozen headers, auto-filters and auto-sized columns.
  */
 
+import { formatDateTime12 } from "../money/format";
+
 export type CellValue = string | number | boolean | null | undefined;
 
 export interface SheetDefinition {
@@ -221,6 +223,11 @@ const STYLE_TEXT = 6;
 const STYLE_TEXT_ALT = 7;
 const STYLE_MONEY_ALT = 8;
 const STYLE_DATE_ALT = 9;
+const STYLE_TITLE = 10;
+const STYLE_SUBTITLE = 11;
+
+// Title banner and generated line sit above the header row.
+const HEADER_ROW = 3;
 
 // Money uses Indian digit grouping (12,34,567.00). Negative amounts and
 // amounts under 1,00,000 fall into the last section and group normally.
@@ -230,27 +237,31 @@ const MONEY_FORMAT =
 const STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <numFmts count="2"><numFmt numFmtId="164" formatCode="dd\\-mmm\\-yyyy"/><numFmt numFmtId="165" formatCode="${MONEY_FORMAT}"/></numFmts>
-<fonts count="3">
-<font><sz val="11"/><color rgb="FF17251D"/><name val="Calibri"/><family val="2"/></font>
-<font><b/><sz val="11"/><color rgb="FF17251D"/><name val="Calibri"/><family val="2"/></font>
-<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font>
+<fonts count="4">
+<font><sz val="11"/><color rgb="FF141A17"/><name val="Calibri"/><family val="2"/></font>
+<font><b/><sz val="11"/><color rgb="FF141A17"/><name val="Calibri"/><family val="2"/></font>
+<font><b/><sz val="15"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font>
+<font><sz val="9"/><color rgb="FF9DB0A6"/><name val="Calibri"/><family val="2"/></font>
 </fonts>
-<fills count="5">
+<fills count="6">
 <fill><patternFill patternType="none"/></fill>
 <fill><patternFill patternType="gray125"/></fill>
-<fill><patternFill patternType="solid"><fgColor rgb="FF127E4C"/><bgColor indexed="64"/></patternFill></fill>
-<fill><patternFill patternType="solid"><fgColor rgb="FFF3F8F5"/><bgColor indexed="64"/></patternFill></fill>
-<fill><patternFill patternType="solid"><fgColor rgb="FFE1F0E7"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFEEF2F0"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFF8FAF9"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFEEF2F0"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF101613"/><bgColor indexed="64"/></patternFill></fill>
 </fills>
-<borders count="3">
+<borders count="5">
 <border><left/><right/><top/><bottom/><diagonal/></border>
-<border><left/><right/><top/><bottom style="thin"><color rgb="FFDCE5DF"/></bottom><diagonal/></border>
-<border><left/><right/><top style="thin"><color rgb="FF127E4C"/></top><bottom style="medium"><color rgb="FF127E4C"/></bottom><diagonal/></border>
+<border><left/><right/><top/><bottom style="thin"><color rgb="FFE6EBE8"/></bottom><diagonal/></border>
+<border><left/><right/><top style="thin"><color rgb="FF0E8A56"/></top><bottom style="medium"><color rgb="FF0E8A56"/></bottom><diagonal/></border>
+<border><left/><right/><top/><bottom style="medium"><color rgb="FF0E8A56"/></bottom><diagonal/></border>
+<border><left/><right/><top/><bottom style="medium"><color rgb="FF1CB877"/></bottom><diagonal/></border>
 </borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="10">
+<cellXfs count="12">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
-<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
 <xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
 <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
 <xf numFmtId="0" fontId="1" fillId="4" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
@@ -259,6 +270,8 @@ const STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
 <xf numFmtId="165" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
 <xf numFmtId="164" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+<xf numFmtId="0" fontId="2" fillId="5" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" indent="1"/></xf>
+<xf numFmtId="0" fontId="3" fillId="5" borderId="4" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" indent="1"/></xf>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
@@ -338,7 +351,9 @@ function worksheetXml(sheet: SheetDefinition): string {
     .join("");
 
   const headerCells = sheet.headers
-    .map((header, c) => cellXml(`${columnLetters(c)}1`, header, STYLE_HEADER, false))
+    .map((header, c) =>
+      cellXml(`${columnLetters(c)}${HEADER_ROW}`, header, STYLE_HEADER, false)
+    )
     .join("");
 
   const lastDataIndex = sheet.rows.length - 1;
@@ -360,22 +375,38 @@ function worksheetXml(sheet: SheetDefinition): string {
         else if (isMoney) style = alt ? STYLE_MONEY_ALT : STYLE_MONEY;
         else if (isDate) style = alt ? STYLE_DATE_ALT : STYLE_DATE;
 
-        cells.push(cellXml(`${columnLetters(c)}${r + 2}`, row[c], style, isDate));
+        cells.push(
+          cellXml(`${columnLetters(c)}${r + HEADER_ROW + 1}`, row[c], style, isDate)
+        );
       }
 
-      return `<row r="${r + 2}">${cells.join("")}</row>`;
+      return `<row r="${r + HEADER_ROW + 1}">${cells.join("")}</row>`;
     })
     .join("");
 
   const lastColumn = columnLetters(Math.max(columnCount - 1, 0));
-  const lastRow = Math.max(sheet.rows.length + 1, 1);
+  const lastRow = sheet.rows.length + HEADER_ROW;
   const filter =
     sheet.rows.length > 1 && !sheet.totalsRow
-      ? `<autoFilter ref="A1:${lastColumn}${lastRow}"/>`
+      ? `<autoFilter ref="A${HEADER_ROW}:${lastColumn}${lastRow}"/>`
+      : "";
+
+  // Every banner cell is styled so the dark fill spans the merged width.
+  const banner = (row: number, text: string, style: number, height: number) =>
+    `<row r="${row}" ht="${height}" customHeight="1">${Array.from(
+      { length: columnCount },
+      (_, c) => cellXml(`${columnLetters(c)}${row}`, c ? "" : text, style, false)
+    ).join("")}</row>`;
+  const titleRows =
+    banner(1, sheet.name, STYLE_TITLE, 30) +
+    banner(2, `MaxLedger - Generated ${formatDateTime12()}`, STYLE_SUBTITLE, 18);
+  const merges =
+    columnCount > 1
+      ? `<mergeCells count="2"><mergeCell ref="A1:${lastColumn}1"/><mergeCell ref="A2:${lastColumn}2"/></mergeCells>`
       : "";
 
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><tabColor rgb="FF127E4C"/><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${colsXml}</cols><sheetData><row r="1" ht="26" customHeight="1">${headerCells}</row>${bodyRows}</sheetData>${filter}<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><tabColor rgb="FF1CB877"/><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="${HEADER_ROW}" topLeftCell="A${HEADER_ROW + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${colsXml}</cols><sheetData>${titleRows}<row r="${HEADER_ROW}" ht="22" customHeight="1">${headerCells}</row>${bodyRows}</sheetData>${filter}${merges}<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
 }
 
 /* ---------- Public API ---------- */
