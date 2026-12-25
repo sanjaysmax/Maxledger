@@ -86,6 +86,7 @@ export default function AnalyticsTab({
           transactions={data.transactions}
           pendingPayments={data.pendingPayments}
           budgets={data.budgets}
+          categories={data.categories}
           recurringEntries={data.recurringEntries}
         />
       ) : (
@@ -99,6 +100,7 @@ export default function AnalyticsTab({
             cashDistributions={data.cashDistributions}
             deletedTransactionIds={data.deletedTransactionIds}
             budgets={data.budgets}
+            categories={data.categories}
             onReceive={onReceive}
             onOpenTransaction={onOpenTransaction}
             onOpenSettings={onOpenSettings}
