@@ -119,14 +119,22 @@ export function onAuthStateChanged(
   };
 }
 
-/** The Supabase user id of the signed-in session (not the local-data id). */
-export async function cloudUserId(): Promise<string> {
+/**
+ * The Supabase user id of the signed-in session, given only while that session
+ * still belongs to `expected` (the AppUser.uid the data came from). Work queued
+ * for one account therefore never reaches another one.
+ */
+export async function cloudUserId(expected: string): Promise<string> {
   const { data } = await supabase.auth.getSession();
-  const id = data.session?.user.id;
+  const user = data.session?.user;
 
-  if (!id) throw new Error("You are not signed in.");
+  if (!user) throw new Error("You are not signed in.");
 
-  return id;
+  if (toAppUser(user).uid !== expected) {
+    throw new Error("The signed-in account changed. Nothing was sent.");
+  }
+
+  return user.id;
 }
 
 // ------------------------------------------------------------------- Google
