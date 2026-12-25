@@ -70,28 +70,6 @@ export class PdfWriter extends PdfWriterBase {
     this.y += height + 6;
   }
 
-  /** Header used by receipts. */
-  brandHeader(tagline: string, label: string, reference: string, rule: string) {
-    const top = this.y;
-    const right = this.margin + this.width;
-
-    this.drawText(label.toUpperCase(), this.margin, top, 18, {
-      bold: true,
-      color: this.colors.accent
-    });
-    this.drawText(tagline, this.margin, top + 10.5, 8.5, { color: this.colors.muted });
-    this.drawText(reference, right, top + 7, 8, {
-      color: this.colors.muted,
-      align: "right"
-    });
-
-    this.y = top + 17;
-    this.s.setDrawColor(rule);
-    this.s.setLineWidth(0.6);
-    this.s.line(this.margin, this.y, right, this.y);
-    this.y += 7;
-  }
-
   summaryCards(cards: StatCard[], columns = cards.length) {
     const gap = 4;
     const cardWidth = (this.width - gap * (columns - 1)) / columns;
@@ -125,8 +103,8 @@ export class PdfWriter extends PdfWriterBase {
     this.y += 2;
   }
 
-  /** Section heading. `rule` adds the underline used by ledger reports. */
-  heading(text: string, rule = true) {
+  /** Section heading with its underline. */
+  heading(text: string) {
     this.ensure(26); // never leave a heading alone at the bottom of a page
     this.y += 3;
     this.s.setFillColor(EMERALD);
@@ -134,11 +112,9 @@ export class PdfWriter extends PdfWriterBase {
     this.drawText(text, this.margin + 4, this.y, 13, { bold: true });
     this.y += this.lineHeight(13) + 1;
 
-    if (rule) {
-      this.s.setDrawColor(this.colors.line);
-      this.s.setLineWidth(0.5);
-      this.s.line(this.margin, this.y, this.margin + this.width, this.y);
-    }
+    this.s.setDrawColor(this.colors.line);
+    this.s.setLineWidth(0.5);
+    this.s.line(this.margin, this.y, this.margin + this.width, this.y);
 
     this.y += 3;
   }
