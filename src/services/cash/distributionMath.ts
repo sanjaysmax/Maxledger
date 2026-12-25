@@ -46,10 +46,16 @@ export const eventStatus = (event: CashDistribution): PaymentFilter => {
  */
 export const compareByExpectedDate = (
   a: CashDistribution,
-  b: CashDistribution
+  b: CashDistribution,
+  /** Events still to be got back count as pending. */
+  waiting?: ReadonlySet<string>
 ): number => {
   const rank = (event: CashDistribution): number =>
-    eventPending(event) <= 0 ? 2 : event.expectedPaymentDate ? 0 : 1;
+    eventPending(event) <= 0 && !waiting?.has(event.id)
+      ? 2
+      : event.expectedPaymentDate
+        ? 0
+        : 1;
 
   const difference = rank(a) - rank(b);
   if (difference !== 0) return difference;
