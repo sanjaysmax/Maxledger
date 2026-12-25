@@ -69,6 +69,18 @@ function setup(first = ledger(1), holding = false) {
 }
 
 describe("useCloudSync", () => {
+  it("starts no upload when the screen closes during the phone write", async () => {
+    let written!: (status: string) => void;
+    store.saveData.mockReturnValue(new Promise(resolve => (written = resolve)));
+
+    setup();
+    unmountAll(); // sign-out or account switch
+    written("local-only");
+    await settle(CLOUD_SAVE_QUIET_MS);
+
+    expect(store.saveDataMerged).not.toHaveBeenCalled();
+  });
+
   it("saves on the phone at once and uploads only the latest after a pause", async () => {
     const { change, api } = setup();
     await settle();
