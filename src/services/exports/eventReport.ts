@@ -156,6 +156,47 @@ export function buildEventReport(
 
 const marginText = (profit: EventProfit) =>
   profit.margin === null ? "n/a" : `${profit.margin.toFixed(1)}%`;
+/** Time, client, place and category, shown under the event's name. */
+function eventDetailLines({ event, generatedOn }: EventReport): string[] {
+  return [
+    `Event date: ${formatDate(event.eventAttendedDate)}`,
+    `Time: ${formatTime12(event.inTime) || "—"} to ${formatTime12(event.outTime) || "—"}`,
+    ...(event.clientName ? [`Client (sender): ${event.clientName}`] : []),
+    `Location: ${event.location || "—"}`,
+    ...(event.category ? [`Category: ${event.category}`] : []),
+    `Generated: ${formatDate(generatedOn)}`
+  ];
+}
+
+const outstandingRows = (profit: EventProfit): string[][] => [
+  ["Expected from customers", money(profit.expected)],
+  ["Still to collect from customers", money(profit.outstanding)],
+  ["Assigned to team", money(profit.teamAllocated)],
+  ["Still owed to team", money(profit.teamUnpaid)],
+  [
+    "Payment completion",
+    profit.collectedPercent === null ? "n/a" : `${profit.collectedPercent.toFixed(0)}%`
+  ]
+];
+
+/** Money received from customers, then money paid to the team. */
+const historyRows = (report: EventReport): string[][] => [
+  ...report.receipts.map(item => [
+    "Received",
+    item.customer,
+    formatDate(item.date),
+    money(item.amount),
+    item.method
+  ]),
+  ...report.teamPayments.map(item => [
+    "Team paid",
+    item.member,
+    formatDate(item.date),
+    money(item.amount),
+    item.reference
+  ])
+];
+
 /** Excel sheets: Summary, Customer payments, Receipts, Expenses, Team, Team payments. */
 export function eventReportSheets(report: EventReport): SheetDefinition[] {
   const { event, profit } = report;
@@ -282,18 +323,7 @@ export function drawEventReport(w: PdfWriter, report: EventReport): void {
 
   w.titleBlock(["Event Profit Report", event.eventName]);
 
-  w.hero(
-    [
-      event.eventName,
-      `Event date: ${formatDate(event.eventAttendedDate)}`,
-      `Time: ${formatTime12(event.inTime) || "—"} to ${formatTime12(event.outTime) || "—"}`,
-      ...(event.clientName ? [`Client (sender): ${event.clientName}`] : []),
-      `Location: ${event.location || "—"}`,
-      ...(event.category ? [`Category: ${event.category}`] : []),
-      `Generated: ${formatDate(report.generatedOn)}`
-    ],
-    "#effaf4"
-  );
+  w.hero([event.eventName, ...eventDetailLines(report)], "#effaf4");
 
   w.summaryCards([
     { label: "Revenue received", value: money(profit.revenue) },
@@ -315,18 +345,7 @@ export function drawEventReport(w: PdfWriter, report: EventReport): void {
       { header: "Item", weight: 30 },
       { header: "Amount", weight: 14, align: "right" }
     ],
-    [
-      ["Expected from customers", money(profit.expected)],
-      ["Still to collect from customers", money(profit.outstanding)],
-      ["Assigned to team", money(profit.teamAllocated)],
-      ["Still owed to team", money(profit.teamUnpaid)],
-      [
-        "Payment completion",
-        profit.collectedPercent === null
-          ? "n/a"
-          : `${profit.collectedPercent.toFixed(0)}%`
-      ]
-    ]
+    outstandingRows(profit)
   );
 
   w.heading("Customer payments");
@@ -399,22 +418,7 @@ export function drawEventReport(w: PdfWriter, report: EventReport): void {
         { header: "Amount", weight: 13, align: "right" },
         { header: "Detail", weight: 18 }
       ],
-      [
-        ...report.receipts.map(item => [
-          "Received",
-          item.customer,
-          formatDate(item.date),
-          money(item.amount),
-          item.method
-        ]),
-        ...report.teamPayments.map(item => [
-          "Team paid",
-          item.member,
-          formatDate(item.date),
-          money(item.amount),
-          item.reference
-        ])
-      ]
+      historyRows(report)
     );
   }
 }
@@ -432,8 +436,10 @@ export function buildEventReportHtml(report: EventReport): string {
 
   const body = `
     ${bannerHeader(`Event Profit Report · ${event.eventName} · ${formatDate(event.eventAttendedDate)}`)}
+    <p>${eventDetailLines(report).map(e).join("<br>")}</p>
     ${summaryCards([
       { label: "Revenue received", value: money(profit.revenue) },
+      { label: "Total costs", value: money(profit.teamPaid + profit.otherExpenses) },
       {
         label: profit.profit < 0 ? "Loss so far" : "Profit",
         value: moneyWithSign(profit.profit)
@@ -442,6 +448,7 @@ export function buildEventReportHtml(report: EventReport): string {
       { label: "Still to collect", value: money(profit.outstanding) }
     ])}
     <p>Profit = money received minus team payments made (${money(profit.teamPaid)}) minus other event expenses (${money(profit.otherExpenses)}). Unpaid customer and team amounts are not included. Still owed to team: ${money(profit.teamUnpaid)}.</p>
+    ${section("Outstanding", ["Item", "Amount"], outstandingRows(profit))}
     ${section(
       "Customer payments",
       ["Customer", "Expected", "Received", "Outstanding", "Status"],
@@ -475,16 +482,7 @@ export function buildEventReportHtml(report: EventReport): string {
         i.status
       ])
     )}
-    ${section(
-      "Team payment history",
-      ["Member", "Date", "Amount", "Reference"],
-      report.teamPayments.map(i => [
-        i.member,
-        formatDate(i.date),
-        money(i.amount),
-        i.reference
-      ])
-    )}
+    ${section("Payment history", ["Type", "Who", "Date", "Amount", "Detail"], historyRows(report))}
   `;
 
   return htmlDocument({ title: event.eventName, theme: "navy", body });
