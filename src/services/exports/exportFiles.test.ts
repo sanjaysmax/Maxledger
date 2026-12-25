@@ -71,7 +71,7 @@ describe("exportTransactionsCSV", () => {
 
     const [fileName, payload, mime] = vi.mocked(saveFileToDevice).mock.calls[0];
 
-    expect(fileName).toMatch(/^MaxLedger-Transactions-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(fileName).toMatch(/^Transactions-\d{4}-\d{2}-\d{2}\.csv$/);
     expect(mime).toBe("text/csv;charset=utf-8");
     expect(payload.text).toBe(buildTransactionsCsv([transaction]));
     expect(payload.text?.startsWith("\uFEFFDate,Title,Type,")).toBe(true);
@@ -103,7 +103,7 @@ describe("exportPendingPaymentsCSV", () => {
 
     const [fileName, payload, mime] = vi.mocked(saveFileToDevice).mock.calls[0];
 
-    expect(fileName).toMatch(/^MaxLedger-Pending-Payments-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(fileName).toMatch(/^Pending-Payments-\d{4}-\d{2}-\d{2}\.csv$/);
     expect(mime).toBe("text/csv;charset=utf-8");
     expect(payload.text).toBe(expectedPendingCsv);
   });
