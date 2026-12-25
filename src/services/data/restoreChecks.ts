@@ -199,6 +199,7 @@ export function checkTransaction(item: Obj, now: number): Transaction | string {
     accountId: optString(item.accountId),
     paymentId: optString(item.paymentId),
     distributionId: optString(item.distributionId),
+    walletPaymentId: optString(item.walletPaymentId),
     receiptId: optString(item.receiptId),
     recurringId: optString(item.recurringId),
     recurringDueDate: isIsoDate(item.recurringDueDate)
