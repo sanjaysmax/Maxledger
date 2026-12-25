@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { EMPTY_DATA } from "../../appConfig";
 import { settleDeletedIds } from "../../services/data/dataMerge";
 import { withListDefaults } from "../../services/data/ledgerChanges";
-import { LocalDataUnreadableError, loadData } from "../../services/saving/storage";
+import { loadData } from "../../services/saving/storage";
 import type { AppData } from "../../types";
 
 /** The ledger held in memory, and reading it from this device at start. */
@@ -36,14 +36,10 @@ export function useLedger() {
       .catch(error => {
         if (!active) return;
 
-        // Keep "loaded" false so no save runs and the stored ledger stays as is.
-        if (error instanceof LocalDataUnreadableError) {
-          setDataUnreadable(true);
-          return;
-        }
-
-        setStorageError("Unable to load saved data.");
-        setLoaded(true);
+        // Whatever failed, the ledger was not read. Keep "loaded" false so no
+        // save runs and the stored ledger stays as is.
+        console.error("Unable to load saved data:", error);
+        setDataUnreadable(true);
       });
 
     return () => {
