@@ -322,7 +322,9 @@ export function pendingPaymentSheets(payments: PendingPayment[]): SheetDefinitio
           payment.category || "Pending payment",
           payment.expectedAmount,
           received,
-          Math.max(0, subMoney(payment.expectedAmount, received)),
+          payment.status === "cancelled"
+            ? 0
+            : Math.max(0, subMoney(payment.expectedAmount, received)),
           payment.expectedDate,
           payment.eventAttendedDate || "",
           payment.location || "",
