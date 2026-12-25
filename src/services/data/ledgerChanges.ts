@@ -6,6 +6,7 @@
  */
 import { withDeletedPayments } from "./dataMerge";
 import { withDeleted } from "./deletedIds";
+import { walletLeft } from "../cash/walletPayment";
 import { ensureEventCategories } from "../cash/eventCategories";
 import { ensureEventClients } from "../cash/eventClients";
 import type {
@@ -22,16 +23,98 @@ import type {
   Transaction
 } from "../../types";
 
+/**
+ * Ids of the wallet entries whose payment was deleted from an event that is
+ * still there. Deleting a whole event keeps them: that money really moved.
+ */
+function orphanedWalletEntries(data: AppData, items: CashDistribution[]): Set<string> {
+  const events = new Set(items.map(event => event.id));
+  const paymentIds = (list: CashDistribution[]) =>
+    list.flatMap(event =>
+      event.members.flatMap(member => (member.payments || []).map(payment => payment.id))
+    );
+
+  const kept = new Set(paymentIds(items));
+  const gone = new Set(
+    paymentIds(
+      (data.cashDistributions || []).filter(event => events.has(event.id))
+    ).filter(id => !kept.has(id))
+  );
+
+  return new Set(
+    data.transactions
+      .filter(item => item.walletPaymentId && gone.has(item.walletPaymentId))
+      .map(item => item.id)
+  );
+}
+
 export function changeDistributions(data: AppData, items: CashDistribution[]): AppData {
+  const orphaned = orphanedWalletEntries(data, items);
+  const transactions = data.transactions.filter(item => !orphaned.has(item.id));
+
   return {
     ...data,
     cashDistributions: items,
+    transactions,
     deletedTransactionIds: withDeletedPayments(
-      withDeleted(data, data.cashDistributions, items),
+      withDeleted(
+        {
+          ...data,
+          deletedTransactionIds: withDeleted(data, data.transactions, transactions)
+        },
+        data.cashDistributions,
+        items
+      ),
       data.cashDistributions,
       items
     )
   };
+}
+
+/**
+ * Saves wallet entries, with the new member payments when given, in one change.
+ * An income that would take back more than was paid is dropped (double tap).
+ */
+export function addWalletEntries(
+  data: AppData,
+  entries: Transaction[],
+  distributions: CashDistribution[] | undefined,
+  now: number,
+  makeCategoryId: () => string
+): AppData {
+  let next: AppData = distributions
+    ? { ...data, cashDistributions: distributions }
+    : data;
+
+  for (const entry of entries) {
+    if (entry.type === "income") {
+      const paymentId = entry.walletPaymentId ?? "";
+      const payment = (next.cashDistributions || [])
+        .flatMap(event => event.members.flatMap(member => member.payments || []))
+        .find(item => item.id === paymentId);
+      const left = payment
+        ? walletLeft(paymentId, payment.amount, next.transactions)
+        : null;
+
+      if (left === null || entry.amount > left) continue;
+    }
+
+    next = addTransaction(
+      {
+        ...next,
+        categories: ensureCategory(
+          next.categories,
+          entry.category,
+          entry.type,
+          now,
+          makeCategoryId()
+        )
+      },
+      entry
+    );
+  }
+
+  return next;
 }
 
 /** `payments` is given when a client rename must reach pending payments too. */
@@ -105,21 +188,29 @@ export function ensureExpenseCategory(
   now: number,
   id: string
 ): Category[] {
+  return ensureCategory(categories, name, "expense", now, id);
+}
+
+function ensureCategory(
+  categories: Category[],
+  name: string,
+  type: Transaction["type"],
+  now: number,
+  id: string
+): Category[] {
   const clean = name.trim();
   const key = clean.toLowerCase();
 
   if (
     !key ||
-    categories.some(
-      item => item.type === "expense" && item.name.trim().toLowerCase() === key
-    )
+    categories.some(item => item.type === type && item.name.trim().toLowerCase() === key)
   ) {
     return categories;
   }
 
   return [
     ...categories,
-    { id, name: clean, type: "expense", color: "#10b981", icon: "circle", updatedAt: now }
+    { id, name: clean, type, color: "#10b981", icon: "circle", updatedAt: now }
   ];
 }
 
