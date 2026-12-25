@@ -9,7 +9,7 @@ import {
 import { saveFileToDevice } from "./files";
 import { localToday } from "../pending/pendingMath";
 import { showError, showToast } from "../ui/toast";
-import { formatTime12 } from "../money/format";
+import { formatDateTime12, formatTime12 } from "../money/format";
 import { clientCell, type ClientLabels } from "../home/transactionClients";
 
 type CsvCell = string | number | null | undefined;
@@ -39,6 +39,13 @@ function buildCsv(headers: string[], rows: CsvCell[][]): string {
   const lines = [headers, ...rows].map(row => row.map(csvCell).join(","));
 
   return "\uFEFF" + lines.join("\r\n") + "\r\n";
+}
+
+/** Puts the report title and generated time above the table, like the PDF cover. */
+export function withCsvTitle(csv: string, title: string): string {
+  const lines = [title, `MaxLedger - Generated ${formatDateTime12()}`].map(csvCell);
+
+  return `\uFEFF${lines.join("\r\n")}\r\n\r\n${csv.replace(/^\uFEFF/, "")}`;
 }
 
 /**
@@ -97,7 +104,12 @@ export async function exportTransactionsCSV(
   try {
     await saveFileToDevice(
       `Transactions-${localToday()}.csv`,
-      { text: buildTransactionsCsv(transactions, categories, clients) },
+      {
+        text: withCsvTitle(
+          buildTransactionsCsv(transactions, categories, clients),
+          "Transactions"
+        )
+      },
       "text/csv;charset=utf-8"
     );
   } catch (error) {
@@ -148,7 +160,7 @@ export async function exportPendingPaymentsCSV(
 
     await saveFileToDevice(
       `Pending-Payments-${localToday()}.csv`,
-      { text: buildCsv(headers, rows) },
+      { text: withCsvTitle(buildCsv(headers, rows), "Pending Payments") },
       "text/csv;charset=utf-8"
     );
   } catch (error) {
