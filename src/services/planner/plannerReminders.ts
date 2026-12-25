@@ -7,10 +7,11 @@
  *  - Budget: 9 AM two days before the month ends, for a budget whose month has
  *    not ended, with how much of the limit is used so far.
  */
-import type { Budget, CashDistribution, Transaction } from "../../types";
+import type { Budget, CashDistribution, Category, Transaction } from "../../types";
+import { budgetSpentInMonth } from "../categories/budgetView";
 import { atHour, dateKey, pad2 } from "../dates/dates";
 import { formatDate, money } from "../money/format";
-import { fromPaise, sumMoney, toPaise } from "../money/money";
+import { fromPaise, toPaise } from "../money/money";
 import { addDays } from "./recurrence";
 import { REMINDER_HOUR, reminderId, type PlannedReminder } from "./reminderPlan";
 import { isValidIsoDate } from "../money/validation";
@@ -18,6 +19,7 @@ import { isValidIsoDate } from "../money/validation";
 export interface PlannerReminderSource {
   cashDistributions?: readonly CashDistribution[];
   budgets?: readonly Budget[];
+  categories?: readonly Category[];
   transactions?: readonly Transaction[];
 }
 
@@ -68,15 +70,11 @@ export function buildPlannerReminderPlan(
 
     const limit = toPaise(budget.amount);
     const spent = toPaise(
-      sumMoney(
-        (source.transactions ?? [])
-          .filter(
-            item =>
-              item.type === "expense" &&
-              item.category === budget.category &&
-              item.date.startsWith(budget.month)
-          )
-          .map(item => item.amount)
+      budgetSpentInMonth(
+        source.categories ?? [],
+        source.transactions ?? [],
+        budget.month,
+        budget.category
       )
     );
 
