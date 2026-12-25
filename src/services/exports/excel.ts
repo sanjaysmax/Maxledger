@@ -6,6 +6,7 @@ import type {
   PendingPayment,
   Transaction
 } from "../../types";
+import { budgetSpentInMonth } from "../categories/budgetView";
 import { categoryPlace, rollUpByMain } from "../categories/categoryTree";
 import { saveFileToDevice } from "./files";
 import { localToday } from "../pending/pendingMath";
@@ -359,7 +360,8 @@ export function pendingPaymentSheets(payments: PendingPayment[]): SheetDefinitio
 
 export function budgetsSheet(
   budgets: Budget[],
-  transactions: Transaction[]
+  transactions: Transaction[],
+  categories: Category[]
 ): SheetDefinition {
   const rows = [...budgets]
     .sort(
@@ -368,15 +370,11 @@ export function budgetsSheet(
         a.category.localeCompare(b.category)
     )
     .map(budget => {
-      const spent = sum(
-        transactions
-          .filter(
-            item =>
-              item.type === "expense" &&
-              item.date.slice(0, 7) === budget.month &&
-              (budget.category === "Overall" || item.category === budget.category)
-          )
-          .map(item => item.amount)
+      const spent = budgetSpentInMonth(
+        categories,
+        transactions,
+        budget.month,
+        budget.category
       );
 
       return [
@@ -405,7 +403,7 @@ export function fullDataSheets(data: AppData): SheetDefinition[] {
   return [
     transactionsSheet(data.transactions, "Transactions", data.categories),
     ...pendingPaymentSheets(data.pendingPayments),
-    budgetsSheet(data.budgets || [], data.transactions),
+    budgetsSheet(data.budgets || [], data.transactions, data.categories),
     {
       name: "Categories",
       headers: ["Category", "Type", "Main Category"],
@@ -453,14 +451,15 @@ export function exportPendingPaymentsExcel(payments: PendingPayment[]): Promise<
 
 export function exportBudgetsExcel(
   budgets: Budget[],
-  transactions: Transaction[]
+  transactions: Transaction[],
+  categories: Category[]
 ): Promise<void> {
   if (!budgets.length) {
     showToast("No budgets available to export.");
     return Promise.resolve();
   }
 
-  return saveWorkbook("Budgets", [budgetsSheet(budgets, transactions)]);
+  return saveWorkbook("Budgets", [budgetsSheet(budgets, transactions, categories)]);
 }
 
 export function exportCashDistributionExcel(
