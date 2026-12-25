@@ -328,7 +328,7 @@ describe("pending receipt document", () => {
 
     const all = texts.join("|");
 
-    expect(all).toContain("PAYMENT RECEIPT");
+    expect(all).toContain("Payment Receipt");
     expect(all).toContain("Asha");
     expect(all).toContain("Rs. 300");
     expect(all).toContain("Remaining balance");
