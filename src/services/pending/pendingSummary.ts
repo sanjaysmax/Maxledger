@@ -77,6 +77,13 @@ export function summarizePending(
   };
 }
 
+/** Customer name over the income category, or just the category when there is no name. */
+export function pendingLabel(item: PendingPayment): string {
+  const category = item.category || "Pending payment";
+  const name = item.customerName?.trim();
+  return name && name !== category ? `${name}\n${category}` : category;
+}
+
 /** Words for the pending section, shared with the text PDF. */
 export function pendingIntro(pending: PendingSummary, periodOnly: boolean): string {
   const overdue =
