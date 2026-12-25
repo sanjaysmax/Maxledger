@@ -1,4 +1,3 @@
-import { LOGO_ASPECT, LOGO_PNG } from "./pdfLogo";
 import {
   type Align,
   type Column,
@@ -17,7 +16,7 @@ export { tint, toPdfText, wrapText } from "./pdfText";
 export type { Align, Cell, CellStyle, Column, PdfColors, StatCard } from "./pdfText";
 
 /**
- * Lays out MaxLedger reports and receipts as a real text PDF (selectable,
+ * Lays out reports and receipts as a real text PDF (selectable,
  * searchable, small) on any `PdfSurface`.
  *
  * The built-in PDF fonts only cover Western characters and have no rupee sign,
@@ -32,7 +31,7 @@ export class PdfWriter extends PdfWriterBase {
 
   /** Plain title block used by ledger reports. */
   /**
-   * Report cover banner: charcoal panel with the logo, the report title and
+   * Report cover banner: charcoal panel with the report title and
    * the period / generated lines. `subtitles[0]` is the title line.
    */
   titleBlock(subtitles: string[]) {
@@ -40,21 +39,15 @@ export class PdfWriter extends PdfWriterBase {
     const [title = "Financial Report", ...rest] = lines;
     this.runningTitle = title;
 
-    const height = 24 + rest.length * 5.2;
+    const height = 18 + rest.length * 5.2;
     const x = this.margin;
-    const logoH = 13;
-    const logoW = logoH * LOGO_ASPECT;
 
     this.s.setFillColor(BANNER);
     this.s.rect(x, this.y, this.width, height, "F", 3);
-    this.s.image?.(LOGO_PNG, x + 6, this.y + 5, logoW, logoH);
-
-    const tx = x + 6 + logoW + 5;
-    this.drawText("MaxLedger", tx, this.y + 5.5, 17, { bold: true, color: "#ffffff" });
-    this.drawText(title, tx, this.y + 13.2, 9.5, { color: EMERALD, bold: true });
+    this.drawText(title, x + 6, this.y + 5.5, 15, { bold: true, color: "#ffffff" });
 
     rest.forEach((line, index) => {
-      this.drawText(line, x + 6, this.y + 21 + index * 5.2, 8.5, { color: BANNER_MUTED });
+      this.drawText(line, x + 6, this.y + 15 + index * 5.2, 8.5, { color: BANNER_MUTED });
     });
 
     this.s.setFillColor(EMERALD);
@@ -64,35 +57,29 @@ export class PdfWriter extends PdfWriterBase {
   }
 
   /** Dark banner used by the cash distribution report. */
-  banner(subtitle: string, fill: string, titleColor: string, subtitleColor: string) {
-    const height = 24;
+  banner(subtitle: string, fill: string, titleColor: string) {
+    const height = 18;
     this.ensure(height);
 
     this.s.setFillColor(fill);
     this.s.rect(this.margin, this.y, this.width, height, "F", 3);
-    this.drawText("MaxLedger", this.margin + 7, this.y + 5.5, 18, {
+    this.drawText(subtitle, this.margin + 7, this.y + 6.5, 12, {
       bold: true,
       color: titleColor
     });
-    this.drawText(subtitle, this.margin + 7, this.y + 14.5, 9, { color: subtitleColor });
     this.y += height + 6;
   }
 
-  /** Brand header used by receipts. */
+  /** Header used by receipts. */
   brandHeader(tagline: string, label: string, reference: string, rule: string) {
     const top = this.y;
     const right = this.margin + this.width;
 
-    this.drawText("MaxLedger", this.margin, top, 22, {
+    this.drawText(label.toUpperCase(), this.margin, top, 18, {
       bold: true,
       color: this.colors.accent
     });
     this.drawText(tagline, this.margin, top + 10.5, 8.5, { color: this.colors.muted });
-    this.drawText(label.toUpperCase(), right, top + 1.5, 8.5, {
-      bold: true,
-      color: this.colors.accent,
-      align: "right"
-    });
     this.drawText(reference, right, top + 7, 8, {
       color: this.colors.muted,
       align: "right"
@@ -502,12 +489,8 @@ export class PdfWriter extends PdfWriterBase {
       this.s.goToPage(page);
 
       if (page > 1) {
-        const logoH = 6;
         this.s.setFillColor(BANNER);
         this.s.rect(this.margin, 8, this.width, 10, "F", 2);
-        this.s.image?.(LOGO_PNG, this.margin + 3, 9.5, logoH * LOGO_ASPECT, logoH);
-        this.font(9, true, "#ffffff");
-        this.s.text("MaxLedger", this.margin + 4 + logoH * LOGO_ASPECT, 14.4, "left");
         this.font(8, false, BANNER_MUTED);
         this.s.text(this.safe(this.runningTitle), right - 3, 14.2, "right");
       }
@@ -516,12 +499,7 @@ export class PdfWriter extends PdfWriterBase {
       this.s.setLineWidth(0.25);
       this.s.line(this.margin, bottom - 12, right, bottom - 12);
       this.font(7.5, false, this.colors.footer);
-      this.s.text(
-        "MaxLedger - Confidential financial report",
-        this.margin,
-        bottom - 8,
-        "left"
-      );
+      this.s.text("Confidential financial report", this.margin, bottom - 8, "left");
       this.font(8, true, this.colors.ink);
       this.s.text(`Page ${page} of ${total}`, right, bottom - 8, "right");
     }
