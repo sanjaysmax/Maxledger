@@ -10,6 +10,9 @@ export interface ConfirmOptions {
   cancelLabel?: string;
   /** Red confirm button for destructive actions. Defaults to false. */
   danger?: boolean;
+  /** A third choice. It runs `onAlt` and the promise resolves false. */
+  altLabel?: string;
+  onAlt?: () => void;
 }
 
 import { registerBackHandler } from "./backStack";
@@ -107,7 +110,10 @@ export function confirmAction(
       if (event.key === "Tab") {
         // Keep keyboard focus inside the dialog.
         event.preventDefault();
-        (document.activeElement === cancel ? confirm : cancel).focus();
+        const buttons = Array.from(actions.querySelectorAll("button"));
+        const step = event.shiftKey ? buttons.length - 1 : 1;
+        const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        buttons[(at + step) % buttons.length].focus();
       }
     }
 
@@ -121,6 +127,20 @@ export function confirmAction(
     unregisterBack = registerBackHandler(() => close(false));
 
     actions.append(cancel, confirm);
+
+    if (options.altLabel) {
+      const alt = document.createElement("button");
+      alt.type = "button";
+      alt.className = "ml-confirm-ok";
+      alt.textContent = options.altLabel;
+      alt.addEventListener("click", () => {
+        if (closed) return;
+        options.onAlt?.();
+        close(false);
+      });
+      actions.style.flexWrap = "wrap";
+      actions.append(alt);
+    }
     dialog.append(title, text, actions);
     overlay.append(dialog);
     document.body.append(overlay);
