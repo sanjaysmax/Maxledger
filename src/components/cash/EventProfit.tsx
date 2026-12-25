@@ -80,7 +80,7 @@ export default function EventProfit({
 
   async function exportExcel() {
     await saveWorkbook(
-      `MaxLedger-Event-${fileSafe(event.eventName)}`,
+      `Event-${fileSafe(event.eventName)}`,
       eventReportSheets(buildReport())
     );
   }
