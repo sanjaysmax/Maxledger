@@ -32,7 +32,7 @@ const pending = (over: Partial<PendingPayment> = {}): PendingPayment => ({
   ...over
 });
 const run = (transactions: Transaction[], pendingPayments: PendingPayment[] = []) =>
-  buildInsights({ transactions, pendingPayments, budgets: [] }, TODAY);
+  buildInsights({ transactions, pendingPayments, budgets: [], categories: [] }, TODAY);
 const ids = (list: { id: string }[]) => list.map(item => item.id);
 
 describe("extra insights", () => {
