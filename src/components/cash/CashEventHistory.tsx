@@ -48,6 +48,7 @@ export default function CashEventHistory(props: Props) {
   const {
     openPayment,
     payAll: payAllPendingMembers,
+    openReceive,
     deletePayment,
     duplicate: duplicateEvent,
     remove: deleteEvent
@@ -122,6 +123,7 @@ export default function CashEventHistory(props: Props) {
               onShowDetails={showDetails}
               onPay={openPayment}
               onPayAll={payAllPendingMembers}
+              onReceive={openReceive}
               onDeletePayment={deletePayment}
               onToggleMenu={toggleMenu}
               onCloseMenu={closeMenu}
