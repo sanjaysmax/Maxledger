@@ -81,13 +81,12 @@ describe("App", () => {
     expect(document.querySelector("nav")).toBeNull();
   });
 
-  it("reports a failed load", async () => {
+  it("does not open an empty ledger after any other load failure", async () => {
     store.load.mockRejectedValue(new Error("x"));
     render(<App />);
     await settle();
-    expect(document.querySelector('[role="alert"]')?.textContent).toBe(
-      "Unable to load saved data."
-    );
+    expect(document.querySelector("nav")).toBeNull();
+    expect(document.body.textContent).toContain("Your ledger could not be opened");
   });
 
   it("hides amounts after the eye is tapped and saves the choice", async () => {
