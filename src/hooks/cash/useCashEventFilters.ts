@@ -9,7 +9,8 @@ import {
 } from "../../services/cash/distributionMath";
 import { matchesCategoryFilter, NO_CATEGORY } from "../../services/cash/eventCategories";
 import { formatDate } from "../../services/money/format";
-import type { CashDistribution, TeamMember } from "../../types";
+import { walletDue } from "../../services/cash/walletPayment";
+import type { CashDistribution, TeamMember, Transaction } from "../../types";
 
 interface FilterValues {
   search: string;
@@ -35,10 +36,12 @@ export interface CashEventFiltersState {
 /** Search, filters and sort order of the event list. */
 export function useCashEventFilters({
   distributions,
-  teamMembers
+  teamMembers,
+  transactions
 }: {
   distributions: CashDistribution[];
   teamMembers: TeamMember[];
+  transactions: Transaction[];
 }): CashEventFiltersState {
   const [values, set] = useFields(() => ({
     search: "",
@@ -97,6 +100,16 @@ export function useCashEventFilters({
     set("category", "all");
   }
 
+  // Events where money I paid from my wallet has not come back yet.
+  const waiting = useMemo(() => {
+    const wallet = transactions.filter(item => item.walletPaymentId);
+    return new Set(
+      distributions
+        .filter(event => walletDue(event, wallet).length > 0)
+        .map(event => event.id)
+    );
+  }, [distributions, transactions]);
+
   const filteredEvents = useMemo(
     () =>
       distributions.filter(event => {
@@ -112,7 +125,10 @@ export function useCashEventFilters({
         const matchesDate = !filterDate || event.eventAttendedDate === filterDate;
 
         const matchesStatus =
-          paymentFilter === "all" || eventStatus(event) === paymentFilter;
+          paymentFilter === "all" ||
+          (waiting.has(event.id) && eventStatus(event) === "paid"
+            ? paymentFilter === "unpaid"
+            : eventStatus(event) === paymentFilter);
 
         const matchesTeam =
           teamFilter === "all" ||
@@ -124,7 +140,15 @@ export function useCashEventFilters({
           matchesName && matchesDate && matchesStatus && matchesTeam && matchesCategory
         );
       }),
-    [distributions, eventSearch, filterDate, paymentFilter, teamFilter, categoryFilter]
+    [
+      distributions,
+      eventSearch,
+      filterDate,
+      paymentFilter,
+      teamFilter,
+      categoryFilter,
+      waiting
+    ]
   );
 
   const sortedEvents = useMemo(() => {
@@ -132,12 +156,12 @@ export function useCashEventFilters({
 
     switch (eventSort) {
       case "expectedDate":
-        return items.sort(compareByExpectedDate);
+        return items.sort((a, b) => compareByExpectedDate(a, b, waiting));
 
       case "pendingFirst":
         return items.sort((a, b) => {
-          const aOpen = eventPending(a) > 0 ? 1 : 0;
-          const bOpen = eventPending(b) > 0 ? 1 : 0;
+          const aOpen = eventPending(a) > 0 || waiting.has(a.id) ? 1 : 0;
+          const bOpen = eventPending(b) > 0 || waiting.has(b.id) ? 1 : 0;
           if (aOpen !== bOpen) return bOpen - aOpen;
           return (b.eventAttendedDate || "").localeCompare(a.eventAttendedDate || "");
         });
@@ -158,7 +182,7 @@ export function useCashEventFilters({
           (b.eventAttendedDate || "").localeCompare(a.eventAttendedDate || "")
         );
     }
-  }, [filteredEvents, eventSort]);
+  }, [filteredEvents, eventSort, waiting]);
 
   return {
     values,
