@@ -10,7 +10,10 @@ import {
   paymentAmountMessage,
   planRecordPayment
 } from "../../services/cash/cashPaymentEdits";
-import type { CashDistribution } from "../../types";
+import { checkPaymentAmount } from "../../services/money/amountInput";
+import { walletLeft, walletTransaction } from "../../services/cash/walletPayment";
+import type { WalletEntriesHandler } from "../../hooks/cash/useCashEventActions";
+import type { CashDistribution, Transaction } from "../../types";
 
 interface Props {
   distributions: CashDistribution[];
@@ -19,6 +22,10 @@ interface Props {
   /** What the amount field shows when the sheet opens (the pending amount). */
   initialAmount: string;
   onDistributionsChange: (items: CashDistribution[]) => void;
+  /** Set to record money got back for this wallet payment instead of a payment. */
+  receivePaymentId?: string;
+  transactions: Transaction[];
+  onWalletEntries: WalletEntriesHandler;
   /** Called once the sheet has finished closing: the screen then stops showing it. */
   onClosed: () => void;
 }
@@ -35,6 +42,9 @@ export default function CashPaymentSheet({
   memberId,
   initialAmount,
   onDistributionsChange,
+  receivePaymentId,
+  transactions,
+  onWalletEntries,
   onClosed
 }: Props) {
   const [amount, setAmount] = useState(initialAmount);
@@ -45,6 +55,8 @@ export default function CashPaymentSheet({
   const closeTimer = useRef<number | undefined>(undefined);
   // True once the person changes anything: a tap on the dim area then keeps the sheet open.
   const dirty = useRef(false);
+  // A second tap while the sheet slides out must not save twice.
+  const saved = useRef(false);
   const sheetRef = useRef<HTMLFormElement>(null);
 
   /**
@@ -148,9 +160,57 @@ export default function CashPaymentSheet({
   // The phone's Back button closes the payment sheet.
   useBackClose(true, close);
 
+  const receiving = receivePaymentId !== undefined;
+  const payEvent = distributions.find(item => item.id === eventId);
+  const payMember = payEvent?.members.find(item => item.id === memberId);
+  const receivePayment = payMember?.payments?.find(item => item.id === receivePaymentId);
+  const left = receivePayment
+    ? (walletLeft(receivePayment.id, receivePayment.amount, transactions) ?? 0)
+    : 0;
+
+  function showError(message: string) {
+    setError(message);
+    sheetRef.current?.querySelector<HTMLInputElement>("#cash-payment-amount")?.focus();
+  }
+
+  function saveReceived() {
+    if (saved.current || !payEvent || !payMember || !receivePayment) return;
+
+    const checked = checkPaymentAmount(amount, left);
+
+    if (checked.amount === null || checked.message) {
+      showError(checked.message);
+      return;
+    }
+
+    saved.current = true;
+    onWalletEntries([
+      walletTransaction({
+        type: "income",
+        event: payEvent,
+        memberName: payMember.memberName,
+        paymentId: receivePayment.id,
+        amount: checked.amount,
+        date: date || today(),
+        note,
+        now: Date.now(),
+        id: crypto.randomUUID()
+      })
+    ]);
+    close();
+  }
+
   function savePayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if (receiving) saveReceived();
+    else record(false);
+  }
+
+  function record(fromWallet: boolean) {
+    if (saved.current) return;
+
+    const paymentId = crypto.randomUUID();
     const plan = planRecordPayment({
       distributions,
       eventId,
@@ -159,26 +219,50 @@ export default function CashPaymentSheet({
       paidDate: date,
       note,
       now: Date.now(),
-      id: crypto.randomUUID()
+      id: paymentId
     });
 
     if (plan.kind === "invalid") {
-      setError(plan.message);
-      sheetRef.current?.querySelector<HTMLInputElement>("#cash-payment-amount")?.focus();
+      showError(plan.message);
       return;
     }
 
     if (plan.kind === "missing") return;
 
-    onDistributionsChange(plan.distributions);
+    saved.current = true;
+
+    const paidEvent = plan.distributions.find(item => item.id === eventId);
+    const member = paidEvent?.members.find(item => item.id === memberId);
+    const payment = member?.payments.find(item => item.id === paymentId);
+
+    if (fromWallet && paidEvent && member && payment) {
+      onWalletEntries(
+        [
+          walletTransaction({
+            type: "expense",
+            event: paidEvent,
+            memberName: member.memberName,
+            paymentId,
+            amount: payment.amount,
+            date: payment.paidDate || today(),
+            note,
+            now: Date.now(),
+            id: crypto.randomUUID()
+          })
+        ],
+        plan.distributions
+      );
+    } else {
+      onDistributionsChange(plan.distributions);
+    }
+
     close();
   }
 
   const checkAmount = (raw: string) =>
-    paymentAmountMessage(distributions, eventId, memberId, raw);
-
-  const payEvent = distributions.find(item => item.id === eventId);
-  const payMember = payEvent?.members.find(item => item.id === memberId);
+    receiving
+      ? checkPaymentAmount(raw, left).message
+      : paymentAmountMessage(distributions, eventId, memberId, raw);
 
   if (!payEvent || !payMember) return null;
 
@@ -213,11 +297,12 @@ export default function CashPaymentSheet({
         <div className="form-heading">
           <div>
             <h3 id="cash-payment-title" className="mx-sheet__title">
-              Record Payment
+              {receiving ? "Payment received" : "Record Payment"}
             </h3>
             <p id="cash-payment-sub" className="cx-pay-sub">
-              {payMember.memberName} · {payEvent.eventName} · Pending{" "}
-              {money(memberPending(payMember))}
+              {payMember.memberName} · {payEvent.eventName} ·{" "}
+              {receiving ? "To receive" : "Pending"}{" "}
+              {money(receiving ? left : memberPending(payMember))}
             </p>
           </div>
           <button
@@ -293,9 +378,15 @@ export default function CashPaymentSheet({
             Cancel
           </button>
           <button type="submit" className="submit-button">
-            Save Payment
+            {receiving ? "Save Received" : "Save Payment"}
           </button>
         </div>
+
+        {!receiving && (
+          <button type="button" className="submit-button" onClick={() => record(true)}>
+            Payment from my wallet
+          </button>
+        )}
       </form>
     </div>,
     document.body
