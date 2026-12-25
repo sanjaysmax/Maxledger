@@ -37,13 +37,16 @@ const sortPayments = (payments: PendingPayment[]) =>
     (a.expectedDate || "9999-12-31").localeCompare(b.expectedDate || "9999-12-31")
   );
 
-const totalsFor = (payments: PendingPayment[]) => ({
-  expected: sumMoney(
-    payments.filter(item => item.status !== "cancelled").map(item => item.expectedAmount)
-  ),
-  received: sumMoney(payments.map(receivedTotal)),
-  outstanding: outstandingAmount(payments)
-});
+/** Cancelled payments stay listed but are left out of the totals. */
+const totalsFor = (payments: PendingPayment[]) => {
+  const active = payments.filter(item => item.status !== "cancelled");
+
+  return {
+    expected: sumMoney(active.map(item => item.expectedAmount)),
+    received: sumMoney(active.map(receivedTotal)),
+    outstanding: outstandingAmount(payments)
+  };
+};
 
 export interface PendingReportOptions {
   payments: PendingPayment[];
