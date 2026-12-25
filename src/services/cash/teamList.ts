@@ -69,14 +69,23 @@ export function teamListRows(
   );
 }
 
+/**
+ * One quoted CSV field. Typed text that starts like a formula (= + - @, tab or
+ * return) gets a leading apostrophe so a spreadsheet never runs it.
+ */
+export function quotedCsvCell(value: string | number): string {
+  const text = String(value);
+  const safe = typeof value === "string" && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 /** The CSV text, with the byte order mark Excel needs for non-English names. */
 export function buildTeamListCsv(rows: TeamListRow[], includeAmounts: boolean): string {
-  const escape = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
-
   const lines = [
     teamListHeaders(includeAmounts),
     ...teamListRows(rows, includeAmounts)
-  ].map(line => line.map(escape).join(","));
+  ].map(line => line.map(quotedCsvCell).join(","));
 
   return "\uFEFF" + lines.join("\r\n") + "\r\n";
 }
@@ -164,12 +173,10 @@ export function buildEventTeamListCsv(
   events: CashDistribution[],
   includeAmounts: boolean
 ): string {
-  const escape = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
-
   const lines = [
     eventTeamHeaders(includeAmounts),
     ...eventTeamRows(events, includeAmounts)
-  ].map(line => line.map(escape).join(","));
+  ].map(line => line.map(quotedCsvCell).join(","));
 
   return "\uFEFF" + lines.join("\r\n") + "\r\n";
 }
