@@ -61,7 +61,14 @@ const recurring = (over: Partial<RecurringEntry>): RecurringEntry => ({
 
 const run = (over: Partial<RecommendationInput> = {}) =>
   buildRecommendations(
-    { transactions: [], pendingPayments: [], budgets: [], recurringEntries: [], ...over },
+    {
+      transactions: [],
+      pendingPayments: [],
+      budgets: [],
+      categories: [],
+      recurringEntries: [],
+      ...over
+    },
     TODAY
   );
 
