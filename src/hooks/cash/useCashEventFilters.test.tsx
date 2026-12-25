@@ -38,7 +38,9 @@ const events = [
 ];
 
 const setup = () =>
-  renderHook(() => useCashEventFilters({ distributions: events, teamMembers: [] }));
+  renderHook(() =>
+    useCashEventFilters({ distributions: events, teamMembers: [], transactions: [] })
+  );
 
 describe("useCashEventFilters", () => {
   it("filters by payment status", () => {
