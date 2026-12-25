@@ -21,6 +21,7 @@ export function useReminderSync(
     void syncPaymentReminders(data.pendingPayments, data.recurringEntries ?? [], {
       cashDistributions: data.cashDistributions,
       budgets: data.budgets,
+      categories: data.categories,
       transactions: data.transactions
     });
 
@@ -32,6 +33,7 @@ export function useReminderSync(
           {
             cashDistributions: dataRef.current.cashDistributions,
             budgets: dataRef.current.budgets,
+            categories: dataRef.current.categories,
             transactions: dataRef.current.transactions
           }
         );
@@ -46,6 +48,7 @@ export function useReminderSync(
     data.recurringEntries,
     data.cashDistributions,
     data.budgets,
+    data.categories,
     data.transactions,
     loaded,
     dataRef
