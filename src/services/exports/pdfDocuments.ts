@@ -14,10 +14,10 @@ import {
   statusLabel
 } from "../cash/distributionMath";
 import { formatDate, formatDateTime12, formatTime12, moneyFixed } from "../money/format";
-import { addMoney, sumMoney } from "../money/money";
+import { sumMoney } from "../money/money";
 import { PdfWriter, type PdfColors } from "./pdfWriter";
 import type { PdfSurface } from "./pdfSurface";
-import { eventTimesLabel, paymentHistoryLines } from "./cashDocuments";
+import { eventTimesLabel, paymentHistoryLines, teamMemberTotals } from "./cashDocuments";
 import { THEMES, type ReportTheme } from "./reportTemplate";
 import { drawBarChart } from "./pdfCharts";
 
@@ -135,29 +135,9 @@ export function drawCashDistributionReport(
     w.space(3);
   }
 
-  const people = new Map<
-    string,
-    { name: string; events: number; allocated: number; paid: number; pending: number }
-  >();
-  for (const event of source) {
-    for (const member of event.members) {
-      const key = member.teamMemberId || member.memberName;
-      const row = people.get(key) ?? {
-        name: member.memberName,
-        events: 0,
-        allocated: 0,
-        paid: 0,
-        pending: 0
-      };
-      row.events += 1;
-      row.allocated = addMoney(row.allocated, member.allocatedAmount);
-      row.paid = addMoney(row.paid, memberPaid(member));
-      row.pending = addMoney(row.pending, memberPending(member));
-      people.set(key, row);
-    }
-  }
+  const people = teamMemberTotals(source);
 
-  if (source.length > 1 && people.size > 0) {
+  if (source.length > 1 && people.length > 0) {
     w.heading("Team member summary");
     w.table(
       [
@@ -167,19 +147,17 @@ export function drawCashDistributionReport(
         { header: "Paid", weight: 20, align: "right" },
         { header: "Pending", weight: 20, align: "right" }
       ],
-      [...people.values()]
-        .sort((a, b) => b.pending - a.pending || a.name.localeCompare(b.name))
-        .map(row => [
-          { text: row.name, bold: true },
-          String(row.events),
-          moneyFixed(row.allocated),
-          { text: moneyFixed(row.paid), color: w.colors.income },
-          {
-            text: moneyFixed(row.pending),
-            bold: row.pending > 0,
-            color: row.pending > 0 ? w.colors.expense : undefined
-          }
-        ]),
+      people.map(row => [
+        { text: row.name, bold: true },
+        String(row.events),
+        moneyFixed(row.allocated),
+        { text: moneyFixed(row.paid), color: w.colors.income },
+        {
+          text: moneyFixed(row.pending),
+          bold: row.pending > 0,
+          color: row.pending > 0 ? w.colors.expense : undefined
+        }
+      ]),
       { size: 8.5 }
     );
   }
