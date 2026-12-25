@@ -35,6 +35,7 @@ export default function DistributionTab({ data, handlers }: Props) {
           item => item.name
         )}
         onAddEventExpense={handlers.handleEventExpense}
+        onWalletEntries={handlers.handleWalletEntries}
       />
     </section>
   );
