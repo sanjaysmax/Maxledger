@@ -7,8 +7,10 @@ import { showToast } from "../../services/ui/toast";
 import type {
   CashDistribution,
   DistributionMember,
-  DistributionPayment
+  DistributionPayment,
+  Transaction
 } from "../../types";
+import { walletTransaction } from "../../services/cash/walletPayment";
 import { useStableCallback } from "../shared/useStableCallback";
 import { makeId } from "../../services/data/ids";
 
@@ -18,7 +20,15 @@ interface PaymentTarget {
   eventId: string;
   memberId: string;
   initialAmount: string;
+  /** Set when the sheet records money got back for this wallet payment. */
+  receivePaymentId?: string;
 }
+
+/** Saves wallet transactions, with the new member payments when given. */
+export type WalletEntriesHandler = (
+  entries: Transaction[],
+  distributions?: CashDistribution[]
+) => void;
 
 interface OpenState {
   expandedEventId: string | null;
@@ -33,6 +43,12 @@ export interface CashEventActions {
   card: {
     openPayment: (event: CashDistribution, member: DistributionMember) => void;
     payAll: (event: CashDistribution) => Promise<void>;
+    openReceive: (
+      event: CashDistribution,
+      member: DistributionMember,
+      paymentId: string,
+      left: number
+    ) => void;
     deletePayment: (eventId: string, memberId: string, paymentId: string) => void;
     duplicate: (event: CashDistribution) => void;
     remove: (id: string) => void;
@@ -42,10 +58,12 @@ export interface CashEventActions {
 /** What the event cards can do: open, duplicate, delete and record payments. */
 export function useCashEventActions({
   distributions,
-  onDistributionsChange
+  onDistributionsChange,
+  onWalletEntries
 }: {
   distributions: CashDistribution[];
   onDistributionsChange: (items: CashDistribution[]) => void;
+  onWalletEntries: WalletEntriesHandler;
 }): CashEventActions {
   // Which card is open, which "more" menu is open, and the payment being recorded.
   // The sheet keeps its own typed text; a new key each time it opens makes it start fresh.
@@ -95,6 +113,21 @@ export function useCashEventActions({
     });
   }
 
+  function openReceive(
+    event: CashDistribution,
+    member: DistributionMember,
+    paymentId: string,
+    left: number
+  ) {
+    set("paymentTarget", {
+      key: makeId(),
+      eventId: event.id,
+      memberId: member.id,
+      initialAmount: String(left),
+      receivePaymentId: paymentId
+    });
+  }
+
   // No confirm dialog: the app shows an "Undo" toast for a few seconds instead.
   function deletePayment(eventId: string, memberId: string, paymentId: string) {
     onDistributionsChange(
@@ -131,14 +164,22 @@ export function useCashEventActions({
 
     const totalPending = eventPending(event);
 
-    if (
-      !(await confirmAction(
-        `Record ${money(totalPending)} as paid for all ${pendingMembers.length} pending team members?`,
-        { title: "Record all payments", confirmLabel: "Record payments" }
-      ))
-    )
-      return;
+    let fromWallet = false;
+    const confirmed = await confirmAction(
+      `Record ${money(totalPending)} as paid for all ${pendingMembers.length} pending team members?`,
+      {
+        title: "Record all payments",
+        confirmLabel: "Record payments",
+        altLabel: "Payment from my wallet",
+        onAlt: () => {
+          fromWallet = true;
+        }
+      }
+    );
 
+    if (!confirmed && !fromWallet) return;
+
+    const entries: Transaction[] = [];
     const now = Date.now();
 
     const updatedEvent: CashDistribution = {
@@ -156,6 +197,21 @@ export function useCashEventActions({
           createdAt: now
         };
 
+        if (fromWallet) {
+          entries.push(
+            walletTransaction({
+              type: "expense",
+              event,
+              memberName: member.memberName,
+              paymentId: payment.id,
+              amount: payment.amount,
+              date: payment.paidDate,
+              now,
+              id: makeId()
+            })
+          );
+        }
+
         return {
           ...member,
           payments: [...(member.payments || []), payment]
@@ -163,9 +219,10 @@ export function useCashEventActions({
       })
     };
 
-    onDistributionsChange(
-      distributions.map(item => (item.id === event.id ? updatedEvent : item))
-    );
+    const next = distributions.map(item => (item.id === event.id ? updatedEvent : item));
+
+    if (fromWallet) onWalletEntries(entries, next);
+    else onDistributionsChange(next);
 
     showToast(
       `${money(totalPending)} recorded as paid for ${pendingMembers.length} team members.`
@@ -177,6 +234,7 @@ export function useCashEventActions({
   const card = {
     openPayment: useStableCallback(openPayment),
     payAll: useStableCallback(payAllPendingMembers),
+    openReceive: useStableCallback(openReceive),
     deletePayment: useStableCallback(deletePayment),
     duplicate: useStableCallback(duplicateEvent),
     remove: useStableCallback(deleteEvent)
