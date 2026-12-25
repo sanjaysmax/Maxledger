@@ -129,6 +129,7 @@ export async function exportPendingPaymentsCSV(
 
   try {
     const headers = [
+      "Customer",
       "Category",
       "Expected Amount",
       "Received",
@@ -144,6 +145,7 @@ export async function exportPendingPaymentsCSV(
     ];
 
     const rows = payments.map(payment => [
+      payment.customerName?.trim() || "",
       payment.category || "Pending payment",
       payment.expectedAmount,
       receivedTotal(payment),
