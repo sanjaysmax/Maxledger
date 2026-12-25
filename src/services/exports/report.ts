@@ -13,6 +13,7 @@ import {
 import {
   pendingEmptyText,
   pendingIntro,
+  pendingLabel,
   pendingOutsideNote,
   summarizePending,
   type SummaryRange
@@ -143,7 +144,7 @@ export function buildReportHtml({
             tableOrEmpty(
               {
                 headers: [
-                  "Category",
+                  "Customer / Category",
                   "Event date",
                   "Expected on",
                   "Expected",
@@ -154,7 +155,7 @@ export function buildReportHtml({
                 rows: pending.open
                   .map(item =>
                     row([
-                      escapeHtml(item.category || "Pending payment"),
+                      escapeHtml(pendingLabel(item)).replace(/\n/g, "<br>"),
                       escapeHtml(
                         item.eventAttendedDate ? formatDate(item.eventAttendedDate) : "—"
                       ),
