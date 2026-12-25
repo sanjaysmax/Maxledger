@@ -4,8 +4,8 @@ import { prepareForCloud, readStoredLedger, stableStringify } from "./cloudStore
 
 /** The live ledger: one versioned row for each account. */
 
-export async function getCloudData(_userId: string) {
-  const id = await cloudUserId();
+export async function getCloudData(userId: string) {
+  const id = await cloudUserId(userId);
 
   const { data, error } = await supabase
     .from("ledgers")
@@ -90,11 +90,11 @@ async function writeVersioned<R>(
  * saves at the same moment, its save is merged in instead of being overwritten.
  */
 export async function saveCloudDataMerged<T>(
-  _userId: string,
+  userId: string,
   local: T,
   merge: (local: T, cloud: unknown) => T
 ): Promise<{ bytes: number; merged: T }> {
-  const id = await cloudUserId();
+  const id = await cloudUserId(userId);
 
   return writeVersioned(id, "data, version", async row => {
     // If the cloud copy cannot be read, this throws and nothing is overwritten.
