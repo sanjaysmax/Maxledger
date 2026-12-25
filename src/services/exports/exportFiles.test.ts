@@ -73,8 +73,11 @@ describe("exportTransactionsCSV", () => {
 
     expect(fileName).toMatch(/^Transactions-\d{4}-\d{2}-\d{2}\.csv$/);
     expect(mime).toBe("text/csv;charset=utf-8");
-    expect(payload.text).toBe(buildTransactionsCsv([transaction]));
-    expect(payload.text?.startsWith("\uFEFFDate,Title,Type,")).toBe(true);
+    expect(payload.text?.startsWith("\uFEFFTransactions\r\n")).toBe(true);
+    expect(payload.text).toContain("\r\n\r\nDate,Title,Type,");
+    expect(payload.text?.endsWith(buildTransactionsCsv([transaction]).slice(1))).toBe(
+      true
+    );
     expect(payload.text).toContain("Wedding booking");
     expect(payload.text).toContain("2500.50");
   });
@@ -105,7 +108,8 @@ describe("exportPendingPaymentsCSV", () => {
 
     expect(fileName).toMatch(/^Pending-Payments-\d{4}-\d{2}-\d{2}\.csv$/);
     expect(mime).toBe("text/csv;charset=utf-8");
-    expect(payload.text).toBe(expectedPendingCsv);
+    expect(payload.text?.startsWith("\uFEFFPending Payments\r\n")).toBe(true);
+    expect(payload.text?.endsWith(expectedPendingCsv.slice(1))).toBe(true);
   });
 
   it("shows an error and does not crash when saving fails", async () => {
