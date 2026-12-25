@@ -78,7 +78,7 @@ export function buildPendingReportHtml({
         escapeHtml(item.expectedDate ? formatDate(item.expectedDate) : "—"),
         money(item.expectedAmount),
         money(receivedTotal(item)),
-        money(remainingAmount(item)),
+        money(item.status === "cancelled" ? 0 : remainingAmount(item)),
         escapeHtml(PENDING_STATUS_LABELS[pendingStatusKey(item)])
       ])
     )
