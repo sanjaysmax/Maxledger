@@ -283,10 +283,10 @@ describe("buildXlsx: cell contents", () => {
     const xml = sheet(open([sample]).text("xl/worksheets/sheet1.xml"));
 
     // 1 Jan 2026 is day 46023 in an Excel workbook.
-    expect(xml).toMatch(/<c r="A2" s="3"><v>46023<\/v><\/c>/);
-    expect(xml).toMatch(/<c r="C2" s="2"><v>12500.5<\/v><\/c>/);
-    expect(xml).toMatch(/<c r="D2"[^>]* t="b"><v>1<\/v><\/c>/);
-    expect(xml).toMatch(/<c r="D3"[^>]* t="b"><v>0<\/v><\/c>/);
+    expect(xml).toMatch(/<c r="A4" s="3"><v>46023<\/v><\/c>/);
+    expect(xml).toMatch(/<c r="C4" s="2"><v>12500.5<\/v><\/c>/);
+    expect(xml).toMatch(/<c r="D4"[^>]* t="b"><v>1<\/v><\/c>/);
+    expect(xml).toMatch(/<c r="D5"[^>]* t="b"><v>0<\/v><\/c>/);
     expect(xml).toContain("<t>Wedding shoot</t>");
   });
 
@@ -328,8 +328,8 @@ describe("buildXlsx: cell contents", () => {
     const xml = open([{ ...sample, totalsRow: true }]).text("xl/worksheets/sheet1.xml");
 
     // Last data row is row 4: money column C uses style 5, others style 4.
-    expect(xml).toMatch(/<c r="C4" s="5">/);
-    expect(xml).toMatch(/<row r="4">(?:<c r="[A-D]4" s="[45]"[^>]*>[^]*?)<\/row>/);
+    expect(xml).toMatch(/<c r="C6" s="5">/);
+    expect(xml).toMatch(/<row r="6">(?:<c r="[A-D]6" s="[45]"[^>]*>[^]*?)<\/row>/);
     // A totals row has no filter button row.
     expect(xml).not.toContain("<autoFilter");
   });
@@ -337,13 +337,13 @@ describe("buildXlsx: cell contents", () => {
   it("adds a filter over the whole table for ordinary sheets", () => {
     const xml = open([sample]).text("xl/worksheets/sheet1.xml");
 
-    expect(xml).toContain('<autoFilter ref="A1:D4"/>');
+    expect(xml).toContain('<autoFilter ref="A3:D6"/>');
   });
 
   it("writes the header row first, frozen, with one column definition per column", () => {
     const xml = open([sample]).text("xl/worksheets/sheet1.xml");
 
-    expect(xml).toContain('<c r="A1" s="1" t="inlineStr"><is><t>Date</t></is></c>');
+    expect(xml).toContain('<c r="A3" s="1" t="inlineStr"><is><t>Date</t></is></c>');
     expect(xml).toContain('state="frozen"');
     expect(xml.match(/<col /g)).toHaveLength(4);
   });
@@ -369,9 +369,9 @@ describe("buildXlsx: money in single cells", () => {
       }
     ]).text("xl/worksheets/sheet1.xml");
 
-    expect(xml).toMatch(/<c r="B2" s="2"><v>1000<\/v><\/c>/); // money
-    expect(xml).toMatch(/<c r="B3" s="7"><v>12.5<\/v><\/c>/); // shaded plain
-    expect(xml).toMatch(/<c r="B4" s="2"><v>400<\/v><\/c>/); // money
-    expect(xml).toMatch(/<c r="B5" s="8"><v>50<\/v><\/c>/); // shaded money
+    expect(xml).toMatch(/<c r="B4" s="2"><v>1000<\/v><\/c>/); // money
+    expect(xml).toMatch(/<c r="B5" s="7"><v>12.5<\/v><\/c>/); // shaded plain
+    expect(xml).toMatch(/<c r="B6" s="2"><v>400<\/v><\/c>/); // money
+    expect(xml).toMatch(/<c r="B7" s="8"><v>50<\/v><\/c>/); // shaded money
   });
 });
