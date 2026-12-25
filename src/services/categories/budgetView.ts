@@ -4,7 +4,8 @@
  * the tab always used: a main category counts its sub categories, "Overall"
  * counts all spending, over means more than the budget, near means 80% or more.
  */
-import type { Category } from "../../types";
+import type { Category, Transaction } from "../../types";
+import { addMoney, sumMoney } from "../money/money";
 import { rolledUpAmount } from "./categoryTree";
 
 export type BudgetStatus = "ok" | "near" | "over";
@@ -19,6 +20,27 @@ export function budgetSpent(
   return name === "Overall"
     ? totalSpent
     : rolledUpAmount(categories, spending, name, "expense");
+}
+
+/**
+ * What a budget has used in its month ("YYYY-MM"). Exports, the calendar,
+ * reminders and insights use this so they always match the Budgets tab.
+ */
+export function budgetSpentInMonth(
+  categories: readonly Category[],
+  transactions: readonly Transaction[],
+  month: string,
+  name: string
+): number {
+  const spending: Record<string, number> = {};
+
+  for (const item of transactions) {
+    if (item.type !== "expense" || item.date.slice(0, 7) !== month) continue;
+
+    spending[item.category] = addMoney(spending[item.category] || 0, item.amount);
+  }
+
+  return budgetSpent(categories, spending, sumMoney(Object.values(spending)), name);
 }
 
 export function budgetStatus(amount: number, spent: number): BudgetStatus {
