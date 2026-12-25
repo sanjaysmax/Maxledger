@@ -31,33 +31,37 @@ import {
 /** An automatic backup is taken at most this often, counted from the database. */
 const AUTO_BACKUP_MIN_AGE_MS = 12 * 60 * 60 * 1000;
 
-async function insertBackup(stored: unknown, kind: string) {
-  const { error } = await supabase.from("ledger_backups").insert({ data: stored, kind });
+// The owner is named, so row security rejects the row if the session has moved
+// to another account since it was checked.
+async function insertBackup(id: string, stored: unknown, kind: string) {
+  const { error } = await supabase
+    .from("ledger_backups")
+    .insert({ user_id: id, data: stored, kind });
 
   return error;
 }
 
 export async function createCloudBackup(
-  _userId: string,
+  userId: string,
   data: unknown,
   kind: "manual" | "pre_restore" = "manual"
 ) {
-  await cloudUserId();
+  const id = await cloudUserId(userId);
   const { stored } = await prepareForCloud(data, { compress: true });
 
-  let error = await insertBackup(stored, kind);
+  let error = await insertBackup(id, stored, kind);
 
   // 23514: the database does not know the "pre_restore" kind yet (migration
   // 0004 not run). Save it as a manual backup instead of blocking the restore.
   if (error && kind === "pre_restore" && error.code === "23514") {
-    error = await insertBackup(stored, "manual");
+    error = await insertBackup(id, stored, "manual");
   }
 
   if (error) throw new Error(error.message);
 }
 
-async function runAutomaticCloudBackup(data: unknown) {
-  const id = await cloudUserId();
+async function runAutomaticCloudBackup(userId: string, data: unknown) {
+  const id = await cloudUserId(userId);
 
   // The time of the last automatic backup comes from the database, not from
   // memory, so closing and reopening the app cannot use up all the backups
@@ -113,7 +117,7 @@ async function runAutomaticCloudBackup(data: unknown) {
 
   const { error: insertError } = await supabase
     .from("ledger_backups")
-    .insert({ data: stored, kind: "automatic" });
+    .insert({ user_id: id, data: stored, kind: "automatic" });
 
   if (insertError) throw new Error(insertError.message);
 
@@ -123,12 +127,12 @@ async function runAutomaticCloudBackup(data: unknown) {
 let automaticBackupQueue: Promise<unknown> = Promise.resolve();
 
 export function createAutomaticCloudBackup(
-  _userId: string,
+  userId: string,
   data: unknown
 ): Promise<boolean> {
   const run = automaticBackupQueue
     .catch(() => undefined)
-    .then(() => runAutomaticCloudBackup(data));
+    .then(() => runAutomaticCloudBackup(userId, data));
 
   automaticBackupQueue = run;
 
@@ -156,8 +160,8 @@ function backupKind(value: unknown): CloudBackupInfo["kind"] {
  * backups cannot use up the phone's memory on the screen needed for recovery.
  * Use getCloudBackupData for the one backup the person picks.
  */
-export async function getCloudBackups(_userId: string): Promise<CloudBackupInfo[]> {
-  const id = await cloudUserId();
+export async function getCloudBackups(userId: string): Promise<CloudBackupInfo[]> {
+  const id = await cloudUserId(userId);
 
   const { data, error } = await supabase
     .from("ledger_backups")
@@ -179,10 +183,10 @@ export async function getCloudBackups(_userId: string): Promise<CloudBackupInfo[
 
 /** One backup's ledger, unpacked, so it can be previewed before restoring. */
 export async function getCloudBackupData(
-  _userId: string,
+  userId: string,
   backupId: string
 ): Promise<unknown> {
-  const id = await cloudUserId();
+  const id = await cloudUserId(userId);
 
   const { data: backup, error } = await supabase
     .from("ledger_backups")
@@ -220,11 +224,11 @@ function safetyCopies(phone: AppData, cloud: unknown): unknown[] {
 }
 
 export async function restoreCloudBackup(
-  _userId: string,
+  userId: string,
   backupId: string,
   phoneData: AppData
 ) {
-  const id = await cloudUserId();
+  const id = await cloudUserId(userId);
 
   const { data: backup, error } = await supabase
     .from("ledger_backups")
@@ -258,7 +262,7 @@ export async function restoreCloudBackup(
     ?.restoreEpoch;
 
   for (const copy of safetyCopies(phoneData, currentLedger)) {
-    await createCloudBackup(id, copy, "pre_restore");
+    await createCloudBackup(userId, copy, "pre_restore");
   }
 
   // Never lower than a restore already in the cloud, even on a slow clock.
