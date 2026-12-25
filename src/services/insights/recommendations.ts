@@ -11,7 +11,14 @@
  * money is expected money and is never treated as income here.
  */
 import { daysBetween } from "../dates/dates";
-import type { Budget, PendingPayment, RecurringEntry, Transaction } from "../../types";
+import type {
+  Budget,
+  Category,
+  PendingPayment,
+  RecurringEntry,
+  Transaction
+} from "../../types";
+import { budgetSpentInMonth } from "../categories/budgetView";
 import {
   categoryIncreases,
   monthOverMonth,
@@ -45,6 +52,7 @@ export interface RecommendationInput {
   transactions: readonly Transaction[];
   pendingPayments: readonly PendingPayment[];
   budgets: readonly Budget[];
+  categories: readonly Category[];
   recurringEntries?: readonly RecurringEntry[];
 }
 
@@ -234,6 +242,7 @@ function unusualExpenses(rows: Transaction[], today: string): Recommendation[] {
 
 function budgetUse(
   rows: Transaction[],
+  categories: readonly Category[],
   budgets: readonly Budget[],
   today: string
 ): Recommendation[] {
@@ -248,16 +257,7 @@ function budgetUse(
 
   return [...budgeted.entries()]
     .flatMap(([category, limit]) => {
-      const spent = sumMoney(
-        rows
-          .filter(
-            item =>
-              item.type === "expense" &&
-              item.category === category &&
-              item.date.slice(0, 7) === month
-          )
-          .map(item => item.amount)
-      );
+      const spent = budgetSpentInMonth(categories, rows, month, category);
       const percent = (spent / limit) * 100;
 
       return percent >= BUDGET_NEAR_PERCENT ? [{ category, limit, spent, percent }] : [];
@@ -454,7 +454,7 @@ export function buildRecommendations(
     expensesOverIncome(rows, today),
     ...categoryRises(rows, today),
     ...unusualExpenses(rows, today),
-    ...budgetUse(rows, input.budgets, today),
+    ...budgetUse(rows, input.categories, input.budgets, today),
     ...receipts(input.pendingPayments, today),
     upcomingObligations(input.recurringEntries ?? [], today),
     spendingConcentration(rows, today),
