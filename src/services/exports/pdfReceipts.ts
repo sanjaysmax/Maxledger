@@ -24,7 +24,6 @@ import { buildTeamList, eventTeamDetails, sortEventsForTeamList } from "../cash/
 
 /* ---------- Receipts ---------- */
 
-const RECEIPT_RULE = "#d9eee5";
 const RECEIPT_TINT = "#effaf4";
 const RECEIPT_NOTE = "#f7faf8";
 
@@ -41,16 +40,15 @@ export function drawPaymentReceipt(
   );
   const remaining = Math.max(0, subMoney(member.allocatedAmount, cumulativePaid));
 
-  w.brandHeader(
-    "Event cash distribution",
+  w.titleBlock([
     "Payment Receipt",
-    `Receipt ref: ${paymentReceiptReference(payment)}`,
-    RECEIPT_RULE
-  );
+    "Event cash distribution",
+    `Receipt ref: ${paymentReceiptReference(payment)}`
+  ]);
 
   w.amountBlock("Payment received by team member", money(payment.amount), RECEIPT_TINT);
 
-  w.heading("Payment details", false);
+  w.heading("Payment details");
 
   const detail = (label: string, value: string) => [
     { text: label, color: w.colors.muted },
@@ -74,7 +72,7 @@ export function drawPaymentReceipt(
     { header: false, size: 9.5 }
   );
 
-  w.heading("Allocation summary", false);
+  w.heading("Allocation summary");
   w.balanceBox([
     ["Total allocated", money(member.allocatedAmount)],
     ["Total paid up to this receipt", money(cumulativePaid)],
@@ -99,7 +97,7 @@ function drawEventDetails(w: PdfWriter, event: CashDistribution): void {
     { text: value, bold: true }
   ];
 
-  w.heading("Event details", false);
+  w.heading("Event details");
   w.table(
     [
       { header: "", weight: 30 },
@@ -130,7 +128,7 @@ export function drawEventReceipt(w: PdfWriter, event: CashDistribution): void {
     { label: "Outstanding Balance", value: money(eventPending(event)) }
   ]);
 
-  w.heading("Team Payment Breakdown", false);
+  w.heading("Team Payment Breakdown");
 
   w.table(
     [
@@ -198,7 +196,7 @@ export function drawTeamListReport(
 
     // Heading, details and the people (about 8 mm a row): keep them on one page when they fit.
     w.keepTogether(14 + 8.2 * 2 + 10 + 8.2 * (nameRows + 1));
-    w.heading(`${event.eventName}  (${event.members.length})`, false);
+    w.heading(`${event.eventName}  (${event.members.length})`);
 
     // Two label/value pairs per row: the details take two rows, not five.
     const label = (text: string) => ({ text, color: w.colors.muted });
@@ -284,7 +282,7 @@ export function drawEventTeamList(w: PdfWriter, event: CashDistribution): void {
 
   w.summaryCards([{ label: "Team members", value: String(event.members.length) }]);
 
-  w.heading("Team Members", false);
+  w.heading("Team Members");
 
   w.table(
     [
