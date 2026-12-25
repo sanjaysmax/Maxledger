@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import type { PendingPayment } from "../../types";
+import { money } from "../money/format";
 import { buildPendingReportHtml } from "./pendingReport";
 
 const payment = (id: string, status: string, received: number) =>
@@ -29,5 +30,16 @@ describe("pending report built as an image PDF", () => {
 
     expect(card).toContain("300");
     expect(card).not.toContain("700");
+  });
+
+  it("shows nothing remaining on a cancelled payment", () => {
+    const html = buildPendingReportHtml({
+      payments: [payment("b", "cancelled", 400)],
+      label: "All"
+    });
+    const page = new DOMParser().parseFromString(html, "text/html");
+    const cells = [...page.querySelector("tbody tr")!.querySelectorAll("td")];
+
+    expect(cells[5].textContent?.trim()).toBe(money(0));
   });
 });
