@@ -1,5 +1,5 @@
 /**
- * The one shared HTML template for every MaxLedger report and receipt.
+ * The one shared HTML template for every report and receipt.
  *
  * - `htmlDocument` is the only place that writes <!DOCTYPE>, <head> and <style>.
  * - Colors come from a theme (CSS variables), so reports and receipts share
@@ -387,18 +387,16 @@ export function row(cells: string[], cellClasses: string[] = []): string {
 
 /** Plain title block used by the ledger reports. */
 export function titleBlock(subtitles: string[]): string {
-  const lines = subtitles
-    .map(line => `<p class="subtitle">${escapeHtml(line)}</p>`)
-    .join("");
+  const [title = "Financial Report", ...rest] = subtitles.filter(Boolean);
+  const lines = rest.map(line => `<p class="subtitle">${escapeHtml(line)}</p>`).join("");
 
-  return `<h1>MaxLedger</h1>${lines}`;
+  return `<h1>${escapeHtml(title)}</h1>${lines}`;
 }
 
 /** Dark banner used by the cash distribution report. */
 export function bannerHeader(subtitle: string): string {
   return `<header class="banner">
-    <h1>MaxLedger</h1>
-    <p>${escapeHtml(subtitle)}</p>
+    <h1>${escapeHtml(subtitle)}</h1>
   </header>`;
 }
 
@@ -410,11 +408,10 @@ export function brandHeader(options: {
 }): string {
   return `<header class="brand">
     <div>
-      <h1>MaxLedger</h1>
+      <h1>${escapeHtml(options.label)}</h1>
       <p>${escapeHtml(options.tagline)}</p>
     </div>
     <div>
-      <div class="brand-label">${escapeHtml(options.label)}</div>
       <div class="brand-ref">${escapeHtml(options.reference)}</div>
     </div>
   </header>`;
