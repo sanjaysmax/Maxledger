@@ -96,7 +96,7 @@ export async function exportTransactionsCSV(
 
   try {
     await saveFileToDevice(
-      `MaxLedger-Transactions-${localToday()}.csv`,
+      `Transactions-${localToday()}.csv`,
       { text: buildTransactionsCsv(transactions, categories, clients) },
       "text/csv;charset=utf-8"
     );
@@ -147,7 +147,7 @@ export async function exportPendingPaymentsCSV(
     ]);
 
     await saveFileToDevice(
-      `MaxLedger-Pending-Payments-${localToday()}.csv`,
+      `Pending-Payments-${localToday()}.csv`,
       { text: buildCsv(headers, rows) },
       "text/csv;charset=utf-8"
     );
