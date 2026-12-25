@@ -437,7 +437,7 @@ export function exportFinancialReportExcel(
   clients?: ClientLabels
 ): Promise<void> {
   return saveWorkbook(
-    `MaxLedger-Report-${fileSafe(label)}`,
+    `Report-${fileSafe(label)}`,
     financialReportSheets(transactions, label, categories, clients)
   );
 }
@@ -448,7 +448,7 @@ export function exportPendingPaymentsExcel(payments: PendingPayment[]): Promise<
     return Promise.resolve();
   }
 
-  return saveWorkbook("MaxLedger-Pending-Payments", pendingPaymentSheets(payments));
+  return saveWorkbook("Pending-Payments", pendingPaymentSheets(payments));
 }
 
 export function exportBudgetsExcel(
@@ -460,7 +460,7 @@ export function exportBudgetsExcel(
     return Promise.resolve();
   }
 
-  return saveWorkbook("MaxLedger-Budgets", [budgetsSheet(budgets, transactions)]);
+  return saveWorkbook("Budgets", [budgetsSheet(budgets, transactions)]);
 }
 
 export function exportCashDistributionExcel(
@@ -473,7 +473,7 @@ export function exportCashDistributionExcel(
   }
 
   return saveWorkbook(
-    `MaxLedger-Cash-Distribution-${fileSafe(label)}`,
+    `Cash-Distribution-${fileSafe(label)}`,
     cashDistributionSheets(events, label)
   );
 }
@@ -504,11 +504,11 @@ export function exportTeamListExcel(
   }
 
   return saveWorkbook(
-    `MaxLedger-Team-List-${fileSafe(label)}`,
+    `Team-List-${fileSafe(label)}`,
     teamListSheets(events, includeAmounts)
   );
 }
 
 export function exportFullDataExcel(data: AppData): Promise<void> {
-  return saveWorkbook("MaxLedger-All-Data", fullDataSheets(data));
+  return saveWorkbook("All-Data", fullDataSheets(data));
 }
