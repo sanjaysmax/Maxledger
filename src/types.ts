@@ -19,6 +19,8 @@ export interface Transaction {
   receiptId?: string;
   /** Cash Distribution event this expense belongs to. Optional; one event at most. */
   distributionId?: string;
+  /** Cash Distribution payment made from my wallet: its expense, or money got back for it. */
+  walletPaymentId?: string;
   /** Set only on transactions created from a recurring entry. */
   recurringId?: string;
   /** The due date (YYYY-MM-DD) of the occurrence this transaction was created for. */
