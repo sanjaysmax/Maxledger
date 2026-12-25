@@ -152,8 +152,7 @@ export async function savePdfDocument(
     });
 
     doc.setProperties({
-      title: name.replace(/\.pdf$/i, ""),
-      creator: "MaxLedger"
+      title: name.replace(/\.pdf$/i, "")
     });
 
     const writer = createWriter(createJsPdfSurface(doc as unknown as JsPdfLike), theme);
