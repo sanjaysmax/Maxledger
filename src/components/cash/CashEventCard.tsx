@@ -17,6 +17,7 @@ import {
   memberStatus,
   statusLabel
 } from "../../services/cash/distributionMath";
+import { walletDue } from "../../services/cash/walletPayment";
 import { emojiFor } from "../../services/categories/emoji";
 import { formatDate, formatTime12, money } from "../../services/money/format";
 import type {
@@ -136,6 +137,12 @@ interface Props {
   onShowDetails: (eventId: string) => void;
   onPay: (event: CashDistribution, member: DistributionMember) => void;
   onPayAll: (event: CashDistribution) => void;
+  onReceive: (
+    event: CashDistribution,
+    member: DistributionMember,
+    paymentId: string,
+    left: number
+  ) => void;
   onDeletePayment: (eventId: string, memberId: string, paymentId: string) => void;
   onToggleMenu: (eventId: string) => void;
   onCloseMenu: () => void;
@@ -159,6 +166,7 @@ function CashEventCard({
   onShowDetails,
   onPay,
   onPayAll,
+  onReceive,
   onDeletePayment,
   onToggleMenu,
   onCloseMenu,
@@ -169,6 +177,10 @@ function CashEventCard({
   const allocated = eventAllocated(event);
   const paid = eventPaid(event);
   const pending = eventPending(event);
+  const due = walletDue(event, transactions);
+  // Fully paid with my money but not got back yet: the card still reads as pending.
+  const waiting = pending <= 0 && due.length > 0;
+  const status = waiting ? "unpaid" : eventStatus(event);
   const paidPercent = allocated > 0 ? Math.min((paid / allocated) * 100, 100) : 0;
   const moreRef = useRef<HTMLDivElement>(null);
   const closeMenuRef = useRef(onCloseMenu);
@@ -226,17 +238,15 @@ function CashEventCard({
 
   return (
     <article
-      className={`cx-event mx-card mx-card-press cx-event-${eventStatus(event)}`}
+      className={`cx-event mx-card mx-card-press cx-event-${status}`}
       key={event.id}
     >
       <div className="cash-event-top">
         <div>
           <div className="cash-event-title-row">
             <h3>{event.eventName}</h3>
-            <span
-              className={`cx-mark cx-mark-${eventStatus(event)} mx-badge ${CX_TONE[eventStatus(event)]}`}
-            >
-              {statusLabel(eventStatus(event))}
+            <span className={`cx-mark cx-mark-${status} mx-badge ${CX_TONE[status]}`}>
+              {waiting ? "To receive" : statusLabel(status)}
             </span>
           </div>
 
@@ -352,6 +362,29 @@ function CashEventCard({
               See everyone owed
             </button>
           )}
+        </div>
+      )}
+
+      {due.length > 0 && (
+        <div className="cx-owed">
+          {due.map(({ member, payment, left }) => (
+            <div className="cx-owed-row" key={payment.id}>
+              <div className="cx-owed-who">
+                <strong>{member.memberName}</strong>
+                <span>
+                  Paid by me, to receive <MoneyText text={money(left)} />
+                </span>
+              </div>
+              <button
+                type="button"
+                className="cx-pay"
+                aria-label={`Payment received for ${member.memberName}`}
+                onClick={() => onReceive(event, member, payment.id, left)}
+              >
+                Payment received
+              </button>
+            </div>
+          ))}
         </div>
       )}
 
