@@ -7,7 +7,7 @@ import type {
   DistributionMember,
   DistributionPayment
 } from "../../types";
-import { subMoney, sumMoney } from "../money/money";
+import { addMoney, subMoney, sumMoney } from "../money/money";
 import {
   eventAllocated,
   eventPaid,
@@ -44,6 +44,36 @@ export function eventTimesLabel(event: CashDistribution): string {
   return `In: ${formatTime12(event.inTime) || "-"}   Out: ${formatTime12(event.outTime) || "-"}`;
 }
 
+/** Each person's totals across the events, most still pending first. */
+export function teamMemberTotals(source: CashDistribution[]) {
+  const people = new Map<
+    string,
+    { name: string; events: number; allocated: number; paid: number; pending: number }
+  >();
+
+  for (const event of source) {
+    for (const member of event.members) {
+      const key = member.teamMemberId || member.memberName;
+      const total = people.get(key) ?? {
+        name: member.memberName,
+        events: 0,
+        allocated: 0,
+        paid: 0,
+        pending: 0
+      };
+      total.events += 1;
+      total.allocated = addMoney(total.allocated, member.allocatedAmount);
+      total.paid = addMoney(total.paid, memberPaid(member));
+      total.pending = addMoney(total.pending, memberPending(member));
+      people.set(key, total);
+    }
+  }
+
+  return [...people.values()].sort(
+    (a, b) => b.pending - a.pending || a.name.localeCompare(b.name)
+  );
+}
+
 /** Report covering one or more events: overview, then a section per event. */
 export function buildCashDistributionReportHtml(
   source: CashDistribution[],
@@ -54,6 +84,28 @@ export function buildCashDistributionReportHtml(
     paid: sumMoney(source.map(eventPaid)),
     pending: sumMoney(source.map(eventPending))
   };
+
+  const people = teamMemberTotals(source);
+  const memberSummary =
+    source.length > 1 && people.length > 0
+      ? `<section class="panel">
+          <div class="panel-heading"><div><h2>Team member summary</h2></div></div>
+          ${table({
+            headers: ["Team member", "Events", "Allocated", "Paid", "Pending"],
+            rows: people
+              .map(person =>
+                row([
+                  escapeHtml(person.name),
+                  String(person.events),
+                  money(person.allocated),
+                  money(person.paid),
+                  money(person.pending)
+                ])
+              )
+              .join("")
+          })}
+        </section>`
+      : "";
 
   const overview =
     source.length > 1
@@ -162,6 +214,7 @@ export function buildCashDistributionReportHtml(
       { label: "Total Paid", value: money(totals.paid) },
       { label: "Total Pending", value: money(totals.pending) }
     ])}
+    ${memberSummary}
     ${overview}
     ${eventSections}
   `;
