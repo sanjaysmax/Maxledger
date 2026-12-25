@@ -8,13 +8,14 @@ import {
   memberPending
 } from "../cash/distributionMath";
 import { formatDateTime12, formatTime12 } from "../money/format";
-import { addMoney, round2, subMoney, sumMoney } from "../money/money";
+import { addMoney, round2, sumMoney } from "../money/money";
 import type { SheetDefinition } from "./xlsx";
 
 const sum = sumMoney;
 
-function statusFor(allocated: number, paid: number): string {
-  if (subMoney(allocated, paid) <= 0) return "Paid";
+/** `pending` is added up per member, so one person's overpayment never hides another's. */
+function statusFor(pending: number, paid: number): string {
+  if (pending <= 0) return "Paid";
   if (paid > 0) return "Partially paid";
   return "Unpaid";
 }
@@ -91,7 +92,7 @@ export function cashDistributionSheets(
       eventAllocated(event),
       eventPaid(event),
       eventPending(event),
-      statusFor(eventAllocated(event), eventPaid(event)),
+      statusFor(eventPending(event), eventPaid(event)),
       event.notes || ""
     ]),
     moneyColumns: [9, 10, 11],
@@ -119,7 +120,7 @@ export function cashDistributionSheets(
         Number(member.allocatedAmount || 0),
         memberPaid(member),
         memberPending(member),
-        statusFor(Number(member.allocatedAmount || 0), memberPaid(member))
+        statusFor(memberPending(member), memberPaid(member))
       ])
     ),
     moneyColumns: [4, 5, 6],
@@ -156,7 +157,7 @@ export function cashDistributionSheets(
 
   const people: Record<
     string,
-    { name: string; events: number; allocated: number; paid: number }
+    { name: string; events: number; allocated: number; paid: number; pending: number }
   > = {};
 
   sorted.forEach(event =>
@@ -167,12 +168,14 @@ export function cashDistributionSheets(
         name: member.memberName,
         events: 0,
         allocated: 0,
-        paid: 0
+        paid: 0,
+        pending: 0
       };
 
       people[key].events += 1;
       people[key].allocated = addMoney(people[key].allocated, member.allocatedAmount);
       people[key].paid = addMoney(people[key].paid, memberPaid(member));
+      people[key].pending = addMoney(people[key].pending, memberPending(member));
     })
   );
 
@@ -186,26 +189,29 @@ export function cashDistributionSheets(
         person.events,
         round2(person.allocated),
         round2(person.paid),
-        Math.max(0, subMoney(person.allocated, person.paid)),
-        statusFor(person.allocated, person.paid)
+        person.pending,
+        statusFor(person.pending, person.paid)
       ]),
     moneyColumns: [2, 3, 4]
   };
 
   // Totals for each event category, e.g. Wedding or Birthday.
-  const categories: Record<string, { events: number; allocated: number; paid: number }> =
-    {};
+  const categories: Record<
+    string,
+    { events: number; allocated: number; paid: number; pending: number }
+  > = {};
 
   sorted.forEach(event => {
     const key = event.category || "Uncategorised";
 
-    categories[key] = categories[key] || { events: 0, allocated: 0, paid: 0 };
+    categories[key] = categories[key] || { events: 0, allocated: 0, paid: 0, pending: 0 };
     categories[key].events += 1;
     categories[key].allocated = addMoney(
       categories[key].allocated,
       eventAllocated(event)
     );
     categories[key].paid = addMoney(categories[key].paid, eventPaid(event));
+    categories[key].pending = addMoney(categories[key].pending, eventPending(event));
   });
 
   const categorySheet: SheetDefinition = {
@@ -218,8 +224,8 @@ export function cashDistributionSheets(
         item.events,
         round2(item.allocated),
         round2(item.paid),
-        Math.max(0, subMoney(item.allocated, item.paid)),
-        statusFor(item.allocated, item.paid)
+        item.pending,
+        statusFor(item.pending, item.paid)
       ]),
     moneyColumns: [2, 3, 4]
   };
