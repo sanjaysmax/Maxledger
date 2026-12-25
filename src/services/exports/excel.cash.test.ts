@@ -59,3 +59,55 @@ describe("cash distribution Excel totals", () => {
     ]);
   });
 });
+
+describe("an overpayment in the grouped Excel totals", () => {
+  // Bala is overpaid by 200 at one event and is still owed 300 at another.
+  // Chitra is still owed 500, in the same category as the overpayment.
+  const event = (id: string, category: string, members: unknown[]) => ({
+    id,
+    eventName: id,
+    category,
+    eventAttendedDate: "2026-12-01",
+    members
+  });
+  const person = (teamMemberId: string, allocatedAmount: number, paid: number) => ({
+    id: `${teamMemberId}-${allocatedAmount}`,
+    teamMemberId,
+    memberName: teamMemberId,
+    allocatedAmount,
+    payments: paid ? [payment(`${teamMemberId}-${paid}`, paid)] : []
+  });
+  const grouped = cashDistributionSheets(
+    [
+      event("e1", "Marriage", [person("Bala", 1000, 1200), person("Chitra", 500, 0)]),
+      event("e2", "Birthday", [person("Bala", 300, 0)])
+    ] as unknown as CashDistribution[],
+    "All"
+  );
+  const sheet = (name: string) => grouped.find(item => item.name === name)!.rows;
+
+  it("does not reduce what a category still owes", () => {
+    expect(sheet("By Category")).toEqual([
+      ["Birthday", 1, 300, 0, 300, "Unpaid"],
+      ["Marriage", 1, 1500, 1200, 500, "Partially paid"]
+    ]);
+  });
+
+  it("does not reduce what a person is still owed for another event", () => {
+    expect(sheet("By Team Member")).toEqual([
+      ["Bala", 2, 1300, 1200, 300, "Partially paid"],
+      ["Chitra", 1, 500, 0, 500, "Unpaid"]
+    ]);
+  });
+
+  it("does not mark an event Paid while someone is still owed", () => {
+    const [row] = cashDistributionSheets(
+      [
+        event("e3", "Marriage", [person("Bala", 1000, 1600), person("Chitra", 500, 0)])
+      ] as unknown as CashDistribution[],
+      "All"
+    ).find(item => item.name === "Events")!.rows;
+
+    expect(row.slice(9, 13)).toEqual([1500, 1600, 500, "Partially paid"]);
+  });
+});
