@@ -12,7 +12,7 @@ import {
   exportCategoryOptions,
   matchesExportSelection
 } from "../categories/categoryTree";
-import { buildTransactionsCsv } from "./export";
+import { buildTransactionsCsv, withCsvTitle } from "./export";
 import { financialReportSheets, fullDataSheets, transactionsSheet } from "./excel";
 import { buildLedgerModel } from "./reportModel";
 import { buildReportHtml } from "./report";
@@ -309,5 +309,16 @@ describe("PDF export", () => {
     expect(html).toContain("Snacks");
     expect(html).toContain("Groceries");
     expect(html).toContain("Food");
+  });
+});
+
+describe("CSV title lines", () => {
+  it("puts one BOM, a safe title and a blank line above the table", () => {
+    const out = withCsvTitle("\uFEFFDate,Amount\r\n", "=Team, list");
+
+    expect(out.startsWith('\uFEFF"\'=Team, list"\r\n')).toBe(true);
+    expect(out).toContain("MaxLedger - Generated ");
+    expect(out).toContain("\r\n\r\nDate,Amount\r\n");
+    expect(out.lastIndexOf("\uFEFF")).toBe(0);
   });
 });
