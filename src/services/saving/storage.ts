@@ -92,19 +92,19 @@ function tryDecode(raw: string): AppData | null {
 }
 
 async function readFromKey(key: string): Promise<ReadResult> {
-  let foundValue = false;
+  let failed = false;
 
   try {
     const result = await Preferences.get({ key });
 
     if (result.value) {
-      foundValue = true;
-
       const data = tryDecode(result.value);
 
-      if (data) return { status: "ok", data };
+      // A damaged main copy stops here: any second copy is older.
+      return data ? { status: "ok", data } : { status: "unreadable" };
     }
   } catch (error) {
+    failed = true;
     console.warn("Capacitor storage unavailable:", error);
   }
 
@@ -112,17 +112,16 @@ async function readFromKey(key: string): Promise<ReadResult> {
     const saved = localStorage.getItem(key);
 
     if (saved) {
-      foundValue = true;
-
       const data = tryDecode(saved);
 
-      if (data) return { status: "ok", data };
+      return data ? { status: "ok", data } : { status: "unreadable" };
     }
   } catch (error) {
     console.error("Unable to load local data:", error);
   }
 
-  return foundValue ? { status: "unreadable" } : { status: "missing" };
+  // "missing" is only certain when the main storage answered.
+  return failed ? { status: "unreadable" } : { status: "missing" };
 }
 
 /**
@@ -130,8 +129,16 @@ async function readFromKey(key: string): Promise<ReadResult> {
  * app cannot display it.
  */
 export async function readRawLocalData(): Promise<string | null> {
-  const key = getStorageKey(currentUid());
+  const uid = currentUid();
 
+  // The old copy is the one to rescue when there is no current one.
+  return (
+    (await readRawFromKey(getStorageKey(uid))) ??
+    (await readRawFromKey(getLegacyStorageKey(uid)))
+  );
+}
+
+async function readRawFromKey(key: string): Promise<string | null> {
   try {
     const result = await Preferences.get({ key });
 
@@ -161,6 +168,8 @@ async function readLocalData(uid: string | null): Promise<AppData> {
   // the old rupee copy across. The old copy is left where it is.
   const legacy = await readFromKey(getLegacyStorageKey(uid));
 
+  if (legacy.status === "unreadable") throw new LocalDataUnreadableError();
+
   if (legacy.status === "ok") {
     const legacyData = legacy.data;
 
@@ -188,6 +197,15 @@ async function writeLocalData(data: AppData, uid: string | null): Promise<void> 
 
   try {
     await Preferences.set({ key, value: serialized });
+
+    // A second copy left from an earlier failed save is now out of date. It
+    // must not be read if the main storage cannot be reached later.
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // No second storage here, so there is nothing stale to remove.
+    }
+
     return;
   } catch (error) {
     console.warn("Capacitor storage unavailable:", error);
