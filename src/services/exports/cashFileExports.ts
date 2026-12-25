@@ -116,7 +116,7 @@ export async function exportCSV(source: CashDistribution[], label = "All events"
     .join("\n");
 
   const fileContent = "\uFEFF" + csvContent;
-  const fileName = `MaxLedger-Cash-Distribution-${fileSafe(label)}-${today()}.csv`;
+  const fileName = `Cash-Distribution-${fileSafe(label)}-${today()}.csv`;
 
   try {
     await saveFileToDevice(fileName, { text: fileContent }, "text/csv;charset=utf-8");
@@ -210,7 +210,7 @@ export async function exportTeamListCsv(
 ) {
   try {
     await saveFileToDevice(
-      `MaxLedger-Team-List-${fileSafe(label)}-${today()}.csv`,
+      `Team-List-${fileSafe(label)}-${today()}.csv`,
       { text: buildEventTeamListCsv(source, includeAmounts) },
       "text/csv;charset=utf-8"
     );
