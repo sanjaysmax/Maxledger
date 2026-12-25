@@ -67,7 +67,7 @@ export default function EventProfit({
       const report = buildReport();
 
       await savePdfDocument(
-        `MaxLedger-Event-${fileSafe(event.eventName)}-${today()}.pdf`,
+        `Event-${fileSafe(event.eventName)}-${today()}.pdf`,
         "ledger",
         writer => drawEventReport(writer, report),
         () => buildEventReportHtml(report)
