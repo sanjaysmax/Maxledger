@@ -16,7 +16,7 @@
  * Expected money and unpaid team amounts are shown apart and never enter profit.
  */
 import type { CashDistribution, PendingPayment, Transaction } from "../../types";
-import { eventAllocated, eventPaid } from "./distributionMath";
+import { eventAllocated, eventPaid, eventPending } from "./distributionMath";
 import { subMoney, sumMoney } from "../money/money";
 import { receivedTotal, remainingAmount } from "../pending/pendingMath";
 
@@ -74,7 +74,7 @@ export function eventProfit(
     outstanding: sumMoney(active.map(remainingAmount)),
     teamAllocated,
     teamPaid,
-    teamUnpaid: Math.max(0, subMoney(teamAllocated, teamPaid)),
+    teamUnpaid: eventPending(event),
     otherExpenses,
     profit,
     margin: revenue > 0 ? (profit / revenue) * 100 : null,
