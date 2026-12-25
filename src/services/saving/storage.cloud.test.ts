@@ -274,7 +274,7 @@ describe("safety copies (audit 023 and 001)", () => {
 
     await saveCloudSafetyCopy(current);
 
-    expect(createCloudBackup).toHaveBeenCalledWith("", current, "pre_restore");
+    expect(createCloudBackup).toHaveBeenCalledWith("u1", current, "pre_restore");
   });
 
   it("keeps a copy of this phone's edits when another phone's restore wins a save", async () => {
