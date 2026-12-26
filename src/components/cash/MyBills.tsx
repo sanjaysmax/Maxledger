@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ReceiptText } from "lucide-react";
 import EmptyState from "../shared/EmptyState";
+import BillExportCard from "./BillExportCard";
 import {
   billDraft,
   billEvents,
@@ -177,6 +178,7 @@ export default function MyBills({
           onSave={onSave}
         />
       ))}
+      <BillExportCard events={events} bills={bills} />
     </div>
   );
 }
