@@ -17,6 +17,7 @@ import type {
   DashboardPreferences,
   EventCategory,
   EventClient,
+  MyBill,
   PendingPayment,
   RecurringEntry,
   TeamMember,
@@ -330,6 +331,13 @@ export function changeDashboardPreferences(
   dashboardPreferences: DashboardPreferences
 ): AppData {
   return { ...data, dashboardPreferences };
+}
+
+/** Adds or replaces one event's bill. Events, payments and money stay untouched. */
+export function saveMyBill(data: AppData, bill: MyBill, now: number): AppData {
+  const others = (data.myBills || []).filter(item => item.id !== bill.id);
+
+  return { ...data, myBills: [...others, { ...bill, updatedAt: now }] };
 }
 
 /** Lists that an older saved or restored copy may not have. */
