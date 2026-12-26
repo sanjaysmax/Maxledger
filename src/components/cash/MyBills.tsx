@@ -5,13 +5,18 @@ import BillExportCard from "./BillExportCard";
 import {
   billDraft,
   billEvents,
+  billTotal,
   draftToBill,
   draftTotal,
   isBadAmount,
+  restoreDraft,
+  settledEvents,
   type BillDraft,
   type BillTextField
 } from "../../services/cash/myBills";
 import { formatDate, money } from "../../services/money/format";
+import { parseAllocation } from "../../services/money/amountInput";
+import { sumMoney } from "../../services/money/money";
 import { exportMyBill } from "../../services/exports/myBillPdf";
 import { showToast } from "../../services/ui/toast";
 import type { CashDistribution, MyBill, Transaction } from "../../types";
@@ -25,6 +30,11 @@ const FIELDS: { key: BillTextField; label: string; type?: "date" | "time" }[] = 
   { key: "outTime", label: "Out time", type: "time" }
 ];
 
+// Outlives the screen, so typing survives a tab switch. Closing the app clears it.
+const unsaved = new Map<string, BillDraft>();
+
+export const forgetUnsavedBills = () => unsaved.clear();
+
 function BillCard({
   event,
   saved,
@@ -35,8 +45,14 @@ function BillCard({
   onSave: (bill: MyBill) => void;
 }) {
   // Null until something is typed, so the boxes follow the event and synced edits.
-  const [edit, setEdit] = useState<BillDraft | null>(null);
-  const draft = edit ?? billDraft(event, saved);
+  const [edit, setState] = useState(() => unsaved.get(event.id) ?? null);
+  const current = billDraft(event, saved);
+  const draft = edit ? restoreDraft(current, edit) : current;
+  const setEdit = (next: BillDraft | null) => {
+    if (next) unsaved.set(event.id, next);
+    else unsaved.delete(event.id);
+    setState(next);
+  };
   const bad =
     isBadAmount(draft.myAmount) ||
     draft.members.some(member => isBadAmount(member.amount));
@@ -54,6 +70,9 @@ function BillCard({
       <summary>
         <span className="mb-title">
           <strong>{draft.eventName}</strong>
+          <em className={edit ? "mb-unsaved" : saved ? "mb-saved" : "mb-blank"}>
+            {edit ? "Unsaved" : saved ? "Saved" : "Not filled"}
+          </em>
           <small>
             {[draft.clientName, draft.date && formatDate(draft.date)]
               .filter(Boolean)
@@ -111,6 +130,24 @@ function BillCard({
               aria-invalid={isBadAmount(member.amount)}
               onChange={e => setMember(member.id, "amount", e.target.value)}
             />
+            {/* Drafts list members in the event's order. */}
+            {event.members[index].allocatedAmount > 0 &&
+              parseAllocation(member.amount) !== event.members[index].allocatedAmount && (
+                <button
+                  type="button"
+                  className="mb-fill"
+                  aria-label={`Fill member ${index + 1} with ${money(event.members[index].allocatedAmount)}`}
+                  onClick={() =>
+                    setMember(
+                      member.id,
+                      "amount",
+                      String(event.members[index].allocatedAmount)
+                    )
+                  }
+                >
+                  Allocated {money(event.members[index].allocatedAmount)} · Use
+                </button>
+              )}
           </div>
         ))}
 
@@ -156,9 +193,12 @@ export default function MyBills({
   bills: MyBill[];
   onSave: (bill: MyBill) => void;
 }) {
+  const [query, setQuery] = useState("");
   const events = billEvents(distributions, transactions);
 
-  if (events.length === 0) {
+  const settled = settledEvents(distributions, bills, events);
+
+  if (events.length === 0 && settled.length === 0) {
     return (
       <EmptyState
         icon={<ReceiptText size={28} strokeWidth={1.5} />}
@@ -168,17 +208,61 @@ export default function MyBills({
     );
   }
 
+  const savedFor = (id: string) => bills.find(bill => bill.id === id);
+  const needle = query.trim().toLowerCase();
+  const matches = (event: CashDistribution) => {
+    const text = billDraft(event, savedFor(event.id));
+    return [text.eventName, text.clientName, text.location].some(value =>
+      value.toLowerCase().includes(needle)
+    );
+  };
+  const shown = events.filter(matches);
+  const shownSettled = settled.filter(matches);
+  const card = (event: CashDistribution) => (
+    <BillCard key={event.id} event={event} saved={savedFor(event.id)} onSave={onSave} />
+  );
+  const savedTotal = sumMoney(
+    events.map(event => {
+      const bill = savedFor(event.id);
+      return bill ? billTotal(bill) : 0;
+    })
+  );
+
   return (
     <div className="mb-list">
-      {events.map(event => (
-        <BillCard
-          key={event.id}
-          event={event}
-          saved={bills.find(bill => bill.id === event.id)}
-          onSave={onSave}
-        />
-      ))}
-      <BillExportCard events={events} bills={bills} />
+      <BillExportCard events={events} settled={settled} bills={bills} />
+      <p className="mb-overview">
+        <span>
+          {needle ? `${shown.length} of ${events.length}` : events.length}{" "}
+          {events.length === 1 ? "bill" : "bills"}
+        </span>
+        <span>
+          Saved total <strong>{money(savedTotal)}</strong>
+        </span>
+      </p>
+      <input
+        type="search"
+        className="mb-search"
+        aria-label="Search bills"
+        placeholder="Search event, client or location"
+        value={query}
+        onChange={e => setQuery(e.target.value)}
+      />
+      {shown.length === 0 && (
+        <p className="mb-none">
+          {needle ? "No open bills match your search." : "No open bills."}
+        </p>
+      )}
+      {shown.map(card)}
+      {settled.length > 0 && (
+        <details className="mb-settled">
+          <summary>
+            Settled ({needle ? `${shownSettled.length} of ` : ""}
+            {settled.length})
+          </summary>
+          <div className="mb-list">{shownSettled.map(card)}</div>
+        </details>
+      )}
     </div>
   );
 }
