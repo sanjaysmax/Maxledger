@@ -1,6 +1,8 @@
 import type { CashDistribution, MyBill, Transaction } from "../../types";
 import { parseAllocation } from "../money/amountInput";
 import { sumMoney } from "../money/money";
+import { scopeEventsInPeriod, type ExportScope } from "./cashExportScope";
+import type { PeriodRange } from "../dates/periodRange";
 import { compareByExpectedDate, eventPending } from "./distributionMath";
 import { walletDue } from "./walletPayment";
 
@@ -130,4 +132,36 @@ export function draftToBill(
   if (myAmount !== null) bill.myAmount = myAmount;
 
   return bill;
+}
+
+/**
+ * The bills to export. It filters on what each bill shows, so a saved client
+ * name or date counts, not only the event's.
+ */
+export function scopeBills(
+  events: CashDistribution[],
+  bills: MyBill[],
+  scope: ExportScope,
+  period: PeriodRange | null
+): { drafts: BillDraft[]; label: string } {
+  const shown = events.map(event => {
+    const saved = bills.find(bill => bill.id === event.id);
+
+    return {
+      ...event,
+      clientName: saved?.clientName || event.clientName,
+      eventAttendedDate: saved?.date || event.eventAttendedDate
+    };
+  });
+  const picked = scopeEventsInPeriod(shown, scope, period);
+
+  return {
+    drafts: picked.events.map(event =>
+      billDraft(
+        event,
+        bills.find(bill => bill.id === event.id)
+      )
+    ),
+    label: picked.label === "All events" ? "All bills" : picked.label
+  };
 }
