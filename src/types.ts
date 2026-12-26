@@ -202,6 +202,31 @@ export interface CashDistribution {
   updatedAt: number;
 }
 
+/** One member's line on a bill. `id` is the event member's id. */
+export interface MyBillMember {
+  id: string;
+  name?: string;
+  amount?: number;
+}
+
+/**
+ * My Bills: what was typed for one event, used only for the bill PDF.
+ * `id` is the event's id. A missing text field follows the event.
+ */
+export interface MyBill {
+  id: string;
+  clientName?: string;
+  eventName?: string;
+  location?: string;
+  date?: string;
+  inTime?: string;
+  outTime?: string;
+  myAmount?: number;
+  members: MyBillMember[];
+  createdAt: number;
+  updatedAt: number;
+}
+
 export type DashboardWidgetId = "balance" | "recent" | "pending";
 
 export interface DashboardPreferences {
@@ -223,6 +248,8 @@ export interface AppData {
   /** Undefined until first used; then clients already on events are added. */
   eventClients?: EventClient[];
   cashDistributions?: CashDistribution[];
+  /** Undefined until a bill is saved. Never affects money in the ledger. */
+  myBills?: MyBill[];
   /** Undefined in data saved before recurring entries existed. */
   recurringEntries?: RecurringEntry[];
   deletedTransactionIds?: string[];
