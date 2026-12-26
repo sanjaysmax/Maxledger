@@ -60,12 +60,16 @@ function Chips({
 
 /** Exports several bills as one PDF. Unsaved typing is not included. */
 export default function BillExportCard({
-  events,
+  events: open,
+  settled,
   bills
 }: {
   events: CashDistribution[];
+  settled: CashDistribution[];
   bills: MyBill[];
 }) {
+  const [withSettled, setWithSettled] = useState(false);
+  const events = withSettled ? [...open, ...settled] : open;
   const [mode, setMode] = useState<ExportScopeMode>("all");
   const [categories, setCategories] = useState<string[]>([]);
   const [clients, setClients] = useState<string[]>([]);
@@ -95,13 +99,26 @@ export default function BillExportCard({
   }
 
   return (
-    <section className="cash-section" id="cash-export" aria-labelledby="mb-export-title">
-      <h3 id="mb-export-title">Export</h3>
+    <details className="cash-section" id="cash-export">
+      <summary className="mb-export-title">Export bills</summary>
       <div className="cash-muted" style={{ marginBottom: 12 }}>
         Download the listed bills as one PDF. Save edits first.
       </div>
 
       <div className="cash-form-grid" style={{ marginBottom: 12 }}>
+        {settled.length > 0 && (
+          <div className="cash-field">
+            <label className="cash-check">
+              <input
+                type="checkbox"
+                checked={withSettled}
+                onChange={e => setWithSettled(e.target.checked)}
+              />{" "}
+              Include settled bills
+            </label>
+          </div>
+        )}
+
         <div className="cash-field">
           <label htmlFor="mb-export-scope">Export</label>
           <select
@@ -205,6 +222,6 @@ export default function BillExportCard({
           Export bills PDF
         </button>
       </div>
-    </section>
+    </details>
   );
 }
