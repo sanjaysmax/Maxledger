@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { billTotal } from "../cash/myBills";
+import { billTotal, scopeBills } from "../cash/myBills";
 import { mergeData } from "./dataMerge";
 import { saveMyBill } from "./ledgerChanges";
 import { decodeLedger, encodeLedger } from "./ledgerFormat";
@@ -84,5 +84,39 @@ describe("My Bills saved data", () => {
 
     expect(after.myBills).toEqual([bill({ myAmount: 7, updatedAt: 50 })]);
     expect({ ...after, myBills: before.myBills }).toEqual(before);
+  });
+});
+
+describe("My Bills export scope", () => {
+  const event = (id: string, date: string) => ({
+    id,
+    eventName: id,
+    clientName: "Asha",
+    category: "Wedding",
+    eventAttendedDate: date,
+    totalAmount: 0,
+    members: [],
+    createdAt: 1,
+    updatedAt: 1
+  });
+  const events = [event("e1", "2026-12-01"), event("e2", "2026-12-20")];
+  const bills = [bill({ clientName: "Ravi", date: "2026-11-05" })];
+
+  it("filters on the saved client name and date", () => {
+    const byClient = scopeBills(
+      events,
+      bills,
+      { mode: "client", category: "", memberId: "", clients: ["Ravi"] },
+      null
+    );
+    expect(byClient.drafts.map(item => item.eventName)).toEqual(["e1"]);
+
+    const inDecember = scopeBills(
+      events,
+      bills,
+      { mode: "all", category: "", memberId: "" },
+      { from: "2026-12-01", to: "2026-12-31", label: "December", invalid: false }
+    );
+    expect(inDecember.drafts.map(item => item.eventName)).toEqual(["e2"]);
   });
 });
