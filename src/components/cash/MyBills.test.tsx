@@ -8,7 +8,10 @@ import {
   unmountAll
 } from "../../testing/render";
 import MyBills from "./MyBills";
+import { exportMyBill } from "../../services/exports/myBillPdf";
 import type { CashDistribution, MyBill } from "../../types";
+
+vi.mock("../../services/exports/myBillPdf", () => ({ exportMyBill: vi.fn() }));
 
 afterEach(unmountAll);
 
@@ -99,6 +102,27 @@ describe("MyBills screen", () => {
     enter("My payment", "-5");
     expect(document.querySelector("[role=alert]")).toBeTruthy();
     expect(buttonNamed("Save bill")?.disabled).toBe(true);
+  });
+
+  it("exports the event's text for a cleared box, without saving", async () => {
+    const onSave = vi.fn();
+    render(
+      <MyBills
+        distributions={[event("open", 0)]}
+        transactions={[]}
+        bills={[]}
+        onSave={onSave}
+      />
+    );
+
+    enter("Client name", "");
+    enter("My payment", "50");
+    await click(buttonNamed("Export PDF"));
+
+    expect(vi.mocked(exportMyBill)).toHaveBeenCalledWith(
+      expect.objectContaining({ clientName: "Asha", myAmount: "50" })
+    );
+    expect(onSave).not.toHaveBeenCalled();
   });
 
   it("has an empty state", () => {
