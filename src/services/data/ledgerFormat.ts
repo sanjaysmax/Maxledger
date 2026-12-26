@@ -58,6 +58,10 @@ function mapMoney(data: Obj, change: (n: number) => number): Obj {
         receipts: mapList<Obj>(next.receipts, receipt => money(receipt, "amount"))
       };
     }),
+    myBills: mapList<Obj>(data.myBills, bill => ({
+      ...money(bill, "myAmount"),
+      members: mapList<Obj>(bill.members, member => money(member, "amount"))
+    })),
     cashDistributions: mapList<Obj>(data.cashDistributions, event => ({
       ...event,
       members: mapList<Obj>(event.members, member => ({
@@ -79,6 +83,7 @@ export function encodeLedger<T>(data: T): T {
     "budgets",
     "pendingPayments",
     "cashDistributions",
+    "myBills",
     "transactions",
     "recurringEntries"
   ]) {
@@ -114,6 +119,7 @@ export function decodeLedger(stored: unknown): unknown {
     "budgets",
     "pendingPayments",
     "cashDistributions",
+    "myBills",
     "transactions",
     "recurringEntries"
   ]) {
