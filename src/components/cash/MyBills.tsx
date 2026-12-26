@@ -11,6 +11,7 @@ import {
   type BillTextField
 } from "../../services/cash/myBills";
 import { formatDate, money } from "../../services/money/format";
+import { exportMyBill } from "../../services/exports/myBillPdf";
 import { showToast } from "../../services/ui/toast";
 import type { CashDistribution, MyBill, Transaction } from "../../types";
 
@@ -125,6 +126,14 @@ function BillCard({
 
         <button type="submit" className="mb-save" disabled={!edit || bad}>
           Save bill
+        </button>
+        <button
+          type="button"
+          className="mb-export"
+          disabled={bad}
+          onClick={() => void exportMyBill(draft)}
+        >
+          Export PDF
         </button>
       </form>
     </details>
