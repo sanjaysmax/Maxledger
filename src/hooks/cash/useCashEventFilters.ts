@@ -9,7 +9,7 @@ import {
 } from "../../services/cash/distributionMath";
 import { matchesCategoryFilter, NO_CATEGORY } from "../../services/cash/eventCategories";
 import { formatDate } from "../../services/money/format";
-import { walletDue } from "../../services/cash/walletPayment";
+import { waitingEventIds } from "../../services/cash/myBills";
 import type { CashDistribution, TeamMember, Transaction } from "../../types";
 
 interface FilterValues {
@@ -101,14 +101,10 @@ export function useCashEventFilters({
   }
 
   // Events where money I paid from my wallet has not come back yet.
-  const waiting = useMemo(() => {
-    const wallet = transactions.filter(item => item.walletPaymentId);
-    return new Set(
-      distributions
-        .filter(event => walletDue(event, wallet).length > 0)
-        .map(event => event.id)
-    );
-  }, [distributions, transactions]);
+  const waiting = useMemo(
+    () => waitingEventIds(distributions, transactions),
+    [distributions, transactions]
+  );
 
   const filteredEvents = useMemo(
     () =>
