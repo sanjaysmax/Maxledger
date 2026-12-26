@@ -7,13 +7,16 @@ import {
   type as typeInto,
   unmountAll
 } from "../../testing/render";
-import MyBills from "./MyBills";
+import MyBills, { forgetUnsavedBills } from "./MyBills";
 import { exportMyBill } from "../../services/exports/myBillPdf";
 import type { CashDistribution, MyBill } from "../../types";
 
 vi.mock("../../services/exports/myBillPdf", () => ({ exportMyBill: vi.fn() }));
 
-afterEach(unmountAll);
+afterEach(() => {
+  unmountAll();
+  forgetUnsavedBills();
+});
 
 const event = (id: string, paid: number): CashDistribution => ({
   id,
@@ -123,6 +126,99 @@ describe("MyBills screen", () => {
       expect.objectContaining({ clientName: "Asha", myAmount: "50" })
     );
     expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("keeps unsaved typing when the screen is left and reopened", async () => {
+    const view = () => (
+      <MyBills
+        distributions={[event("open", 0)]}
+        transactions={[]}
+        bills={[]}
+        onSave={vi.fn()}
+      />
+    );
+    render(view());
+    enter("My payment", "75");
+    unmountAll();
+    render(view());
+
+    expect(field("My payment")?.value).toBe("75");
+    expect(document.querySelector(".mb-unsaved")).toBeTruthy();
+
+    await click(buttonNamed("Save bill"));
+    expect(document.querySelector(".mb-unsaved")).toBeNull();
+  });
+
+  it("shows the count, saved total and status, and searches", () => {
+    render(
+      <MyBills
+        distributions={[event("open", 0), event("next", 0)]}
+        transactions={[]}
+        bills={[{ id: "open", myAmount: 100, members: [], createdAt: 1, updatedAt: 1 }]}
+        onSave={vi.fn()}
+      />
+    );
+    const overview = () => document.querySelector(".mb-overview")?.textContent;
+
+    expect(overview()).toContain("2 bills");
+    expect(overview()).toContain("₹100");
+    expect(document.querySelector(".mb-saved")).toBeTruthy();
+    expect(document.querySelector(".mb-blank")).toBeTruthy();
+
+    typeInto(document.querySelector("input[type=search]"), "NEXT");
+    expect(titles()).toEqual(["Event next"]);
+    expect(overview()).toContain("1 of 2 bills");
+
+    typeInto(document.querySelector("input[type=search]"), "zzz");
+    expect(document.body.textContent).toContain("No open bills match your search.");
+  });
+
+  it("fills a member's allocated amount with one tap, saving nothing", async () => {
+    const onSave = vi.fn();
+    render(
+      <MyBills
+        distributions={[event("open", 0)]}
+        transactions={[]}
+        bills={[]}
+        onSave={onSave}
+      />
+    );
+
+    await click(buttonNamed("Fill member 1 with ₹500"));
+    expect(field("Member 1 amount")?.value).toBe("500");
+    expect(document.querySelector(".mb-fill")).toBeNull();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("puts Export first, closed", () => {
+    render(
+      <MyBills
+        distributions={[event("open", 0)]}
+        transactions={[]}
+        bills={[]}
+        onSave={vi.fn()}
+      />
+    );
+
+    const first = document.querySelector(".mb-list")?.firstElementChild;
+    expect(first?.id).toBe("cash-export");
+    expect((first as HTMLDetailsElement).open).toBe(false);
+  });
+
+  it("keeps a saved bill under Settled once the event is paid", () => {
+    render(
+      <MyBills
+        distributions={[event("done", 500), event("never", 500)]}
+        transactions={[]}
+        bills={[{ id: "done", members: [], createdAt: 1, updatedAt: 1 }]}
+        onSave={vi.fn()}
+      />
+    );
+
+    expect(document.querySelector(".mb-settled summary")?.textContent).toBe(
+      "Settled (1)"
+    );
+    expect(titles()).toEqual(["Event done"]);
   });
 
   it("has an empty state", () => {
