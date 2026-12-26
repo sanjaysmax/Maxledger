@@ -92,7 +92,17 @@
   font-weight: 700;
 }
 
-.mb-save:disabled {
+.mb-export {
+  min-height: var(--tap-min);
+  border: 1px solid var(--green);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--green);
+  font-weight: 700;
+}
+
+.mb-save:disabled,
+.mb-export:disabled {
   opacity: 0.5;
 }
 
