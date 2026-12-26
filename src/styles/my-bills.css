@@ -1,0 +1,101 @@
+/* My Bills: one card per event, opened to edit. */
+.mb-list {
+  display: grid;
+  gap: 12px;
+}
+
+.mb-bill {
+  padding: 14px;
+}
+
+.mb-bill summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--tap-min);
+  cursor: pointer;
+}
+
+.mb-title {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mb-title small,
+.mb-bill label {
+  color: var(--muted);
+}
+
+.mb-sum,
+.mb-total strong {
+  color: var(--green);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.mb-bill form,
+.mb-bill label {
+  display: grid;
+  gap: 6px;
+}
+
+.mb-bill form {
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.mb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.mb-member {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 8px;
+}
+
+.mb-bill input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+
+.mb-bill input[aria-invalid="true"],
+.mb-error {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.mb-total {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+}
+
+.mb-save {
+  min-height: var(--tap-min);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--green);
+  color: var(--bg);
+  font-weight: 700;
+}
+
+.mb-save:disabled {
+  opacity: 0.5;
+}
+
+.mb-grid label:nth-child(-n + 3) {
+  grid-column: 1 / -1;
+}
