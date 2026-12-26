@@ -51,6 +51,20 @@ export function billEvents(
     .sort((a, b) => compareByExpectedDate(a, b, waiting));
 }
 
+/** Events with a saved bill that no longer have an open one, newest first. */
+export function settledEvents(
+  events: CashDistribution[],
+  bills: MyBill[],
+  open: CashDistribution[]
+): CashDistribution[] {
+  const saved = new Set(bills.map(bill => bill.id));
+  const unsettled = new Set(open.map(event => event.id));
+
+  return events
+    .filter(event => saved.has(event.id) && !unsettled.has(event.id))
+    .sort((a, b) => (b.eventAttendedDate || "").localeCompare(a.eventAttendedDate || ""));
+}
+
 const eventText = (event: CashDistribution): Record<BillTextField, string> => ({
   clientName: event.clientName || "",
   eventName: event.eventName,
@@ -83,6 +97,14 @@ export function billDraft(event: CashDistribution, saved?: MyBill): BillDraft {
     })
   };
 }
+
+/** A kept draft laid over the current one, so a member added since still shows. */
+export const restoreDraft = (current: BillDraft, kept: BillDraft): BillDraft => ({
+  ...kept,
+  members: current.members.map(
+    member => kept.members.find(line => line.id === member.id) ?? member
+  )
+});
 
 /** True when something is typed that is not a usable amount. */
 export const isBadAmount = (text: string): boolean =>
