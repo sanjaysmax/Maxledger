@@ -20,6 +20,7 @@ import {
   makePaymentChecker,
   readDeletedAt
 } from "./restoreChecks";
+import { checkMyBill } from "./restoreBillChecks";
 
 /**
  * Backup validation.
@@ -103,6 +104,11 @@ export function validateAppData(raw: unknown): ValidatedBackup {
     makeDistributionChecker(issues)
   );
 
+  const myBills =
+    raw.myBills === undefined
+      ? undefined
+      : collect("Bill", raw.myBills, issues, checkMyBill);
+
   // Old backups have no recurring list: leave it undefined, as it was.
   const recurringEntries =
     raw.recurringEntries === undefined
@@ -163,6 +169,7 @@ export function validateAppData(raw: unknown): ValidatedBackup {
     eventCategories,
     eventClients,
     cashDistributions,
+    ...(myBills ? { myBills } : {}),
     ...(recurringEntries ? { recurringEntries } : {}),
     deletedTransactionIds,
     ...(deletedAt ? { deletedAt } : {}),
