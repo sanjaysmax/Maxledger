@@ -127,11 +127,14 @@ function BillCard({
         <button type="submit" className="mb-save" disabled={!edit || bad}>
           Save bill
         </button>
+        {/* A cleared text box follows the event in the PDF, as it does on saving. */}
         <button
           type="button"
           className="mb-export"
           disabled={bad}
-          onClick={() => void exportMyBill(draft)}
+          onClick={() =>
+            void exportMyBill(billDraft(event, draftToBill(event, draft, 0)))
+          }
         >
           Export PDF
         </button>
