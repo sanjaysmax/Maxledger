@@ -68,28 +68,38 @@ export function drawMyBill(w: PdfWriter, draft: BillDraft): void {
   w.amountBlock("Total Bill", bill.total, "#effaf4");
 }
 
-export function buildMyBillHtml(draft: BillDraft): string {
+function billHtml(draft: BillDraft): string {
   const bill = billContent(draft);
   const panel = (title: string, content: string) =>
     `<section class="panel"><div class="panel-heading"><div><h2>${title}</h2></div></div>${content}</section>`;
 
+  return [
+    bannerHeader(`My Bill · ${today()}`),
+    ...bill.details.map(([label, value]) => panel(label, `<p>${escapeHtml(value)}</p>`)),
+    panel(
+      "Team Members and Individual Payments",
+      table({
+        headers: ["Name", "Amount"],
+        rows: bill.people.map(line => row(line.map(escapeHtml))).join("")
+      })
+    ),
+    panel("Total Bill", `<p><strong>${escapeHtml(bill.total)}</strong></p>`)
+  ].join("");
+}
+
+export function buildMyBillHtml(...drafts: BillDraft[]): string {
   return htmlDocument({
     title: "My Bill",
     theme: "navy",
-    body: [
-      bannerHeader(`My Bill · ${today()}`),
-      ...bill.details.map(([label, value]) =>
-        panel(label, `<p>${escapeHtml(value)}</p>`)
-      ),
-      panel(
-        "Team Members and Individual Payments",
-        table({
-          headers: ["Name", "Amount"],
-          rows: bill.people.map(line => row(line.map(escapeHtml))).join("")
-        })
-      ),
-      panel("Total Bill", `<p><strong>${escapeHtml(bill.total)}</strong></p>`)
-    ].join("")
+    body: drafts.map(billHtml).join("")
+  });
+}
+
+/** Each bill starts on its own page. */
+export function drawMyBills(w: PdfWriter, drafts: BillDraft[]): void {
+  drafts.forEach((draft, index) => {
+    if (index > 0) w.newPage();
+    drawMyBill(w, draft);
   });
 }
 
@@ -105,5 +115,20 @@ export async function exportMyBill(draft: BillDraft): Promise<void> {
   } catch (error) {
     console.error("My Bill export failed:", error);
     showToast("Unable to create the bill PDF. Please try again.");
+  }
+}
+
+/** One PDF holding every picked bill. */
+export async function exportMyBills(drafts: BillDraft[], label: string): Promise<void> {
+  try {
+    await savePdfDocument(
+      `My-Bills-${fileSafe(label)}-${today()}.pdf`,
+      "ledger",
+      writer => drawMyBills(writer, drafts),
+      () => buildMyBillHtml(...drafts)
+    );
+  } catch (error) {
+    console.error("My Bills export failed:", error);
+    showToast("Unable to create the bills PDF. Please try again.");
   }
 }
