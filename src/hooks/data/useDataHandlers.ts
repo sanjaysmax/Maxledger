@@ -26,7 +26,8 @@ import type {
   PendingPayment,
   RecurringEntry,
   TeamMember,
-  Transaction
+  Transaction,
+  MyBill
 } from "../../types";
 
 type PendingEditChanges = Parameters<typeof applyPendingEdit>[2];
@@ -226,6 +227,12 @@ export function useDataHandlers({
     setData(current => skipOccurrence(current, entryId, dueDate, now));
   }
 
+  function handleSaveMyBill(bill: MyBill) {
+    const now = Date.now();
+
+    setData(current => ledger.saveMyBill(current, bill, now));
+  }
+
   function handleDashboardPreferences(preferences: DashboardPreferences) {
     setData(current => ledger.changeDashboardPreferences(current, preferences));
   }
@@ -258,6 +265,7 @@ export function useDataHandlers({
     handleRecurringConfirm,
     handleRecurringSkip,
     handleDashboardPreferences,
+    handleSaveMyBill,
     handleReceive
   };
 }
