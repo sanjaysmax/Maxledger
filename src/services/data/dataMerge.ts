@@ -547,6 +547,11 @@ export function mergeData(
         deletedIds
       )
     ),
+    // Not filtered by deleted ids: a bill's id is its event's id.
+    myBills:
+      local.myBills === undefined && cloud.myBills === undefined
+        ? undefined
+        : mergeRecords(local.myBills || [], cloud.myBills || []),
     // Left undefined when neither side has any, so old data stays unchanged.
     recurringEntries:
       local.recurringEntries === undefined && cloud.recurringEntries === undefined
