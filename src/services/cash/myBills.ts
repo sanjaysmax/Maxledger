@@ -1,6 +1,133 @@
-import type { MyBill } from "../../types";
+import type { CashDistribution, MyBill, Transaction } from "../../types";
+import { parseAllocation } from "../money/amountInput";
 import { sumMoney } from "../money/money";
+import { compareByExpectedDate, eventPending } from "./distributionMath";
+import { walletDue } from "./walletPayment";
+
+const TEXT_FIELDS = [
+  "clientName",
+  "eventName",
+  "location",
+  "date",
+  "inTime",
+  "outTime"
+] as const;
+
+export type BillTextField = (typeof TEXT_FIELDS)[number];
+
+/** A bill as it sits in the input boxes. */
+export type BillDraft = Record<BillTextField, string> & {
+  myAmount: string;
+  members: { id: string; name: string; amount: string }[];
+};
 
 /** My payment plus every member's amount. A blank amount counts as nothing. */
 export const billTotal = (bill: Pick<MyBill, "myAmount" | "members">): number =>
   sumMoney([bill.myAmount, ...bill.members.map(member => member.amount)]);
+
+/** Events where money I paid from my wallet has not come back yet. */
+export function waitingEventIds(
+  events: CashDistribution[],
+  transactions: Transaction[]
+): Set<string> {
+  const wallet = transactions.filter(item => item.walletPaymentId);
+
+  return new Set(
+    events.filter(event => walletDue(event, wallet).length > 0).map(event => event.id)
+  );
+}
+
+/** The events that have a bill: a member is unpaid, or wallet money is still due. */
+export function billEvents(
+  events: CashDistribution[],
+  transactions: Transaction[]
+): CashDistribution[] {
+  const waiting = waitingEventIds(events, transactions);
+
+  return events
+    .filter(event => eventPending(event) > 0 || waiting.has(event.id))
+    .sort((a, b) => compareByExpectedDate(a, b, waiting));
+}
+
+const eventText = (event: CashDistribution): Record<BillTextField, string> => ({
+  clientName: event.clientName || "",
+  eventName: event.eventName,
+  location: event.location || "",
+  date: event.eventAttendedDate || "",
+  inTime: event.inTime || "",
+  outTime: event.outTime || ""
+});
+
+const amountText = (amount?: number): string =>
+  amount === undefined ? "" : String(amount);
+
+/** What the boxes show: the saved edit, else the event's text. Amounts start blank. */
+export function billDraft(event: CashDistribution, saved?: MyBill): BillDraft {
+  const source = eventText(event);
+
+  for (const field of TEXT_FIELDS) source[field] = saved?.[field] || source[field];
+
+  return {
+    ...source,
+    myAmount: amountText(saved?.myAmount),
+    members: event.members.map(member => {
+      const line = saved?.members.find(item => item.id === member.id);
+
+      return {
+        id: member.id,
+        name: line?.name || member.memberName,
+        amount: amountText(line?.amount)
+      };
+    })
+  };
+}
+
+/** True when something is typed that is not a usable amount. */
+export const isBadAmount = (text: string): boolean =>
+  text.trim() !== "" && parseAllocation(text) === null;
+
+export const draftTotal = (draft: BillDraft): number =>
+  billTotal({
+    myAmount: parseAllocation(draft.myAmount) ?? undefined,
+    members: draft.members.map(member => ({
+      id: member.id,
+      amount: parseAllocation(member.amount) ?? undefined
+    }))
+  });
+
+/** The record to save. Text that matches the event is left out, so it keeps following it. */
+export function draftToBill(
+  event: CashDistribution,
+  draft: BillDraft,
+  createdAt: number
+): MyBill {
+  const source = eventText(event);
+  const bill: MyBill = {
+    id: event.id,
+    createdAt,
+    updatedAt: createdAt,
+    members: draft.members.map(line => {
+      const name = line.name.trim();
+      const amount = parseAllocation(line.amount);
+      const original = event.members.find(member => member.id === line.id)?.memberName;
+
+      return {
+        id: line.id,
+        ...(name && name !== original ? { name } : {}),
+        ...(amount === null ? {} : { amount })
+      };
+    })
+  };
+
+  for (const field of TEXT_FIELDS) {
+    const value = draft[field].trim();
+
+    if (value && value !== source[field]) bill[field] = value;
+  }
+
+  const myAmount = parseAllocation(draft.myAmount);
+
+  if (myAmount !== null) bill.myAmount = myAmount;
+
+  return bill;
+}
