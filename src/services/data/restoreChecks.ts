@@ -43,7 +43,7 @@ export function finiteNumber(value: unknown): value is number {
 }
 
 /** A stored amount: a real number, not negative, and within the app limit. */
-function validAmount(value: unknown): value is number {
+export function validAmount(value: unknown): value is number {
   return finiteNumber(value) && value >= 0 && value <= MAX_AMOUNT;
 }
 
@@ -83,7 +83,7 @@ function readSubCategories(value: unknown): string[] | undefined {
 }
 
 /** Used to fill in a missing timestamp on an old backup. */
-function timestampOr(value: unknown, fallback: number): number {
+export function timestampOr(value: unknown, fallback: number): number {
   return finiteNumber(value) && value >= 0 ? value : fallback;
 }
 
