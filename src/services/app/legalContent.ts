@@ -13,7 +13,7 @@ export interface LegalDoc {
   sections: LegalSection[];
 }
 
-export const LEGAL_UPDATED = "18 December 2026";
+export const LEGAL_UPDATED = "27 December 2026";
 
 export const PRIVACY: LegalDoc = {
   id: "privacy",
@@ -33,7 +33,7 @@ export const PRIVACY: LegalDoc = {
         "- Your Google account name and email, only if you sign in with Google.",
         "- A welcome email, only the first time a Google account signs in: one email to the address on your Google sign-in, using your first name. We keep a record that it was sent (your account id and the time) so it is not sent twice. It is never marketing and never goes to anyone else.",
         "- Problem reports you send: your email, the report type, your message and the platform (for example Android).",
-        "- Crash reports, in the installed app only: a cleaned error message and the code location. They never contain your ledger data or your user id.",
+        "- Crash reports, in the installed app only, on by default (you can turn them off in Settings): a cleaned error message and the code location. They never contain your ledger data or your user id.",
         "- App settings on your phone: app lock, reminder times, motion and crash-report choices."
       ]
     },
