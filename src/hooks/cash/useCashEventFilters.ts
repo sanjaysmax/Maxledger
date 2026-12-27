@@ -1,4 +1,10 @@
-import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import {
+  useDeferredValue,
+  useMemo,
+  useState,
+  type Dispatch,
+  type SetStateAction
+} from "react";
 import { useFields, type SetField } from "./useFields";
 import {
   eventPaid,
@@ -60,6 +66,9 @@ export function useCashEventFilters({
     category: categoryFilter,
     sort: eventSort
   } = values;
+  // The box updates at once; the event cards follow a moment later, so typing
+  // stays smooth on a slower phone.
+  const deferredSearch = useDeferredValue(eventSearch);
 
   const activeFilters: { key: string; label: string; clear: () => void }[] = [];
 
@@ -109,7 +118,7 @@ export function useCashEventFilters({
   const filteredEvents = useMemo(
     () =>
       distributions.filter(event => {
-        const query = eventSearch.trim().toLowerCase();
+        const query = deferredSearch.trim().toLowerCase();
 
         const matchesName =
           !query ||
@@ -138,7 +147,7 @@ export function useCashEventFilters({
       }),
     [
       distributions,
-      eventSearch,
+      deferredSearch,
       filterDate,
       paymentFilter,
       teamFilter,
