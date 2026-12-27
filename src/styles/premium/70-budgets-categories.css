@@ -621,3 +621,14 @@
 :root[data-motion="reduced"] .app-shell .category-manager.cm7 button:active {
   transform: none;
 }
+
+/* Very narrow phones: the decorative icon gives its room to the month. */
+@media (max-width: 360px) {
+  .app-shell .budget-page.bm7 .bm-month-nav .budget-month-picker {
+    padding: 0 var(--space-2);
+  }
+
+  .app-shell .budget-page.bm7 .bm-month-nav .budget-month-picker > svg {
+    display: none;
+  }
+}
