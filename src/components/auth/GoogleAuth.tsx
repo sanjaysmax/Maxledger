@@ -1,10 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { signInWithGoogle } from "../../services/cloud/account";
 import BrandMark from "../shared/BrandMark";
 import LegalScreen from "../shared/LegalScreen";
 import type { LegalDocId } from "../../services/app/legalContent";
 import TechText from "./TechText";
+import {
+  redirectErrorMessage,
+  signInErrorMessage
+} from "../../services/cloud/signupLimit";
 
 interface Props {
   /** Open the app without signing in. Data stays on this device. */
@@ -13,7 +17,9 @@ interface Props {
 
 export default function GoogleAuth({ onGuest }: Props) {
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() =>
+    redirectErrorMessage(window.location.search, window.location.hash)
+  );
   const [legal, setLegal] = useState<LegalDocId | null>(null);
   // The canvas cannot read CSS variables, so resolve the green token once.
   const [accent] = useState(
@@ -21,6 +27,14 @@ export default function GoogleAuth({ onGuest }: Props) {
       getComputedStyle(document.documentElement).getPropertyValue("--green").trim() ||
       "#42df98"
   );
+
+  // Remove a returned sign-in error from the address, so a reload is clean.
+  useEffect(() => {
+    if (redirectErrorMessage(window.location.search, window.location.hash)) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, []);
+
   async function handleSignIn() {
     setLoading(true);
     setError("");
@@ -29,7 +43,7 @@ export default function GoogleAuth({ onGuest }: Props) {
       await signInWithGoogle();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Sign-in failed.";
-      setError(message);
+      setError(signInErrorMessage(message));
     } finally {
       setLoading(false);
     }
