@@ -9,6 +9,14 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
+      // The legal pages are published with the web app, at /privacy.html and so on.
+      input: {
+        main: "index.html",
+        privacy: "privacy.html",
+        terms: "terms.html",
+        cookies: "cookies.html",
+        refunds: "refunds.html"
+      },
       output: {
         // Libraries that rarely change get their own files, so the main file
         // holds only the app. Only exact package folders are matched, and
