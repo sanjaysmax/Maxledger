@@ -825,3 +825,10 @@
 .analytics-page .an-chart-scroll :focus-visible {
   outline-offset: -2px;
 }
+
+/* Very narrow phones: half a row cannot hold a large amount, so stack. */
+@media (max-width: 360px) {
+  .analytics-page .an-flows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
