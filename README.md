@@ -118,6 +118,8 @@ numbers, a target.
      `0008_welcome_emails_grant.sql` lets the function write the table.
    - `0009_lock_source_id_archive.sql`: removes app users' access to the archive
      table left by `0003`. Run it even without the welcome email.
+   - `0011_signup_limit.sql`: stops new accounts after 100. People who already
+     have an account can still sign in.
 3. In Authentication > Providers, turn on Google. In Authentication > URL
    Configuration, add the web address the app runs on to the allowed redirect
    URLs. The web app signs in with `redirectTo: window.location.origin`.
