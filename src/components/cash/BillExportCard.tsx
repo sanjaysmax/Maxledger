@@ -246,7 +246,11 @@ export default function BillExportCard({
       )}
 
       <div className="cash-actions">
-        <button type="button" className="cash-button" onClick={runExport}>
+        <button
+          type="button"
+          className="cash-button cash-button-primary"
+          onClick={runExport}
+        >
           Export bills PDF
         </button>
       </div>
