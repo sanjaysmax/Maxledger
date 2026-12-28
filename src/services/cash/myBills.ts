@@ -1,8 +1,9 @@
 import type { CashDistribution, MyBill, PendingPayment, Transaction } from "../../types";
 import { parseAllocation } from "../money/amountInput";
 import { sumMoney } from "../money/money";
-import { scopeEventsInPeriod, type ExportScope } from "./cashExportScope";
-import type { PeriodRange } from "../dates/periodRange";
+import { splitClients } from "./clientList";
+import { NO_CLIENT, scopeEventsInPeriod, type ExportScope } from "./cashExportScope";
+import { eventsInRange, type PeriodRange } from "../dates/periodRange";
 import { compareByExpectedDate, eventPending } from "./distributionMath";
 import { walletDue } from "./walletPayment";
 import { remainingAmount } from "../pending/pendingMath";
@@ -71,6 +72,42 @@ export function unlinkedPending(
         remainingAmount(payment) > 0
     )
     .sort((a, b) => dateKey(a).localeCompare(dateKey(b)));
+}
+
+/** The date a pending payment is filtered by: the event date, else the expected date. */
+export const pendingDate = (payment: PendingPayment): string =>
+  payment.eventAttendedDate || payment.expectedDate;
+
+/**
+ * The pending payments to export with the bills. They have no event category,
+ * so a category export leaves them out.
+ */
+export function scopePending(
+  payments: PendingPayment[],
+  scope: ExportScope,
+  period: PeriodRange | null
+): PendingPayment[] {
+  if (scope.mode === "category") return [];
+
+  const dated = payments.map(payment => ({
+    payment,
+    eventAttendedDate: pendingDate(payment)
+  }));
+  const inPeriod = (period ? eventsInRange(dated, period) : dated).map(
+    item => item.payment
+  );
+
+  if (scope.mode !== "client") return inPeriod;
+
+  const wanted = new Set((scope.clients || []).map(name => name.toLowerCase()));
+
+  return inPeriod.filter(payment => {
+    const names = splitClients(payment.clientName);
+
+    return names.length === 0
+      ? wanted.has(NO_CLIENT)
+      : names.some(name => wanted.has(name.toLowerCase()));
+  });
 }
 
 /** Events with a saved bill that no longer have an open one, newest first. */
