@@ -163,6 +163,8 @@ export function drawMyBills(
   if (pending.length === 0) return;
   if (drafts.length > 0) w.newPage();
   drawPending(w, pending);
+  // The running header takes the last title, which would label bill pages wrongly.
+  if (drafts.length > 0) w.runningTitle = "My Bills";
 }
 
 /** Writes the bill as it shows on screen. It reads nothing else and saves nothing. */
