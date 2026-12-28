@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { scopeBills } from "../../services/cash/myBills";
+import { scopeBills, scopePending } from "../../services/cash/myBills";
 import { NO_CLIENT, type ExportScopeMode } from "../../services/cash/cashExportScope";
 import { NO_CATEGORY } from "../../services/cash/eventCategories";
 import { splitClients } from "../../services/cash/clientList";
@@ -7,7 +7,7 @@ import { computePeriodRange } from "../../services/dates/periodRange";
 import { exportMyBills } from "../../services/exports/myBillPdf";
 import { today } from "../../services/money/format";
 import { showToast } from "../../services/ui/toast";
-import type { CashDistribution, MyBill } from "../../types";
+import type { CashDistribution, MyBill, PendingPayment } from "../../types";
 
 /** The names found on the bills, sorted, with the "none" choice when a bill has none. */
 function choices(perBill: string[][], none: string): string[] {
@@ -62,14 +62,17 @@ function Chips({
 export default function BillExportCard({
   events: open,
   settled,
-  bills
+  bills,
+  pending
 }: {
   events: CashDistribution[];
   settled: CashDistribution[];
   bills: MyBill[];
+  pending: PendingPayment[];
 }) {
   const [withSettled, setWithSettled] = useState(false);
   const events = withSettled ? [...open, ...settled] : open;
+  const [withPending, setWithPending] = useState(true);
   const [mode, setMode] = useState<ExportScopeMode>("all");
   const [categories, setCategories] = useState<string[]>([]);
   const [clients, setClients] = useState<string[]>([]);
@@ -80,12 +83,9 @@ export default function BillExportCard({
   const period = custom
     ? computePeriodRange("custom", { day: "", month: "", year: "", from, to })
     : null;
-  const { drafts, label } = scopeBills(
-    events,
-    bills,
-    { mode, category: "", categories, memberId: "", clients },
-    period
-  );
+  const scope = { mode, category: "", categories, memberId: "", clients };
+  const { drafts, label } = scopeBills(events, bills, scope, period);
+  const due = withPending ? scopePending(pending, scope, period) : [];
   const needsChoice =
     (mode === "category" && categories.length === 0) ||
     (mode === "client" && clients.length === 0);
@@ -93,9 +93,11 @@ export default function BillExportCard({
   function runExport() {
     if (period?.invalid) return showToast("Choose a valid date range to export.");
     if (needsChoice) return showToast(`Pick at least one ${mode} to export.`);
-    if (drafts.length === 0) return showToast("No bills match this selection.");
+    if (drafts.length === 0 && due.length === 0) {
+      return showToast("No bills match this selection.");
+    }
 
-    void exportMyBills(drafts, label);
+    void exportMyBills(drafts, label, due);
   }
 
   return (
@@ -116,6 +118,24 @@ export default function BillExportCard({
               />{" "}
               Include settled bills
             </label>
+          </div>
+        )}
+
+        {pending.length > 0 && (
+          <div className="cash-field">
+            <label className="cash-check">
+              <input
+                type="checkbox"
+                checked={withPending}
+                onChange={e => setWithPending(e.target.checked)}
+              />{" "}
+              Include pending payments
+            </label>
+            {mode === "category" && (
+              <span className="cash-muted">
+                Pending payments have no event category, so they are left out.
+              </span>
+            )}
           </div>
         )}
 
@@ -151,11 +171,17 @@ export default function BillExportCard({
           <Chips
             title="Clients"
             options={choices(
-              events.map(event =>
-                splitClients(
-                  bills.find(bill => bill.id === event.id)?.clientName || event.clientName
-                )
-              ),
+              [
+                ...events.map(event =>
+                  splitClients(
+                    bills.find(bill => bill.id === event.id)?.clientName ||
+                      event.clientName
+                  )
+                ),
+                ...(withPending
+                  ? pending.map(payment => splitClients(payment.clientName))
+                  : [])
+              ],
               NO_CLIENT
             )}
             picked={clients}
@@ -211,8 +237,10 @@ export default function BillExportCard({
       ) : (
         !needsChoice && (
           <div className="cash-muted" style={{ marginBottom: 12 }}>
-            {drafts.length} {drafts.length === 1 ? "bill" : "bills"} will be exported (
-            {label}).
+            {drafts.length} {drafts.length === 1 ? "bill" : "bills"}
+            {due.length > 0 &&
+              ` and ${due.length} pending ${due.length === 1 ? "payment" : "payments"}`}{" "}
+            will be exported ({label}).
           </div>
         )
       )}
