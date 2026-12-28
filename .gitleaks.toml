@@ -9,7 +9,8 @@ useDefault = true
 [allowlist]
 description = "Public client keys (reviewed)"
 paths = [
-  '''src/services/cloud/supabaseConfig\.ts''',
+  # cloud/ is optional: the old path is still in git history.
+  '''src/services/(cloud/)?supabaseConfig\.ts''',
   # Deleted files, still in git history (gitleaks scans history). Keep these.
   '''src/services/legacyFirebase\.ts''',
   '''src/services/firebase\.ts''',
