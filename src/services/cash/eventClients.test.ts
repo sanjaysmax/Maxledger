@@ -3,6 +3,7 @@ import type { CashDistribution } from "../../types";
 import {
   countEventsByClient,
   ensureEventClients,
+  hideDeletedClients,
   renameClientOnEvents,
   stableClientId
 } from "./eventClients";
@@ -36,6 +37,21 @@ describe("ensureEventClients", () => {
       deletedTransactionIds: [stableClientId("Rao")]
     });
     expect(list).toEqual([]);
+  });
+});
+
+describe("hideDeletedClients", () => {
+  const gone = [stableClientId("Rao")];
+
+  it("takes out a deleted client and keeps the others", () => {
+    const [out] = hideDeletedClients([event("1", "Rao, Ram")], gone);
+    expect(out.clientName).toBe("Ram");
+  });
+
+  it("shows a client that was added again", () => {
+    const saved = [{ id: "b", name: "Rao", createdAt: 2, updatedAt: 2 }];
+    const [out] = hideDeletedClients([event("1", "Rao")], gone, saved);
+    expect(out.clientName).toBe("Rao");
   });
 });
 
