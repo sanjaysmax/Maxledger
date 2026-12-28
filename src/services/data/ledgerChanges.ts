@@ -8,7 +8,7 @@ import { withDeletedPayments } from "./dataMerge";
 import { withDeleted } from "./deletedIds";
 import { walletLeft } from "../cash/walletPayment";
 import { ensureEventCategories } from "../cash/eventCategories";
-import { ensureEventClients } from "../cash/eventClients";
+import { ensureEventClients, stableClientId } from "../cash/eventClients";
 import type {
   AppData,
   Budget,
@@ -125,12 +125,21 @@ export function changeClients(
   distributions: CashDistribution[],
   payments?: PendingPayment[]
 ): AppData {
+  const before = ensureEventClients(data);
+  const kept = new Set(clients.map(item => item.id));
+  // The name's own id too, or a name still on an event brings the client back.
+  const nameIds = before
+    .filter(item => !kept.has(item.id))
+    .map(item => stableClientId(item.name));
+
   return {
     ...data,
     eventClients: clients,
     cashDistributions: distributions,
     ...(payments ? { pendingPayments: payments } : {}),
-    deletedTransactionIds: withDeleted(data, ensureEventClients(data), clients)
+    deletedTransactionIds: [
+      ...new Set([...withDeleted(data, before, clients), ...nameIds])
+    ]
   };
 }
 
