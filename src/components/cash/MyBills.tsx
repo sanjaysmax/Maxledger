@@ -9,6 +9,7 @@ import {
   draftToBill,
   draftTotal,
   isBadAmount,
+  pendingDate,
   restoreDraft,
   settledEvents,
   unlinkedPending,
@@ -18,6 +19,7 @@ import {
 import { formatDate, money } from "../../services/money/format";
 import { parseAllocation } from "../../services/money/amountInput";
 import { sumMoney } from "../../services/money/money";
+import { splitClients } from "../../services/cash/clientList";
 import {
   PENDING_STATUS_LABELS,
   pendingStatusKey,
@@ -225,6 +227,9 @@ export default function MyBills({
   onSave: (bill: MyBill) => void;
 }) {
   const [query, setQuery] = useState("");
+  const [kind, setKind] = useState<"all" | "events" | "pending">("all");
+  const [client, setClient] = useState("");
+  const [month, setMonth] = useState("");
   const events = billEvents(distributions, transactions);
 
   const settled = settledEvents(distributions, bills, events);
@@ -243,21 +248,41 @@ export default function MyBills({
 
   const savedFor = (id: string) => bills.find(bill => bill.id === id);
   const needle = query.trim().toLowerCase();
+  const filtering = Boolean(needle || client || month);
+  const fits = (words: (string | undefined)[], clients = "", date = "") =>
+    words.some(value => (value || "").toLowerCase().includes(needle)) &&
+    (!client || splitClients(clients).some(name => name.toLowerCase() === client)) &&
+    date.startsWith(month);
   const matches = (event: CashDistribution) => {
     const text = billDraft(event, savedFor(event.id));
-    return [text.eventName, text.clientName, text.location].some(value =>
-      value.toLowerCase().includes(needle)
+    return fits(
+      [text.eventName, text.clientName, text.location],
+      text.clientName,
+      text.date
     );
   };
   const shown = events.filter(matches);
   const shownSettled = settled.filter(matches);
+  const shownPending = pending.filter(payment =>
+    fits(
+      [payment.customerName, payment.clientName, payment.location],
+      payment.clientName,
+      pendingDate(payment)
+    )
+  );
+  // Keyed in lower case, so one client written two ways is listed once.
+  const clientNames = new Map(
+    [
+      ...[...events, ...settled].map(
+        event => billDraft(event, savedFor(event.id)).clientName
+      ),
+      ...pending.map(payment => payment.clientName)
+    ]
+      .flatMap(splitClients)
+      .map(name => [name.toLowerCase(), name])
+  );
   const card = (event: CashDistribution) => (
     <BillCard key={event.id} event={event} saved={savedFor(event.id)} onSave={onSave} />
-  );
-  const shownPending = pending.filter(payment =>
-    [payment.customerName, payment.clientName, payment.location].some(value =>
-      (value || "").toLowerCase().includes(needle)
-    )
   );
   const savedTotal = sumMoney(
     events.map(event => {
@@ -268,16 +293,26 @@ export default function MyBills({
 
   return (
     <div className="mb-list">
-      <BillExportCard events={events} settled={settled} bills={bills} />
-      <p className="mb-overview">
-        <span>
-          {needle ? `${shown.length} of ${events.length}` : events.length}{" "}
-          {events.length === 1 ? "bill" : "bills"}
-        </span>
-        <span>
-          Saved total <strong>{money(savedTotal)}</strong>
-        </span>
-      </p>
+      <BillExportCard events={events} settled={settled} bills={bills} pending={pending} />
+      <div className="filter-tabs" role="group" aria-label="Show">
+        {(
+          [
+            ["all", "All"],
+            ["events", "Event bills"],
+            ["pending", "Pending"]
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            className={kind === value ? "filter-active" : ""}
+            aria-pressed={kind === value}
+            onClick={() => setKind(value)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <input
         type="search"
         className="mb-search"
@@ -286,18 +321,71 @@ export default function MyBills({
         value={query}
         onChange={e => setQuery(e.target.value)}
       />
-      {shown.length === 0 && (
+      <div className="mb-filters">
+        <label>
+          Client
+          <select value={client} onChange={e => setClient(e.target.value)}>
+            <option value="">All clients</option>
+            {[...clientNames]
+              .sort((a, b) => a[1].localeCompare(b[1]))
+              .map(([key, name]) => (
+                <option key={key} value={key}>
+                  {name}
+                </option>
+              ))}
+          </select>
+        </label>
+        <label>
+          Month
+          <input type="month" value={month} onChange={e => setMonth(e.target.value)} />
+        </label>
+      </div>
+      {filtering && (
+        <button
+          type="button"
+          className="mb-fill"
+          onClick={() => {
+            setQuery("");
+            setClient("");
+            setMonth("");
+          }}
+        >
+          Clear filters
+        </button>
+      )}
+      {kind !== "pending" && (
+        <>
+          <p className="mb-overview">
+            <span>
+              {filtering ? `${shown.length} of ${events.length}` : events.length}{" "}
+              {events.length === 1 ? "bill" : "bills"}
+            </span>
+            <span>
+              Saved total <strong>{money(savedTotal)}</strong>
+            </span>
+          </p>
+          {shown.length === 0 && (
+            <p className="mb-none">
+              {filtering ? "No open bills match your filters." : "No open bills."}
+            </p>
+          )}
+        </>
+      )}
+      {kind === "pending" && shownPending.length === 0 && (
         <p className="mb-none">
-          {needle ? "No open bills match your search." : "No open bills."}
+          {filtering
+            ? "No pending payments match your filters."
+            : "No unlinked pending payments."}
         </p>
       )}
-      {shown.map(card)}
-      {pending.length > 0 && (
+      {kind !== "pending" && shown.map(card)}
+      {kind !== "events" && pending.length > 0 && (
         <>
           <p className="mb-overview">
             <span>
               Pending payments (
-              {needle ? `${shownPending.length} of ${pending.length}` : pending.length})
+              {filtering ? `${shownPending.length} of ${pending.length}` : pending.length}
+              )
             </span>
             <span>
               Still due{" "}
@@ -309,10 +397,10 @@ export default function MyBills({
           ))}
         </>
       )}
-      {settled.length > 0 && (
+      {kind !== "pending" && settled.length > 0 && (
         <details className="mb-settled">
           <summary>
-            Settled ({needle ? `${shownSettled.length} of ` : ""}
+            Settled ({filtering ? `${shownSettled.length} of ` : ""}
             {settled.length})
           </summary>
           <div className="mb-list">{shownSettled.map(card)}</div>
