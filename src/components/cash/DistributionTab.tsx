@@ -3,7 +3,7 @@ import CashDistribution from "./CashDistribution";
 import MyBills from "./MyBills";
 import { entryCategories } from "../../services/categories/categoryTree";
 import { ensureEventCategories } from "../../services/cash/eventCategories";
-import { ensureEventClients } from "../../services/cash/eventClients";
+import { ensureEventClients, hideDeletedClients } from "../../services/cash/eventClients";
 import type { useDataHandlers } from "../../hooks/data/useDataHandlers";
 import type { AppData } from "../../types";
 
@@ -15,6 +15,9 @@ interface Props {
 /** The Cash distribution tab: team payments for events. */
 export default function DistributionTab({ data, handlers }: Props) {
   const [view, setView] = useState<"distribution" | "bills">("distribution");
+
+  const hide = <T extends { clientName?: string }>(items: T[]) =>
+    hideDeletedClients(items, data.deletedTransactionIds, data.eventClients);
 
   return (
     <section className="pending-page">
@@ -43,10 +46,10 @@ export default function DistributionTab({ data, handlers }: Props) {
 
       {view === "bills" ? (
         <MyBills
-          distributions={data.cashDistributions || []}
+          distributions={hide(data.cashDistributions || [])}
           transactions={data.transactions}
-          bills={data.myBills || []}
-          payments={data.pendingPayments}
+          bills={hide(data.myBills || [])}
+          payments={hide(data.pendingPayments || [])}
           onSave={handlers.handleSaveMyBill}
         />
       ) : (
