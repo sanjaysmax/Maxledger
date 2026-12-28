@@ -9,7 +9,7 @@ import {
 } from "../../testing/render";
 import MyBills, { forgetUnsavedBills } from "./MyBills";
 import { exportMyBill } from "../../services/exports/myBillPdf";
-import type { CashDistribution, MyBill } from "../../types";
+import type { CashDistribution, MyBill, PendingPayment } from "../../types";
 
 vi.mock("../../services/exports/myBillPdf", () => ({ exportMyBill: vi.fn() }));
 
@@ -219,6 +219,47 @@ describe("MyBills screen", () => {
       "Settled (1)"
     );
     expect(titles()).toEqual(["Event done"]);
+  });
+
+  it("adds only unlinked pending payments that still have money due", () => {
+    const payment = (
+      id: string,
+      extra: Partial<PendingPayment> = {}
+    ): PendingPayment => ({
+      id,
+      customerName: `Customer ${id}`,
+      expectedAmount: 1000,
+      expectedDate: "",
+      status: "pending",
+      receipts: [],
+      createdAt: 1,
+      updatedAt: 1,
+      ...extra
+    });
+    const receipt = (amount: number) => [
+      { id: "r", amount, receivedDate: "2026-12-02", method: "Cash", createdAt: 1 }
+    ];
+    render(
+      <MyBills
+        distributions={[event("done", 500)]}
+        transactions={[]}
+        bills={[]}
+        payments={[
+          payment("free", { receipts: receipt(400) }),
+          payment("orphan", { distributionId: "deleted" }),
+          payment("linked", { distributionId: "done" }),
+          payment("paid", { receipts: receipt(1000) }),
+          payment("cancelled", { status: "cancelled" })
+        ]}
+        onSave={vi.fn()}
+      />
+    );
+
+    expect(titles()).toEqual([]);
+    expect(
+      Array.from(document.querySelectorAll(".mb-pending strong"), n => n.textContent)
+    ).toEqual(["Customer free", "Customer orphan"]);
+    expect(document.body.textContent).toContain("Still due ₹1,600");
   });
 
   it("has an empty state", () => {
