@@ -11,15 +11,21 @@ import {
   isBadAmount,
   restoreDraft,
   settledEvents,
+  unlinkedPending,
   type BillDraft,
   type BillTextField
 } from "../../services/cash/myBills";
 import { formatDate, money } from "../../services/money/format";
 import { parseAllocation } from "../../services/money/amountInput";
 import { sumMoney } from "../../services/money/money";
+import {
+  PENDING_STATUS_LABELS,
+  pendingStatusKey,
+  remainingAmount
+} from "../../services/pending/pendingMath";
 import { exportMyBill } from "../../services/exports/myBillPdf";
 import { showToast } from "../../services/ui/toast";
-import type { CashDistribution, MyBill, Transaction } from "../../types";
+import type { CashDistribution, MyBill, PendingPayment, Transaction } from "../../types";
 
 const FIELDS: { key: BillTextField; label: string; type?: "date" | "time" }[] = [
   { key: "clientName", label: "Client name" },
@@ -181,16 +187,41 @@ function BillCard({
   );
 }
 
-/** My Bills: a bill per unsettled event. Saving it changes no money in the ledger. */
+function PendingRow({ payment }: { payment: PendingPayment }) {
+  return (
+    <div className="mb-pending mx-card">
+      <span className="mb-title">
+        <strong>{payment.customerName}</strong>
+        <small>
+          {[
+            PENDING_STATUS_LABELS[pendingStatusKey(payment)],
+            payment.clientName,
+            payment.expectedDate && `Expected ${formatDate(payment.expectedDate)}`
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </small>
+      </span>
+      <span className="mb-sum">{money(remainingAmount(payment))}</span>
+    </div>
+  );
+}
+
+/**
+ * My Bills: a bill per unsettled event, then the pending payments no event
+ * covers. Saving a bill changes no money in the ledger.
+ */
 export default function MyBills({
   distributions,
   transactions,
   bills,
+  payments = [],
   onSave
 }: {
   distributions: CashDistribution[];
   transactions: Transaction[];
   bills: MyBill[];
+  payments?: PendingPayment[];
   onSave: (bill: MyBill) => void;
 }) {
   const [query, setQuery] = useState("");
@@ -198,12 +229,14 @@ export default function MyBills({
 
   const settled = settledEvents(distributions, bills, events);
 
-  if (events.length === 0 && settled.length === 0) {
+  const pending = unlinkedPending(payments, distributions);
+
+  if (events.length === 0 && settled.length === 0 && pending.length === 0) {
     return (
       <EmptyState
         icon={<ReceiptText size={28} strokeWidth={1.5} />}
         title="No bills to show"
-        hint="Events with an unpaid member, or wallet money still to receive, appear here."
+        hint="Events with an unpaid member or wallet money still to receive, and pending payments not linked to an event, appear here."
       />
     );
   }
@@ -220,6 +253,11 @@ export default function MyBills({
   const shownSettled = settled.filter(matches);
   const card = (event: CashDistribution) => (
     <BillCard key={event.id} event={event} saved={savedFor(event.id)} onSave={onSave} />
+  );
+  const shownPending = pending.filter(payment =>
+    [payment.customerName, payment.clientName, payment.location].some(value =>
+      (value || "").toLowerCase().includes(needle)
+    )
   );
   const savedTotal = sumMoney(
     events.map(event => {
@@ -254,6 +292,23 @@ export default function MyBills({
         </p>
       )}
       {shown.map(card)}
+      {pending.length > 0 && (
+        <>
+          <p className="mb-overview">
+            <span>
+              Pending payments (
+              {needle ? `${shownPending.length} of ${pending.length}` : pending.length})
+            </span>
+            <span>
+              Still due{" "}
+              <strong>{money(sumMoney(shownPending.map(remainingAmount)))}</strong>
+            </span>
+          </p>
+          {shownPending.map(payment => (
+            <PendingRow key={payment.id} payment={payment} />
+          ))}
+        </>
+      )}
       {settled.length > 0 && (
         <details className="mb-settled">
           <summary>
