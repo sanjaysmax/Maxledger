@@ -164,8 +164,11 @@
   color: var(--muted);
 }
 
-.mb-fill {
+.mb-member .mb-fill {
   grid-column: 2;
+}
+
+.mb-fill {
   min-height: var(--tap-min);
   border: 1px dashed var(--border);
   border-radius: var(--radius-md);
