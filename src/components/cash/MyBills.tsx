@@ -78,16 +78,20 @@ function BillCard({
       <summary>
         <span className="mb-title">
           <strong>{draft.eventName}</strong>
-          <em className={edit ? "mb-unsaved" : saved ? "mb-saved" : "mb-blank"}>
-            {edit ? "Unsaved" : saved ? "Saved" : "Not filled"}
-          </em>
           <small>
             {[draft.clientName, draft.date && formatDate(draft.date)]
               .filter(Boolean)
               .join(" · ")}
           </small>
         </span>
-        <span className="mb-sum">{money(draftTotal(draft))}</span>
+        <span className="mb-end">
+          <span className="mb-sum">{money(draftTotal(draft))}</span>
+          <span
+            className={`mx-badge${edit ? " mx-badge--warn" : saved ? " mx-badge--ok" : ""}`}
+          >
+            {edit ? "Unsaved" : saved ? "Saved" : "Not filled"}
+          </span>
+        </span>
       </summary>
 
       <form
@@ -105,6 +109,7 @@ function BillCard({
             <label key={field.key}>
               {field.label}
               <input
+                className="mx-input"
                 type={field.type || "text"}
                 value={draft[field.key]}
                 onChange={e => setEdit({ ...draft, [field.key]: e.target.value })}
@@ -116,6 +121,7 @@ function BillCard({
         <label>
           My payment
           <input
+            className="mx-input"
             inputMode="decimal"
             value={draft.myAmount}
             aria-invalid={isBadAmount(draft.myAmount)}
@@ -126,11 +132,13 @@ function BillCard({
         {draft.members.map((member, index) => (
           <div className="mb-member" key={member.id}>
             <input
+              className="mx-input"
               aria-label={`Member ${index + 1} name`}
               value={member.name}
               onChange={e => setMember(member.id, "name", e.target.value)}
             />
             <input
+              className="mx-input"
               aria-label={`Member ${index + 1} amount`}
               inputMode="decimal"
               placeholder="Amount"
@@ -143,7 +151,7 @@ function BillCard({
               parseAllocation(member.amount) !== event.members[index].allocatedAmount && (
                 <button
                   type="button"
-                  className="mb-fill"
+                  className="mx-btn mx-btn--secondary mx-btn--sm mb-fill"
                   aria-label={`Fill member ${index + 1} with ${money(event.members[index].allocatedAmount)}`}
                   onClick={() =>
                     setMember(
@@ -170,13 +178,17 @@ function BillCard({
           </p>
         )}
 
-        <button type="submit" className="mb-save" disabled={!edit || bad}>
+        <button
+          type="submit"
+          className="mx-btn mx-btn--primary mx-btn--block"
+          disabled={!edit || bad}
+        >
           Save bill
         </button>
         {/* A cleared text box follows the event in the PDF, as it does on saving. */}
         <button
           type="button"
-          className="mb-export"
+          className="mx-btn mx-btn--secondary mx-btn--block"
           disabled={bad}
           onClick={() =>
             void exportMyBill(billDraft(event, draftToBill(event, draft, 0)))
@@ -196,7 +208,6 @@ function PendingRow({ payment }: { payment: PendingPayment }) {
         <strong>{payment.customerName}</strong>
         <small>
           {[
-            PENDING_STATUS_LABELS[pendingStatusKey(payment)],
             payment.clientName,
             payment.expectedDate && `Expected ${formatDate(payment.expectedDate)}`
           ]
@@ -204,7 +215,12 @@ function PendingRow({ payment }: { payment: PendingPayment }) {
             .join(" · ")}
         </small>
       </span>
-      <span className="mb-sum">{money(remainingAmount(payment))}</span>
+      <span className="mb-end">
+        <span className="mb-sum">{money(remainingAmount(payment))}</span>
+        <span className="mx-badge mx-badge--warn">
+          {PENDING_STATUS_LABELS[pendingStatusKey(payment)]}
+        </span>
+      </span>
     </div>
   );
 }
@@ -294,7 +310,7 @@ export default function MyBills({
   return (
     <div className="mb-list">
       <BillExportCard events={events} settled={settled} bills={bills} pending={pending} />
-      <div className="filter-tabs" role="group" aria-label="Show">
+      <div className="mb-chips" role="group" aria-label="Show">
         {(
           [
             ["all", "All"],
@@ -305,7 +321,7 @@ export default function MyBills({
           <button
             key={value}
             type="button"
-            className={kind === value ? "filter-active" : ""}
+            className="mx-chip"
             aria-pressed={kind === value}
             onClick={() => setKind(value)}
           >
@@ -315,7 +331,7 @@ export default function MyBills({
       </div>
       <input
         type="search"
-        className="mb-search"
+        className="mx-input"
         aria-label="Search bills"
         placeholder="Search event, client or location"
         value={query}
@@ -324,7 +340,11 @@ export default function MyBills({
       <div className="mb-filters">
         <label>
           Client
-          <select value={client} onChange={e => setClient(e.target.value)}>
+          <select
+            className="mx-input"
+            value={client}
+            onChange={e => setClient(e.target.value)}
+          >
             <option value="">All clients</option>
             {[...clientNames]
               .sort((a, b) => a[1].localeCompare(b[1]))
@@ -337,13 +357,18 @@ export default function MyBills({
         </label>
         <label>
           Month
-          <input type="month" value={month} onChange={e => setMonth(e.target.value)} />
+          <input
+            className="mx-input"
+            type="month"
+            value={month}
+            onChange={e => setMonth(e.target.value)}
+          />
         </label>
       </div>
       {filtering && (
         <button
           type="button"
-          className="mb-fill"
+          className="mx-btn mx-btn--secondary mx-btn--sm"
           onClick={() => {
             setQuery("");
             setClient("");
