@@ -76,7 +76,8 @@ describe("removals are remembered, so sync cannot bring them back", () => {
   it("clients, with pending payments only when a rename sends them", () => {
     const data = base({ pendingPayments: [item("p1")] });
     const kept = changeClients(data, [item("k1")] as never, [event("d1")]);
-    expect(kept.deletedTransactionIds).toEqual(["old", "k2"]);
+    // The second id is the name's own, so an event cannot bring the client back.
+    expect(kept.deletedTransactionIds).toEqual(["old", "k2", "event-client-k2-2lj"]);
     expect(kept.pendingPayments).toBe(data.pendingPayments);
     const renamed = changeClients(data, data.eventClients!, [], []);
     expect(renamed.pendingPayments).toEqual([]);
