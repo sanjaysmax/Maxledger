@@ -285,7 +285,7 @@ export default function MyBills({
     <BillCard key={event.id} event={event} saved={savedFor(event.id)} onSave={onSave} />
   );
   const savedTotal = sumMoney(
-    events.map(event => {
+    shown.map(event => {
       const bill = savedFor(event.id);
       return bill ? billTotal(bill) : 0;
     })
