@@ -59,6 +59,34 @@ export function ensureEventClients(data: {
   return result;
 }
 
+/**
+ * Copies with deleted clients taken out of `clientName`, for showing only.
+ * The stored records keep the name. A client added again shows again.
+ */
+export function hideDeletedClients<T extends { clientName?: string }>(
+  items: T[],
+  deletedIds: string[] = [],
+  saved: EventClient[] = []
+): T[] {
+  const deleted = new Set(deletedIds);
+  const current = new Set(saved.map(item => cleanClientName(item.name).toLowerCase()));
+
+  return items.map(item => {
+    if (!item.clientName) return item;
+
+    const names = splitClients(item.clientName);
+    const shown = names.filter(
+      name =>
+        current.has(cleanClientName(name).toLowerCase()) ||
+        !deleted.has(stableClientId(name))
+    );
+
+    return shown.length === names.length
+      ? item
+      : { ...item, clientName: joinClients(shown) };
+  });
+}
+
 /** How many events use each client (keys are lower case). */
 export function countEventsByClient(events: CashDistribution[]): Map<string, number> {
   const counts = new Map<string, number>();
