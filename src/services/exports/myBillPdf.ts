@@ -1,4 +1,7 @@
-import { draftTotal, type BillDraft } from "../cash/myBills";
+import { draftTotal, pendingDate, type BillDraft } from "../cash/myBills";
+import { sumMoney } from "../money/money";
+import { remainingAmount } from "../pending/pendingMath";
+import type { PendingPayment } from "../../types";
 import { parseAllocation } from "../money/amountInput";
 import {
   escapeHtml,
@@ -87,20 +90,79 @@ function billHtml(draft: BillDraft): string {
   ].join("");
 }
 
-export function buildMyBillHtml(...drafts: BillDraft[]): string {
+export function buildMyBillHtml(
+  drafts: BillDraft | BillDraft[],
+  pending: PendingPayment[] = []
+): string {
   return htmlDocument({
     title: "My Bill",
     theme: "navy",
-    body: drafts.map(billHtml).join("")
+    body: [
+      ...[drafts].flat().map(billHtml),
+      ...(pending.length > 0 ? [pendingHtml(pending)] : [])
+    ].join("")
   });
 }
 
+const PENDING_HEADERS = ["Customer", "Client", "Date", "Amount due"];
+
+/** The pending list's words. Shared by both PDF kinds. */
+function pendingContent(payments: PendingPayment[]) {
+  return {
+    rows: payments.map(payment => [
+      payment.customerName,
+      payment.clientName || BLANK,
+      pendingDate(payment) ? formatDate(pendingDate(payment)) : BLANK,
+      money(remainingAmount(payment))
+    ]),
+    total: money(sumMoney(payments.map(remainingAmount)))
+  };
+}
+
+function drawPending(w: PdfWriter, payments: PendingPayment[]): void {
+  const list = pendingContent(payments);
+
+  w.titleBlock(["Pending Payments", `Generated ${formatDateTime12()}`]);
+  w.table(
+    [
+      { header: PENDING_HEADERS[0], weight: 34 },
+      { header: PENDING_HEADERS[1], weight: 26 },
+      { header: PENDING_HEADERS[2], weight: 20 },
+      { header: PENDING_HEADERS[3], weight: 20, align: "right" }
+    ],
+    list.rows,
+    { size: 10 }
+  );
+  w.amountBlock("Total Due", list.total, "#effaf4");
+}
+
+function pendingHtml(payments: PendingPayment[]): string {
+  const list = pendingContent(payments);
+
+  return [
+    bannerHeader(`Pending Payments · ${today()}`),
+    `<section class="panel">${table({
+      headers: PENDING_HEADERS,
+      rows: list.rows.map(line => row(line.map(escapeHtml))).join("")
+    })}</section>`,
+    `<section class="panel"><p><strong>Total Due ${escapeHtml(list.total)}</strong></p></section>`
+  ].join("");
+}
+
 /** Each bill starts on its own page. */
-export function drawMyBills(w: PdfWriter, drafts: BillDraft[]): void {
+export function drawMyBills(
+  w: PdfWriter,
+  drafts: BillDraft[],
+  pending: PendingPayment[] = []
+): void {
   drafts.forEach((draft, index) => {
     if (index > 0) w.newPage();
     drawMyBill(w, draft);
   });
+
+  if (pending.length === 0) return;
+  if (drafts.length > 0) w.newPage();
+  drawPending(w, pending);
 }
 
 /** Writes the bill as it shows on screen. It reads nothing else and saves nothing. */
@@ -119,13 +181,17 @@ export async function exportMyBill(draft: BillDraft): Promise<void> {
 }
 
 /** One PDF holding every picked bill. */
-export async function exportMyBills(drafts: BillDraft[], label: string): Promise<void> {
+export async function exportMyBills(
+  drafts: BillDraft[],
+  label: string,
+  pending: PendingPayment[] = []
+): Promise<void> {
   try {
     await savePdfDocument(
       `My-Bills-${fileSafe(label)}-${today()}.pdf`,
       "ledger",
-      writer => drawMyBills(writer, drafts),
-      () => buildMyBillHtml(...drafts)
+      writer => drawMyBills(writer, drafts, pending),
+      () => buildMyBillHtml(drafts, pending)
     );
   } catch (error) {
     console.error("My Bills export failed:", error);
