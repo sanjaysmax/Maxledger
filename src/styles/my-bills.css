@@ -129,7 +129,7 @@
   opacity: 0.5;
 }
 
-.mb-grid label:nth-child(-n + 3) {
+.mb-grid label:nth-child(-n + 4) {
   grid-column: 1 / -1;
 }
 
