@@ -46,6 +46,7 @@ export default function DistributionTab({ data, handlers }: Props) {
           distributions={data.cashDistributions || []}
           transactions={data.transactions}
           bills={data.myBills || []}
+          payments={data.pendingPayments}
           onSave={handlers.handleSaveMyBill}
         />
       ) : (
