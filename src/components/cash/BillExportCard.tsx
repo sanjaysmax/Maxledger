@@ -32,16 +32,16 @@ function Chips({
   onChange: (next: string[]) => void;
 }) {
   return (
-    <div className="cash-field cash-export-categories">
+    <div className="mb-field">
       <span>{title} (pick one or more)</span>
-      <div className="chip-row chip-row-wrap" role="group" aria-label={title}>
+      <div className="mb-chips" role="group" aria-label={title}>
         {options.map(name => {
           const selected = picked.includes(name);
           return (
             <button
               key={name}
               type="button"
-              className={`filter-chip${selected ? " filter-chip-active" : ""}`}
+              className="mx-chip"
               aria-pressed={selected}
               onClick={() =>
                 onChange(
@@ -101,16 +101,14 @@ export default function BillExportCard({
   }
 
   return (
-    <details className="cash-section" id="cash-export">
-      <summary className="mb-export-title">Export bills</summary>
-      <div className="cash-muted" style={{ marginBottom: 12 }}>
-        Download the listed bills as one PDF. Save edits first.
-      </div>
+    <details className="mb-export-card mx-card">
+      <summary>Export bills</summary>
+      <p className="mb-none">Download the listed bills as one PDF. Save edits first.</p>
 
-      <div className="cash-form-grid" style={{ marginBottom: 12 }}>
+      <div className="mb-export-fields">
         {settled.length > 0 && (
-          <div className="cash-field">
-            <label className="cash-check">
+          <div className="mb-field">
+            <label className="mb-check">
               <input
                 type="checkbox"
                 checked={withSettled}
@@ -122,8 +120,8 @@ export default function BillExportCard({
         )}
 
         {pending.length > 0 && (
-          <div className="cash-field">
-            <label className="cash-check">
+          <div className="mb-field">
+            <label className="mb-check">
               <input
                 type="checkbox"
                 checked={withPending}
@@ -132,18 +130,18 @@ export default function BillExportCard({
               Include pending payments
             </label>
             {mode === "category" && (
-              <span className="cash-muted">
+              <span className="mb-none">
                 Pending payments have no event category, so they are left out.
               </span>
             )}
           </div>
         )}
 
-        <div className="cash-field">
+        <div className="mb-field">
           <label htmlFor="mb-export-scope">Export</label>
           <select
             id="mb-export-scope"
-            className="cash-input"
+            className="mx-input"
             value={mode}
             onChange={e => setMode(e.target.value as ExportScopeMode)}
           >
@@ -191,11 +189,11 @@ export default function BillExportCard({
           />
         )}
 
-        <div className="cash-field">
+        <div className="mb-field">
           <label htmlFor="mb-export-period">Period</label>
           <select
             id="mb-export-period"
-            className="cash-input"
+            className="mx-input"
             value={custom ? "custom" : "all"}
             onChange={e => setCustom(e.target.value === "custom")}
           >
@@ -206,22 +204,22 @@ export default function BillExportCard({
 
         {custom && (
           <>
-            <div className="cash-field">
+            <div className="mb-field">
               <label htmlFor="mb-export-from">From</label>
               <input
                 id="mb-export-from"
-                className="cash-input"
+                className="mx-input"
                 type="date"
                 value={from}
                 max={to || undefined}
                 onChange={e => setFrom(e.target.value)}
               />
             </div>
-            <div className="cash-field">
+            <div className="mb-field">
               <label htmlFor="mb-export-to">To</label>
               <input
                 id="mb-export-to"
-                className="cash-input"
+                className="mx-input"
                 type="date"
                 value={to}
                 min={from || undefined}
@@ -233,27 +231,27 @@ export default function BillExportCard({
       </div>
 
       {period?.invalid ? (
-        <p className="cash-period-warning">Choose a valid date range to export.</p>
+        <p className="mb-error" role="alert">
+          Choose a valid date range to export.
+        </p>
       ) : (
         !needsChoice && (
-          <div className="cash-muted" style={{ marginBottom: 12 }}>
+          <p className="mb-none">
             {drafts.length} {drafts.length === 1 ? "bill" : "bills"}
             {due.length > 0 &&
               ` and ${due.length} pending ${due.length === 1 ? "payment" : "payments"}`}{" "}
             will be exported ({label}).
-          </div>
+          </p>
         )
       )}
 
-      <div className="cash-actions">
-        <button
-          type="button"
-          className="cash-button cash-button-primary"
-          onClick={runExport}
-        >
-          Export bills PDF
-        </button>
-      </div>
+      <button
+        type="button"
+        className="mx-btn mx-btn--primary mx-btn--block"
+        onClick={runExport}
+      >
+        Export bills PDF
+      </button>
     </details>
   );
 }
