@@ -1,10 +1,11 @@
-import type { CashDistribution, MyBill, Transaction } from "../../types";
+import type { CashDistribution, MyBill, PendingPayment, Transaction } from "../../types";
 import { parseAllocation } from "../money/amountInput";
 import { sumMoney } from "../money/money";
 import { scopeEventsInPeriod, type ExportScope } from "./cashExportScope";
 import type { PeriodRange } from "../dates/periodRange";
 import { compareByExpectedDate, eventPending } from "./distributionMath";
 import { walletDue } from "./walletPayment";
+import { remainingAmount } from "../pending/pendingMath";
 
 const TEXT_FIELDS = [
   "clientName",
@@ -49,6 +50,27 @@ export function billEvents(
   return events
     .filter(event => eventPending(event) > 0 || waiting.has(event.id))
     .sort((a, b) => compareByExpectedDate(a, b, waiting));
+}
+
+/**
+ * Pending payments with money still due that belong to no event, earliest
+ * expected date first. A link to a deleted event counts as no link.
+ */
+export function unlinkedPending(
+  payments: PendingPayment[],
+  events: CashDistribution[]
+): PendingPayment[] {
+  const eventIds = new Set(events.map(event => event.id));
+  const dateKey = (payment: PendingPayment) => payment.expectedDate || "9999";
+
+  return payments
+    .filter(
+      payment =>
+        !eventIds.has(payment.distributionId ?? "") &&
+        payment.status !== "cancelled" &&
+        remainingAmount(payment) > 0
+    )
+    .sort((a, b) => dateKey(a).localeCompare(dateKey(b)));
 }
 
 /** Events with a saved bill that no longer have an open one, newest first. */
