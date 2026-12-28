@@ -4,8 +4,16 @@
   gap: 12px;
 }
 
-.mb-bill {
+.mb-bill,
+.mb-pending {
   padding: 14px;
+}
+
+.mb-pending {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .mb-bill summary {
