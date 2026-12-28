@@ -31,27 +31,51 @@
   overflow-wrap: anywhere;
 }
 
+.mb-title {
+  gap: var(--space-1);
+  font-size: var(--text-body);
+}
+
 .mb-title small,
-.mb-bill label {
+.mb-bill label,
+.mb-field,
+.mb-filters label {
   color: var(--muted);
+  font-size: var(--text-label);
+}
+
+.mb-end {
+  display: grid;
+  flex-shrink: 0;
+  justify-items: end;
+  gap: var(--space-1);
 }
 
 .mb-sum,
 .mb-total strong {
   color: var(--green);
-  font-weight: 700;
+  font-size: var(--text-money);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .mb-bill form,
-.mb-bill label {
+.mb-bill label,
+.mb-field,
+.mb-filters label,
+.mb-export-fields {
   display: grid;
-  gap: 6px;
+  gap: var(--space-2);
+}
+
+.mb-bill form,
+.mb-export-fields {
+  gap: var(--space-3);
 }
 
 .mb-bill form {
-  gap: 12px;
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 .mb-grid {
@@ -72,31 +96,12 @@
   gap: 10px;
 }
 
-.mb-filters label {
-  display: grid;
-  gap: 4px;
-  color: var(--muted);
-}
-
-.mb-filters select,
-.mb-filters input,
-.mb-search,
-.mb-bill input {
-  width: 100%;
-  min-width: 0;
-  min-height: var(--tap-min);
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  font-size: 16px;
-}
-
-.mb-bill input[aria-invalid="true"],
-.mb-error {
+.mb-bill input[aria-invalid="true"] {
   border-color: var(--red);
+}
+
+.mb-error {
+  margin: 0;
   color: var(--red);
 }
 
@@ -106,46 +111,10 @@
   margin: 0;
 }
 
-.mb-save {
-  min-height: var(--tap-min);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--green);
-  color: var(--bg);
-  font-weight: 700;
-}
-
-.mb-export {
-  min-height: var(--tap-min);
-  border: 1px solid var(--green);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--green);
-  font-weight: 700;
-}
-
-.mb-save:disabled,
-.mb-export:disabled {
-  opacity: 0.5;
-}
-
 .mb-grid label:nth-child(-n + 4) {
   grid-column: 1 / -1;
 }
 
-.mb-unsaved,
-.mb-saved,
-.mb-blank {
-  color: var(--muted);
-  font-size: 12px;
-  font-style: normal;
-}
-
-.mb-unsaved {
-  color: var(--amber);
-}
-
-.mb-saved,
 .mb-overview strong {
   color: var(--green);
 }
@@ -161,33 +130,66 @@
 
 .mb-none {
   margin: 0;
+  font-size: var(--text-label);
   color: var(--muted);
 }
 
 .mb-member .mb-fill {
   grid-column: 2;
+  white-space: normal;
 }
 
-.mb-fill {
+.mb-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Full 44px high: wrapped chips must not share a touch area. */
+.mb-chips .mx-chip {
   min-height: var(--tap-min);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--green);
-  font-size: 12px;
 }
 
-.mb-export-title {
-  min-height: var(--tap-min);
-  align-content: center;
-  cursor: pointer;
-  font-weight: 700;
-}
-
+.mb-export-card > summary,
 .mb-settled > summary {
   min-height: var(--tap-min);
   align-content: center;
   cursor: pointer;
+  font-weight: var(--weight-semibold);
+}
+
+.mb-export-card > * + * {
+  margin-top: var(--space-3);
+}
+
+.mb-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+  color: var(--text);
+}
+
+.mb-check input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--green);
+}
+
+.mb-settled > summary {
   color: var(--muted);
-  font-weight: 700;
+}
+
+/* Date and month fields have a wide minimum of their own; let them shrink. */
+.mb-list label {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mb-list .mx-input {
+  min-width: 0;
+}
+
+.mb-filters .mx-input,
+.mb-bill .mx-input {
+  padding-inline: var(--space-3);
 }
