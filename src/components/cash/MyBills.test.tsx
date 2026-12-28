@@ -170,7 +170,7 @@ describe("MyBills screen", () => {
     expect(overview()).toContain("1 of 2 bills");
 
     typeInto(document.querySelector("input[type=search]"), "zzz");
-    expect(document.body.textContent).toContain("No open bills match your search.");
+    expect(document.body.textContent).toContain("No open bills match your filters.");
   });
 
   it("fills a member's allocated amount with one tap, saving nothing", async () => {
@@ -221,7 +221,7 @@ describe("MyBills screen", () => {
     expect(titles()).toEqual(["Event done"]);
   });
 
-  it("adds only unlinked pending payments that still have money due", () => {
+  it("adds only unlinked pending payments that still have money due", async () => {
     const payment = (
       id: string,
       extra: Partial<PendingPayment> = {}
@@ -260,6 +260,10 @@ describe("MyBills screen", () => {
       Array.from(document.querySelectorAll(".mb-pending strong"), n => n.textContent)
     ).toEqual(["Customer free", "Customer orphan"]);
     expect(document.body.textContent).toContain("Still due ₹1,600");
+    expect(document.body.textContent).toContain("and 2 pending payments");
+
+    await click(buttonNamed("Event bills"));
+    expect(document.querySelector(".mb-pending")).toBeNull();
   });
 
   it("has an empty state", () => {
