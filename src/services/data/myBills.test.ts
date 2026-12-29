@@ -54,14 +54,14 @@ describe("My Bills saved data", () => {
     const raw = {
       ...ledger(),
       myBills: [
-        bill({ clientName: "Ravi" }),
+        bill({ clientName: "Ravi", note: "Travel extra" }),
         bill({ id: "e2", myAmount: -5, members: [{ id: "m1", amount: NaN }] }),
         { members: [] }
       ]
     };
     const { data, skipped } = validateAppData(raw);
 
-    expect(data.myBills?.[0]).toEqual(bill({ clientName: "Ravi" }));
+    expect(data.myBills?.[0]).toEqual(bill({ clientName: "Ravi", note: "Travel extra" }));
     expect(data.myBills?.[1].myAmount).toBeUndefined();
     expect(data.myBills?.[1].members[0].amount).toBeUndefined();
     expect(data.myBills).toHaveLength(2);
