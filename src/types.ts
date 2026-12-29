@@ -222,6 +222,8 @@ export interface MyBill {
   inTime?: string;
   outTime?: string;
   myAmount?: number;
+  /** Optional words printed on this bill. */
+  note?: string;
   members: MyBillMember[];
   createdAt: number;
   updatedAt: number;
