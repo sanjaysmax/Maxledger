@@ -26,7 +26,6 @@ function billContent(draft: BillDraft) {
     return value === null ? BLANK : money(value);
   };
   const timing = [
-    draft.date && formatDate(draft.date),
     draft.inTime && `In: ${formatTime12(draft.inTime)}`,
     draft.outTime && `Out: ${formatTime12(draft.outTime)}`
   ]
@@ -36,6 +35,7 @@ function billContent(draft: BillDraft) {
   return {
     details: [
       ["Client Name", draft.clientName.trim() || BLANK],
+      ["Date", draft.date ? formatDate(draft.date) : BLANK],
       ["Event Name", draft.eventName.trim() || BLANK],
       ["Location", draft.location.trim() || BLANK],
       ["Timing", timing || BLANK]
@@ -48,14 +48,20 @@ function billContent(draft: BillDraft) {
   };
 }
 
-export function drawMyBill(w: PdfWriter, draft: BillDraft): void {
+export function drawMyBill(
+  w: PdfWriter,
+  draft: BillDraft,
+  title = "My Bill",
+  note = ""
+): void {
   const bill = billContent(draft);
 
-  w.titleBlock(["My Bill", `Generated ${formatDateTime12()}`]);
+  w.titleBlock([title, `Generated ${formatDateTime12()}`, note]);
 
   for (const [label, value] of bill.details) {
     w.heading(label);
     w.table([{ header: "", weight: 1 }], [[value]], { header: false, size: 11 });
+    w.closeUp(5); // tight, so a team of seven still fits on one page
   }
 
   w.heading("Team Members and Individual Payments");
@@ -71,13 +77,13 @@ export function drawMyBill(w: PdfWriter, draft: BillDraft): void {
   w.amountBlock("Total Bill", bill.total, "#effaf4");
 }
 
-function billHtml(draft: BillDraft): string {
+function billHtml(draft: BillDraft, title = "My Bill"): string {
   const bill = billContent(draft);
   const panel = (title: string, content: string) =>
     `<section class="panel"><div class="panel-heading"><div><h2>${title}</h2></div></div>${content}</section>`;
 
   return [
-    bannerHeader(`My Bill · ${today()}`),
+    bannerHeader(`${title} · ${today()}`),
     ...bill.details.map(([label, value]) => panel(label, `<p>${escapeHtml(value)}</p>`)),
     panel(
       "Team Members and Individual Payments",
@@ -90,6 +96,23 @@ function billHtml(draft: BillDraft): string {
   ].join("");
 }
 
+/** A pending payment laid out as a bill: the money still due is my payment. */
+const pendingDraft = (payment: PendingPayment): BillDraft => ({
+  clientName: payment.clientName || "",
+  eventName: payment.customerName,
+  location: payment.location || "",
+  date: pendingDate(payment),
+  inTime: payment.inTime || "",
+  outTime: payment.outTime || "",
+  myAmount: String(remainingAmount(payment)),
+  members: []
+});
+
+const PENDING_TITLE = "Pending Bill";
+
+const totalDue = (payments: PendingPayment[]): string =>
+  money(sumMoney(payments.map(remainingAmount)));
+
 export function buildMyBillHtml(
   drafts: BillDraft | BillDraft[],
   pending: PendingPayment[] = []
@@ -98,55 +121,15 @@ export function buildMyBillHtml(
     title: "My Bill",
     theme: "navy",
     body: [
-      ...[drafts].flat().map(billHtml),
-      ...(pending.length > 0 ? [pendingHtml(pending)] : [])
+      ...[drafts].flat().map(draft => billHtml(draft)),
+      ...pending.map(payment => billHtml(pendingDraft(payment), PENDING_TITLE)),
+      ...(pending.length > 0
+        ? [
+            `<section class="panel"><p><strong>Total Due ${escapeHtml(totalDue(pending))}</strong></p></section>`
+          ]
+        : [])
     ].join("")
   });
-}
-
-const PENDING_HEADERS = ["Customer", "Client", "Date", "Amount due"];
-
-/** The pending list's words. Shared by both PDF kinds. */
-function pendingContent(payments: PendingPayment[]) {
-  return {
-    rows: payments.map(payment => [
-      payment.customerName,
-      payment.clientName || BLANK,
-      pendingDate(payment) ? formatDate(pendingDate(payment)) : BLANK,
-      money(remainingAmount(payment))
-    ]),
-    total: money(sumMoney(payments.map(remainingAmount)))
-  };
-}
-
-function drawPending(w: PdfWriter, payments: PendingPayment[]): void {
-  const list = pendingContent(payments);
-
-  w.titleBlock(["Pending Payments", `Generated ${formatDateTime12()}`]);
-  w.table(
-    [
-      { header: PENDING_HEADERS[0], weight: 34 },
-      { header: PENDING_HEADERS[1], weight: 26 },
-      { header: PENDING_HEADERS[2], weight: 20 },
-      { header: PENDING_HEADERS[3], weight: 20, align: "right" }
-    ],
-    list.rows,
-    { size: 10 }
-  );
-  w.amountBlock("Total Due", list.total, "#effaf4");
-}
-
-function pendingHtml(payments: PendingPayment[]): string {
-  const list = pendingContent(payments);
-
-  return [
-    bannerHeader(`Pending Payments · ${today()}`),
-    `<section class="panel">${table({
-      headers: PENDING_HEADERS,
-      rows: list.rows.map(line => row(line.map(escapeHtml))).join("")
-    })}</section>`,
-    `<section class="panel"><p><strong>Total Due ${escapeHtml(list.total)}</strong></p></section>`
-  ].join("");
 }
 
 /** Each bill starts on its own page. */
@@ -160,11 +143,19 @@ export function drawMyBills(
     drawMyBill(w, draft);
   });
 
+  pending.forEach((payment, index) => {
+    if (index > 0 || drafts.length > 0) w.newPage();
+    // The combined total sits on the first pending page, so it never takes a page alone.
+    const note =
+      index === 0 && pending.length > 1
+        ? `Total due, ${pending.length} pending: ${totalDue(pending)}`
+        : "";
+    drawMyBill(w, pendingDraft(payment), PENDING_TITLE, note);
+  });
+
   if (pending.length === 0) return;
-  if (drafts.length > 0) w.newPage();
-  drawPending(w, pending);
   // The running header takes the last title, which would label bill pages wrongly.
-  if (drafts.length > 0) w.runningTitle = "My Bills";
+  if (drafts.length + pending.length > 1) w.runningTitle = "My Bills";
 }
 
 /** Writes the bill as it shows on screen. It reads nothing else and saves nothing. */
