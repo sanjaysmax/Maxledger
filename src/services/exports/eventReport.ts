@@ -246,7 +246,7 @@ export function eventReportSheets(report: EventReport): SheetDefinition[] {
     {
       name: "Customer payments",
       headers: [
-        "Customer",
+        "Name",
         "Expected date",
         "Expected",
         "Received",
@@ -266,7 +266,7 @@ export function eventReportSheets(report: EventReport): SheetDefinition[] {
     },
     {
       name: "Receipts",
-      headers: ["Customer", "Date", "Amount", "Method"],
+      headers: ["Name", "Date", "Amount", "Method"],
       rows: report.receipts.map(item => [
         item.customer,
         item.date,
@@ -351,7 +351,7 @@ export function drawEventReport(w: PdfWriter, report: EventReport): void {
   w.heading("Customer payments");
   w.table(
     [
-      { header: "Customer", weight: 22 },
+      { header: "Name", weight: 22 },
       { header: "Expected", weight: 14, align: "right" },
       { header: "Received", weight: 14, align: "right" },
       { header: "Outstanding", weight: 14, align: "right" },
@@ -451,7 +451,7 @@ export function buildEventReportHtml(report: EventReport): string {
     ${section("Outstanding", ["Item", "Amount"], outstandingRows(profit))}
     ${section(
       "Customer payments",
-      ["Customer", "Expected", "Received", "Outstanding", "Status"],
+      ["Name", "Expected", "Received", "Outstanding", "Status"],
       report.customers.map(i => [
         i.name,
         money(i.expected),
