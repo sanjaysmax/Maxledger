@@ -41,6 +41,7 @@ const draft = (over: Partial<BillDraft> = {}): BillDraft => ({
   inTime: "09:00",
   outTime: "18:00",
   myAmount: "100.10",
+  note: "",
   members: [{ id: "m1", name: "Ravi", amount: "200.20" }],
   ...over
 });
@@ -117,6 +118,12 @@ describe("My Bill PDF", () => {
 
     expect(pages).toBeGreaterThan(1);
     expect(all).toContain("Person 79");
+  });
+
+  it("prints a note only when one is typed", () => {
+    expect(draw(draft()).all).not.toContain("Note:");
+    expect(draw(draft({ note: "Travel extra" })).all).toContain("Note: Travel extra");
+    expect(buildMyBillHtml(draft({ note: "<i>\nok" }))).toContain("&lt;i&gt;<br />ok");
   });
 
   it("wraps a long name", () => {
