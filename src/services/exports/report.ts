@@ -144,7 +144,7 @@ export function buildReportHtml({
             tableOrEmpty(
               {
                 headers: [
-                  "Customer / Category",
+                  "Name / Category",
                   "Event date",
                   "Expected on",
                   "Expected",
