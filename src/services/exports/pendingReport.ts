@@ -115,7 +115,7 @@ export function buildPendingReportHtml({
       ${tableOrEmpty(
         {
           headers: [
-            "Customer / Category",
+            "Name / Category",
             "Event date",
             "Expected on",
             "Expected",
@@ -220,11 +220,11 @@ export function drawPendingReport(
   }
 
   if (analysis.customers.length > 0) {
-    w.heading("Pending by Customer");
+    w.heading("Pending by Name");
 
     w.table(
       [
-        { header: "Customer", weight: 30 },
+        { header: "Name", weight: 30 },
         { header: "Open", weight: 10, align: "right" },
         { header: "Expected", weight: 20, align: "right" },
         { header: "Received", weight: 20, align: "right" },
@@ -250,7 +250,7 @@ export function drawPendingReport(
   } else {
     w.table(
       [
-        { header: "Customer / Category", weight: 21 },
+        { header: "Name / Category", weight: 21 },
         { header: "Event date", weight: 12 },
         { header: "Expected on", weight: 12 },
         { header: "Expected", weight: 13, align: "right" },
