@@ -206,3 +206,59 @@
 .mb-bill .mb-end {
   margin-left: auto;
 }
+
+/* ---------- Same look and motion as the other screens ---------- */
+
+.mb-title strong {
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.mb-overview {
+  font-size: var(--text-label);
+}
+
+/* Money still owed is amber, as on the Distribution screen. */
+.mb-sum.mb-owed {
+  color: var(--amber);
+}
+
+/* One chevron for every fold, in place of the browser's triangle. */
+.mb-list summary {
+  position: relative;
+  padding-right: var(--space-6);
+  list-style: none;
+}
+
+.mb-list summary::-webkit-details-marker {
+  display: none;
+}
+
+.mb-list summary::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 6px);
+  right: var(--space-1);
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.mb-list details[open] > summary::after {
+  transform: translateY(4px) rotate(-135deg);
+}
+
+.mb-list details[open] > :not(summary) {
+  animation: mx-rise var(--duration) var(--ease-out) both;
+}
+
+:root[data-motion="reduced"] .mb-list details[open] > :not(summary) {
+  animation: none;
+}
+
+:root[data-motion="reduced"] .mb-list summary::after {
+  transition: none;
+}
