@@ -107,6 +107,39 @@ describe("MyBills screen", () => {
     expect(buttonNamed("Save bill")?.disabled).toBe(true);
   });
 
+  it("rejects more than two decimals instead of rounding them", () => {
+    render(
+      <MyBills
+        distributions={[event("open", 0)]}
+        transactions={[]}
+        bills={[]}
+        onSave={vi.fn()}
+      />
+    );
+
+    enter("My payment", "1.234");
+    expect(document.querySelector("[role=alert]")).toBeTruthy();
+    expect(document.querySelector(".mb-total strong")?.textContent).toBe("₹0");
+    expect(buttonNamed("Save bill")?.disabled).toBe(true);
+
+    enter("My payment", "1.23");
+    expect(document.querySelector("[role=alert]")).toBeNull();
+  });
+
+  it("keeps the card title while the event name box is empty", () => {
+    render(
+      <MyBills
+        distributions={[event("open", 0)]}
+        transactions={[]}
+        bills={[]}
+        onSave={vi.fn()}
+      />
+    );
+
+    enter("Event name", "");
+    expect(titles()).toEqual(["Event open"]);
+  });
+
   it("exports the event's text for a cleared box, without saving", async () => {
     const onSave = vi.fn();
     render(
