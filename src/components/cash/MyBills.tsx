@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ReceiptText } from "lucide-react";
 import EmptyState from "../shared/EmptyState";
+import MoneyText from "../shared/MoneyText";
 import BillExportCard from "./BillExportCard";
 import {
   billDraft,
@@ -85,7 +86,7 @@ function BillCard({
           </small>
         </span>
         <span className="mb-end">
-          <span className="mb-sum">{money(draftTotal(draft))}</span>
+          <MoneyText text={money(draftTotal(draft))} className="mb-sum" />
           <span
             className={`mx-badge ${
               edit
@@ -175,7 +176,9 @@ function BillCard({
 
         <p className="mb-total">
           <span>Total Bill</span>
-          <strong>{money(draftTotal(draft))}</strong>
+          <strong>
+            <MoneyText text={money(draftTotal(draft))} />
+          </strong>
         </p>
 
         {bad && (
@@ -222,7 +225,7 @@ function PendingRow({ payment }: { payment: PendingPayment }) {
         </small>
       </span>
       <span className="mb-end">
-        <span className="mb-sum">{money(remainingAmount(payment))}</span>
+        <MoneyText text={money(remainingAmount(payment))} className="mb-sum mb-owed" />
         <span className="mx-badge mx-badge--warn">
           {PENDING_STATUS_LABELS[pendingStatusKey(payment)]}
         </span>
@@ -314,7 +317,7 @@ export default function MyBills({
   );
 
   return (
-    <div className="mb-list">
+    <div className="mb-list mx-rise-in">
       <BillExportCard events={events} settled={settled} bills={bills} pending={pending} />
       <div className="mb-chips" role="group" aria-label="Show">
         {(
