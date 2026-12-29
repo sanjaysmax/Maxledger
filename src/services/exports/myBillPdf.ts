@@ -19,6 +19,9 @@ import { bannerHeader, htmlDocument, row, table } from "./reportTemplate";
 
 const BLANK = "—";
 
+/** Typed line breaks are kept. */
+const noteHtml = (note: string) => escapeHtml(note).replace(/\n/g, "<br />");
+
 /** The bill's words, in the order they are printed. Shared by both PDF kinds. */
 function billContent(draft: BillDraft) {
   const amount = (text: string) => {
@@ -44,7 +47,8 @@ function billContent(draft: BillDraft) {
       ["My payment", amount(draft.myAmount)],
       ...draft.members.map(member => [member.name.trim() || BLANK, amount(member.amount)])
     ],
-    total: money(draftTotal(draft))
+    total: money(draftTotal(draft)),
+    note: draft.note.trim()
   };
 }
 
@@ -70,6 +74,8 @@ export function drawMyBill(w: PdfWriter, draft: BillDraft): void {
   );
 
   w.amountBlock("Total Bill", bill.total, "#effaf4");
+
+  if (bill.note) w.paragraph(`Note: ${bill.note}`);
 }
 
 function billHtml(draft: BillDraft): string {
@@ -87,7 +93,8 @@ function billHtml(draft: BillDraft): string {
         rows: bill.people.map(line => row(line.map(escapeHtml))).join("")
       })
     ),
-    panel("Total Bill", `<p><strong>${escapeHtml(bill.total)}</strong></p>`)
+    panel("Total Bill", `<p><strong>${escapeHtml(bill.total)}</strong></p>`),
+    ...(bill.note ? [panel("Notes", `<p>${noteHtml(bill.note)}</p>`)] : [])
   ].join("");
 }
 
@@ -100,6 +107,7 @@ const pendingDraft = (payment: PendingPayment): BillDraft => ({
   inTime: payment.inTime || "",
   outTime: payment.outTime || "",
   myAmount: String(remainingAmount(payment)),
+  note: "",
   members: []
 });
 
@@ -120,7 +128,8 @@ function compactBill(draft: BillDraft) {
     meta: [date, `Client ${client}`, location].filter(v => v !== BLANK).join(" - "),
     times: timing === BLANK ? "" : timing,
     total: `Total ${bill.total}`,
-    people: bill.people
+    people: bill.people,
+    note: bill.note
   };
 }
 
@@ -136,7 +145,7 @@ export function buildMyBillsHtml(
         headers: ["Name", "Amount"],
         rows: bill.people.map(line => row(line.map(escapeHtml))).join("")
       }
-    )}</section>`;
+    )}${bill.note ? `<p>Note: ${noteHtml(bill.note)}</p>` : ""}</section>`;
   };
 
   return htmlDocument({
@@ -162,7 +171,7 @@ export function drawMyBills(
   pending: PendingPayment[] = []
 ): void {
   const card = (draft: BillDraft) => {
-    const { people, ...band } = compactBill(draft);
+    const { people, note, ...band } = compactBill(draft);
     w.eventBand(band);
     w.table(
       [
@@ -172,6 +181,10 @@ export function drawMyBills(
       people,
       { size: 8 }
     );
+    if (note) {
+      w.closeUp(3); // keeps the note with its own table
+      w.paragraph(`Note: ${note}`, w.colors.muted, 8);
+    }
   };
 
   w.titleBlock(["My Bills", `Generated ${formatDateTime12()}`]);
