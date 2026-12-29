@@ -302,7 +302,7 @@ export function pendingPaymentSheets(payments: PendingPayment[]): SheetDefinitio
     {
       name: "Pending Payments",
       headers: [
-        "Customer",
+        "Name",
         "Category",
         "Expected Amount",
         "Received",
@@ -342,7 +342,7 @@ export function pendingPaymentSheets(payments: PendingPayment[]): SheetDefinitio
     },
     {
       name: "Receipts",
-      headers: ["Customer", "Category", "Received Date", "Amount", "Method", "Notes"],
+      headers: ["Name", "Category", "Received Date", "Amount", "Method", "Notes"],
       rows: sorted.flatMap(payment =>
         payment.receipts.map(receipt => [
           payment.customerName?.trim() || "",
