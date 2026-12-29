@@ -116,7 +116,7 @@ function EntryDetail(props: DetailProps) {
       <div className="pc-detail">
         <dl>
           <div>
-            <dt>Customer</dt>
+            <dt>Name</dt>
             <dd>{payment.customerName}</dd>
           </div>
           <div>
