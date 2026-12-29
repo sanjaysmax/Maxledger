@@ -77,7 +77,7 @@ function BillCard({
     <details className="mb-bill mx-card">
       <summary>
         <span className="mb-title">
-          <strong>{draft.eventName}</strong>
+          <strong>{draft.eventName.trim() || event.eventName}</strong>
           <small>
             {[draft.clientName, draft.date && formatDate(draft.date)]
               .filter(Boolean)
@@ -180,7 +180,7 @@ function BillCard({
 
         {bad && (
           <p className="mb-error" role="alert">
-            Enter amounts above 0, or leave them blank.
+            Enter amounts above 0 with up to 2 decimals, or leave them blank.
           </p>
         )}
 
