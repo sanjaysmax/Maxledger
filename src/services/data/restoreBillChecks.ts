@@ -28,6 +28,7 @@ export function checkMyBill(item: Record<string, unknown>, now: number): MyBill 
     inTime: text(item.inTime),
     outTime: text(item.outTime),
     myAmount: amount(item.myAmount),
+    note: text(item.note),
     members,
     createdAt: created,
     updatedAt: timestampOr(item.updatedAt, created)
