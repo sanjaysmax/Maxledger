@@ -103,6 +103,11 @@ export class PdfWriter extends PdfWriterBase {
     this.y += 2;
   }
 
+  /** Takes back some of the space left after a block. */
+  closeUp(height: number) {
+    this.y -= height;
+  }
+
   /** Section heading with its underline. */
   heading(text: string) {
     this.ensure(26); // never leave a heading alone at the bottom of a page
