@@ -101,7 +101,7 @@ export default function BillExportCard({
   }
 
   return (
-    <details className="mb-export-card mx-card">
+    <details className="mb-export-card mx-card" id="cash-export">
       <summary>Export bills</summary>
       <p className="mb-none">Download the listed bills as one PDF. Save edits first.</p>
 
