@@ -86,7 +86,7 @@
 
 .mb-member {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-columns: minmax(0, 3fr) minmax(8em, 2fr);
   gap: 8px;
 }
 
@@ -192,4 +192,17 @@
 .mb-filters .mx-input,
 .mb-bill .mx-input {
   padding-inline: var(--space-3);
+}
+
+/* A large amount moves under a long title instead of squeezing it. */
+.mb-bill summary {
+  flex-wrap: wrap;
+}
+
+.mb-bill .mb-title {
+  flex: 1 1 10rem;
+}
+
+.mb-bill .mb-end {
+  margin-left: auto;
 }
