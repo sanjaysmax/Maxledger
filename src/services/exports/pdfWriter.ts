@@ -109,8 +109,8 @@ export class PdfWriter extends PdfWriterBase {
   }
 
   /** Section heading with its underline. */
-  heading(text: string) {
-    this.ensure(26); // never leave a heading alone at the bottom of a page
+  heading(text: string, room = 26) {
+    this.ensure(room); // never leave a heading alone at the bottom of a page
     this.y += 3;
     this.s.setFillColor(EMERALD);
     this.s.rect(this.margin, this.y + 0.6, 1.2, 5.6, "F");
@@ -156,16 +156,17 @@ export class PdfWriter extends PdfWriterBase {
   /**
    * Header card for one event in the all-events report: name and allocated
    * total, date / category / location, in and out time, and paid / pending.
+   * My Bills leaves out paid / pending, which makes the card shorter.
    */
   eventBand(event: {
     title: string;
     meta: string;
     times: string;
     total: string;
-    paid: string;
-    pending: string;
+    paid?: string;
+    pending?: string;
   }) {
-    const height = 25;
+    const height = event.paid === undefined ? 19 : 25;
     this.ensure(height + 16); // keep the card with the start of its table
     const left = this.margin + 5;
     const right = this.margin + this.width - 4;
@@ -192,14 +193,16 @@ export class PdfWriter extends PdfWriterBase {
     this.drawText(meta, left, this.y + 9, 8.5, { color: this.colors.muted });
     this.drawText(event.times, left, this.y + 13.6, 8.5, { bold: true });
 
-    this.drawText(`Paid ${event.paid}`, left, this.y + 19, 8.5, {
-      bold: true,
-      color: this.colors.income
-    });
-    this.drawText(`Pending ${event.pending}`, left + 52, this.y + 19, 8.5, {
-      bold: true,
-      color: this.colors.expense
-    });
+    if (event.paid !== undefined) {
+      this.drawText(`Paid ${event.paid}`, left, this.y + 19, 8.5, {
+        bold: true,
+        color: this.colors.income
+      });
+      this.drawText(`Pending ${event.pending}`, left + 52, this.y + 19, 8.5, {
+        bold: true,
+        color: this.colors.expense
+      });
+    }
 
     this.y += height + 2;
   }
