@@ -41,13 +41,13 @@ export function PendingFields({
   return (
     <>
       <div className="mx-field">
-        <label htmlFor={id("name")}>Customer or event name</label>
+        <label htmlFor={id("name")}>Name</label>
         <input
           id={id("name")}
           name="customerName"
           required
           maxLength={100}
-          placeholder="Customer / Event"
+          placeholder="Name"
           defaultValue={payment?.customerName}
         />
       </div>
