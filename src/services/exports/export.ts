@@ -129,7 +129,7 @@ export async function exportPendingPaymentsCSV(
 
   try {
     const headers = [
-      "Customer",
+      "Name",
       "Category",
       "Expected Amount",
       "Received",
