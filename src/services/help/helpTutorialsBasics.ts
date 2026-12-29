@@ -229,7 +229,7 @@ export const BASIC_TUTORIALS: HelpTutorial[] = [
     whereToFind: "Pending tab, the Add button.",
     steps: [
       "Open the Pending tab and tap Add.",
-      "Enter the Customer or event name.",
+      "Enter the name.",
       "Enter the Expected amount in rupees. This is the full amount you expect to receive.",
       "Optional: set the Event attended date.",
       "Optional: set the Expected receiving date. This is the date used for due and overdue messages and the month filter.",
