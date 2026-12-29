@@ -65,7 +65,7 @@ describe("My Bill PDF", () => {
     expect(all).toContain("300.3");
   });
 
-  it("prints each pending payment in the bill order, then the total due", () => {
+  it("packs the picked bills and pending payments onto one page", () => {
     const payment = (id: string, expectedAmount: number): PendingPayment => ({
       id,
       customerName: `Show ${id}`,
@@ -79,24 +79,22 @@ describe("My Bill PDF", () => {
       createdAt: 1,
       updatedAt: 1
     });
-    const { all, pages } = draw(null, [payment("A", 500), payment("B", 400)]);
+    const { all, pages } = draw(draft(), [payment("A", 500), payment("B", 400)]);
     const order = [
-      "Total due, 2 pending",
-      "Client Name",
-      "Date",
-      "Event Name",
-      "Show A",
-      "Location",
-      "Timing",
+      "My Bills",
+      "Wedding",
       "My payment",
-      "Total Bill",
+      "Ravi",
+      "Total due",
+      "Show A",
       "Show B"
     ].map(text => all.indexOf(text));
 
     expect(order).not.toContain(-1);
     expect(order).toEqual([...order].sort((a, b) => a - b));
-    expect(pages).toBe(2);
+    expect(pages).toBe(1);
     expect(all).toContain("900");
+    expect(all).not.toContain("Paid");
   });
 
   it("keeps a team of seven on one page", () => {
