@@ -165,16 +165,20 @@ export const restoreDraft = (current: BillDraft, kept: BillDraft): BillDraft => 
   )
 });
 
+/** The amount in a box, or null. A third decimal is refused, not rounded away. */
+const boxAmount = (text: string): number | null =>
+  /\.\d{3}/.test(text) ? null : parseAllocation(text);
+
 /** True when something is typed that is not a usable amount. */
 export const isBadAmount = (text: string): boolean =>
-  text.trim() !== "" && parseAllocation(text) === null;
+  text.trim() !== "" && boxAmount(text) === null;
 
 export const draftTotal = (draft: BillDraft): number =>
   billTotal({
-    myAmount: parseAllocation(draft.myAmount) ?? undefined,
+    myAmount: boxAmount(draft.myAmount) ?? undefined,
     members: draft.members.map(member => ({
       id: member.id,
-      amount: parseAllocation(member.amount) ?? undefined
+      amount: boxAmount(member.amount) ?? undefined
     }))
   });
 
