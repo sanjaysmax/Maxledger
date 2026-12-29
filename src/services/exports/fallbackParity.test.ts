@@ -48,7 +48,7 @@ describe("HTML fallback reports", () => {
       pendingPayments: [payment]
     });
 
-    expect(html).toContain("Customer / Category");
+    expect(html).toContain("Name / Category");
     expect(html).toContain("குமார்<br>Events");
   });
 
