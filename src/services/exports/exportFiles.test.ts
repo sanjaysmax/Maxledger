@@ -40,7 +40,7 @@ const partPaid: PendingPayment = {
 
 const expectedPendingCsv = [
   "\uFEFF",
-  "Customer,Category,Expected Amount,Received,Remaining,Expected Date,Event Attended Date,",
+  "Name,Category,Expected Amount,Received,Remaining,Expected Date,Event Attended Date,",
   "Location,Client (Sender),In Time,Out Time,Status,Notes\r\n",
   "Ram,Pending payment,1000.00,400.00,600.00,2099-01-01,,Chennai,Ram,6:30 PM,,",
   "Partially paid,\r\n"
@@ -147,9 +147,9 @@ describe("customer name in pending exports", () => {
   it("is the first column of the payments and receipts sheets", () => {
     const [payments, receipts] = pendingPaymentSheets([named]);
 
-    expect(payments.headers[0]).toBe("Customer");
+    expect(payments.headers[0]).toBe("Name");
     expect(payments.rows[0][0]).toBe("Priya");
-    expect(receipts.headers[0]).toBe("Customer");
+    expect(receipts.headers[0]).toBe("Name");
     expect(receipts.rows[0]).toEqual([
       "Priya",
       "Pending payment",
