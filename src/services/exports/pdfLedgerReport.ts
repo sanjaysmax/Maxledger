@@ -291,7 +291,7 @@ export function drawLedgerReport(
 
       w.table(
         [
-          { header: "Customer / Category", weight: 21 },
+          { header: "Name / Category", weight: 21 },
           { header: "Event date", weight: 13 },
           { header: "Expected on", weight: 13 },
           { header: "Expected", weight: 14, align: "right" },
