@@ -174,6 +174,16 @@ function BillCard({
           </div>
         ))}
 
+        <label>
+          Notes (optional)
+          <textarea
+            className="mx-input"
+            maxLength={500}
+            value={draft.note}
+            onChange={e => setEdit({ ...draft, note: e.target.value })}
+          />
+        </label>
+
         <p className="mb-total">
           <span>Total Bill</span>
           <strong>
