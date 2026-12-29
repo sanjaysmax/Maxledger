@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { BillDraft } from "../cash/myBills";
 import { createWriter } from "./pdfDocuments";
 import type { PdfSurface } from "./pdfSurface";
-import { buildMyBillHtml, drawMyBill } from "./myBillPdf";
+import { buildMyBillHtml, drawMyBill, drawMyBills } from "./myBillPdf";
+import type { PendingPayment } from "../../types";
 
-function draw(draft: BillDraft) {
+function draw(draft: BillDraft | null, pending: PendingPayment[] = []) {
   const texts: string[] = [];
   let pages = 1;
   const nothing = () => undefined;
@@ -26,7 +27,9 @@ function draw(draft: BillDraft) {
     goToPage: nothing
   };
 
-  drawMyBill(createWriter(surface, "ledger"), draft);
+  const writer = createWriter(surface, "ledger");
+  if (draft && pending.length === 0) drawMyBill(writer, draft);
+  else drawMyBills(writer, draft ? [draft] : [], pending);
   return { texts, pages, all: texts.join("\n") };
 }
 
@@ -47,6 +50,7 @@ describe("My Bill PDF", () => {
     const { all } = draw(draft());
     const order = [
       "Client Name",
+      "Date",
       "Event Name",
       "Location",
       "Timing",
@@ -59,6 +63,50 @@ describe("My Bill PDF", () => {
     expect(order).not.toContain(-1);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(all).toContain("300.3");
+  });
+
+  it("prints each pending payment in the bill order, then the total due", () => {
+    const payment = (id: string, expectedAmount: number): PendingPayment => ({
+      id,
+      customerName: `Show ${id}`,
+      clientName: "Vijay",
+      expectedAmount,
+      expectedDate: "2026-12-25",
+      location: "Chennai",
+      inTime: "15:00",
+      status: "pending",
+      receipts: [],
+      createdAt: 1,
+      updatedAt: 1
+    });
+    const { all, pages } = draw(null, [payment("A", 500), payment("B", 400)]);
+    const order = [
+      "Total due, 2 pending",
+      "Client Name",
+      "Date",
+      "Event Name",
+      "Show A",
+      "Location",
+      "Timing",
+      "My payment",
+      "Total Bill",
+      "Show B"
+    ].map(text => all.indexOf(text));
+
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(pages).toBe(2);
+    expect(all).toContain("900");
+  });
+
+  it("keeps a team of seven on one page", () => {
+    const members = Array.from({ length: 7 }, (_, i) => ({
+      id: `m${i}`,
+      name: `Person ${i}`,
+      amount: "1"
+    }));
+
+    expect(draw(draft({ members })).pages).toBe(1);
   });
 
   it("continues a long team onto a new page without losing anyone", () => {
@@ -84,7 +132,7 @@ describe("My Bill PDF", () => {
       draft({ location: "", date: "", inTime: "", outTime: "", myAmount: "" })
     );
 
-    expect(texts.filter(text => text === "—" || text === "-")).toHaveLength(3);
+    expect(texts.filter(text => text === "—" || text === "-")).toHaveLength(4);
   });
 
   it("escapes typed text in the image fallback", () => {
