@@ -14,7 +14,8 @@ const TEXT_FIELDS = [
   "location",
   "date",
   "inTime",
-  "outTime"
+  "outTime",
+  "note"
 ] as const;
 
 export type BillTextField = (typeof TEXT_FIELDS)[number];
@@ -130,7 +131,8 @@ const eventText = (event: CashDistribution): Record<BillTextField, string> => ({
   location: event.location || "",
   date: event.eventAttendedDate || "",
   inTime: event.inTime || "",
-  outTime: event.outTime || ""
+  outTime: event.outTime || "",
+  note: "" // event notes are private, so a bill's note starts blank
 });
 
 const amountText = (amount?: number): string =>
