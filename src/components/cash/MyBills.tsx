@@ -87,7 +87,13 @@ function BillCard({
         <span className="mb-end">
           <span className="mb-sum">{money(draftTotal(draft))}</span>
           <span
-            className={`mx-badge${edit ? " mx-badge--warn" : saved ? " mx-badge--ok" : ""}`}
+            className={`mx-badge ${
+              edit
+                ? "mx-badge--warn mb-unsaved"
+                : saved
+                  ? "mx-badge--ok mb-saved"
+                  : "mb-blank"
+            }`}
           >
             {edit ? "Unsaved" : saved ? "Saved" : "Not filled"}
           </span>
