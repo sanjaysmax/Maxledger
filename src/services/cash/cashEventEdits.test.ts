@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CashDistribution, DistributionMember, TeamMember } from "../../types";
 import { CUSTOM_OPTION } from "./eventCategories";
+import { money } from "../money/format";
 import { eventToFormValues, planSaveEvent, type EventFormValues } from "./cashEventEdits";
 
 const team = (id: string, name: string): TeamMember => ({
@@ -266,7 +267,11 @@ describe("planSaveEvent: editing an event", () => {
     id: "e1",
     eventName: "Before",
     eventAttendedDate: "2026-11-01",
-    members: [oldMember("m1", "t1", "Asha", 200), oldMember("m9", "t9", "Left Team", 50)],
+    members: [
+      oldMember("m1", "t1", "Asha", 200),
+      // Unpaid, so tests can untick them: a paid member cannot be removed.
+      { ...oldMember("m9", "t9", "Left Team", 50), payments: [] }
+    ],
     createdAt: 111,
     updatedAt: 222
   };
@@ -320,7 +325,12 @@ describe("planSaveEvent: editing an event", () => {
     const [saved] = savedList(
       run(
         { selected: ["t9"], split: "custom", amounts: { t9: "50" } },
-        { editingId: "e1", distributions: [existing] }
+        {
+          editingId: "e1",
+          distributions: [
+            { ...existing, members: [oldMember("m9", "t9", "Left Team", 50)] }
+          ]
+        }
       )
     );
 
@@ -359,6 +369,49 @@ describe("planSaveEvent: editing an event", () => {
     expect(list).toHaveLength(2);
     expect(list[0].id).toBe("vanished");
     expect(list[1]).toBe(other);
+  });
+});
+
+describe("planSaveEvent: removing someone who has been paid", () => {
+  const paid: DistributionMember = {
+    id: "m1",
+    teamMemberId: "t1",
+    memberName: "Asha",
+    allocatedAmount: 500,
+    payments: [
+      { id: "p1", amount: 200, paidDate: "2026-12-01", createdAt: 2 },
+      { id: "p2", amount: 100, paidDate: "2026-12-02", createdAt: 3 }
+    ]
+  };
+  const unpaid: DistributionMember = {
+    id: "m2",
+    teamMemberId: "t2",
+    memberName: "Ravi",
+    allocatedAmount: 500,
+    payments: []
+  };
+  const event: CashDistribution = {
+    id: "e1",
+    eventName: "Wedding",
+    eventAttendedDate: "2026-12-10",
+    members: [paid, unpaid],
+    createdAt: 1,
+    updatedAt: 1
+  };
+  const edit = (selected: string[]) =>
+    run(
+      { selected, split: "custom", amounts: { t1: "500", t2: "500" } },
+      { editingId: "e1", distributions: [event] }
+    );
+
+  it("refuses, naming the person and the amount", () => {
+    expect(invalidMessage(edit(["t2"]))).toBe(
+      `Asha has payments of ${money(300)} in this event. Delete those payments before removing them.`
+    );
+  });
+
+  it("still removes someone with no payments", () => {
+    expect(savedList(edit(["t1"]))[0].members).toEqual([paid]);
   });
 });
 
