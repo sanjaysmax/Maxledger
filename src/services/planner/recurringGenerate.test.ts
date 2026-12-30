@@ -222,3 +222,33 @@ describe("two devices", () => {
     expect(merged.recurringEntries?.[0].nextDueDate).toBe("2026-02-28");
   });
 });
+
+describe("automatic generation on a phone that has not synced", () => {
+  const editedAt = 1000;
+
+  it.each([
+    ["phone A first", true],
+    ["phone B first", false]
+  ])("keeps a pause and a new amount made elsewhere (%s)", (_name, aFirst) => {
+    const phoneA = base([entry({ status: "paused", amount: 200, updatedAt: editedAt })]);
+    const phoneB = generateAutomatic(base([entry()]), "2026-02-01", 5000).data;
+
+    const merged = aFirst ? mergeData(phoneA, phoneB) : mergeData(phoneB, phoneA);
+
+    expect(merged.recurringEntries?.[0]).toMatchObject({
+      status: "paused",
+      amount: 200
+    });
+    expect(merged.transactions).toHaveLength(1);
+  });
+
+  it("keeps the further schedule when two phones generate by themselves", () => {
+    const early = generateAutomatic(base([entry()]), "2026-02-01", 9000).data;
+    const late = generateAutomatic(base([entry()]), "2026-04-15", 5000).data;
+
+    for (const merged of [mergeData(early, late), mergeData(late, early)]) {
+      expect(merged.recurringEntries?.[0].nextDueDate).toBe("2026-04-30");
+      expect(merged.transactions).toHaveLength(3);
+    }
+  });
+});
