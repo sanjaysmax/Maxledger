@@ -8,6 +8,7 @@ import { isReducedMotion } from "../../services/ui/motionPref";
 import { SHEET_OUT_MS } from "../../services/ui/motionTimings";
 import {
   paymentAmountMessage,
+  paymentDateMessage,
   planRecordPayment
 } from "../../services/cash/cashPaymentEdits";
 import { checkPaymentAmount } from "../../services/money/amountInput";
@@ -52,6 +53,7 @@ export default function CashPaymentSheet({
   const [note, setNote] = useState("");
   const [closing, setClosing] = useState(false);
   const [error, setError] = useState("");
+  const [dateError, setDateError] = useState("");
   const closeTimer = useRef<number | undefined>(undefined);
   // True once the person changes anything: a tap on the dim area then keeps the sheet open.
   const dirty = useRef(false);
@@ -173,6 +175,11 @@ export default function CashPaymentSheet({
     sheetRef.current?.querySelector<HTMLInputElement>("#cash-payment-amount")?.focus();
   }
 
+  function showDateError(message: string) {
+    setDateError(message);
+    sheetRef.current?.querySelector<HTMLInputElement>("#cash-payment-date")?.focus();
+  }
+
   function saveReceived() {
     if (saved.current || !payEvent || !payMember || !receivePayment) return;
 
@@ -180,6 +187,13 @@ export default function CashPaymentSheet({
 
     if (checked.amount === null || checked.message) {
       showError(checked.message);
+      return;
+    }
+
+    const dateMessage = paymentDateMessage(date, today(), true);
+
+    if (dateMessage) {
+      showDateError(dateMessage);
       return;
     }
 
@@ -191,7 +205,7 @@ export default function CashPaymentSheet({
         memberName: payMember.memberName,
         paymentId: receivePayment.id,
         amount: checked.amount,
-        date: date || today(),
+        date,
         note,
         now: Date.now(),
         id: crypto.randomUUID()
@@ -217,6 +231,7 @@ export default function CashPaymentSheet({
       memberId,
       rawAmount: amount,
       paidDate: date,
+      today: today(),
       note,
       now: Date.now(),
       id: paymentId
@@ -224,6 +239,11 @@ export default function CashPaymentSheet({
 
     if (plan.kind === "invalid") {
       showError(plan.message);
+      return;
+    }
+
+    if (plan.kind === "invalid-date") {
+      showDateError(plan.message);
       return;
     }
 
@@ -244,7 +264,7 @@ export default function CashPaymentSheet({
             memberName: member.memberName,
             paymentId,
             amount: payment.amount,
-            date: payment.paidDate || today(),
+            date: payment.paidDate,
             note,
             now: Date.now(),
             id: crypto.randomUUID()
@@ -354,11 +374,27 @@ export default function CashPaymentSheet({
             id="cash-payment-date"
             type="date"
             value={date}
+            max={today()}
+            aria-invalid={dateError ? true : undefined}
+            aria-describedby="cash-payment-date-error"
             onChange={e => {
               dirty.current = true;
               setDate(e.target.value);
+
+              // Clear or update a showing error as soon as the date changes.
+              if (dateError) {
+                setDateError(paymentDateMessage(e.target.value, today(), receiving));
+              }
             }}
           />
+          <p
+            id="cash-payment-date-error"
+            className="mx-field-error"
+            aria-live="polite"
+            data-empty={dateError ? undefined : "true"}
+          >
+            {dateError}
+          </p>
         </div>
 
         <div className="mx-field">
