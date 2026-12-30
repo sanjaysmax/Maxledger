@@ -245,14 +245,7 @@ export function eventReportSheets(report: EventReport): SheetDefinition[] {
     },
     {
       name: "Customer payments",
-      headers: [
-        "Name",
-        "Expected date",
-        "Expected",
-        "Received",
-        "Outstanding",
-        "Status"
-      ],
+      headers: ["Name", "Expected date", "Expected", "Received", "Outstanding", "Status"],
       rows: report.customers.map(item => [
         item.name,
         item.expectedDate,
