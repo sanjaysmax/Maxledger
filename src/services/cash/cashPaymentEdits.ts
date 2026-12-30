@@ -1,5 +1,6 @@
 import type { CashDistribution, DistributionPayment } from "../../types";
 import { checkPaymentAmount } from "../money/amountInput";
+import { isValidIsoDate } from "../money/validation";
 import { memberPending } from "./distributionMath";
 
 /**
@@ -32,9 +33,28 @@ export function paymentAmountMessage(
   return checkPaymentAmount(raw, member ? memberPending(member) : null).message;
 }
 
+/**
+ * The message to show under the date field ("" when the date is fine). The money
+ * may have moved on an earlier day, but the date must be real and not in the future.
+ * `received` is for money got back from a team member.
+ */
+export function paymentDateMessage(
+  date: string,
+  today: string,
+  received = false
+): string {
+  if (isValidIsoDate(date) && date <= today) return "";
+
+  const which = received ? "date you received it" : "payment date";
+
+  return `Choose the ${which}. It cannot be in the future.`;
+}
+
 export type PaymentPlan =
   /** The amount is not acceptable: show the message under the field. */
   | { kind: "invalid"; message: string }
+  /** The date is not acceptable: show the message under the date. */
+  | { kind: "invalid-date"; message: string }
   /** The event or the person is gone: nothing happens. */
   | { kind: "missing" }
   /** The new list, with the payment added to that person only. */
@@ -46,6 +66,7 @@ export function planRecordPayment(input: {
   memberId: string;
   rawAmount: string;
   paidDate: string;
+  today: string;
   note: string;
   now: number;
   id: string;
@@ -62,6 +83,10 @@ export function planRecordPayment(input: {
   if (checked.amount === null || checked.message) {
     return { kind: "invalid", message: checked.message };
   }
+
+  const dateMessage = paymentDateMessage(input.paidDate, input.today);
+
+  if (dateMessage) return { kind: "invalid-date", message: dateMessage };
 
   const distribution = distributions.find(item => item.id === eventId);
   const member = distribution?.members.find(item => item.id === memberId);
