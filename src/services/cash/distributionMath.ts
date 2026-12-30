@@ -9,6 +9,10 @@ export const memberPaid = (member: DistributionMember): number =>
 export const memberPending = (member: DistributionMember): number =>
   Math.max(0, subMoney(member.allocatedAmount, memberPaid(member)));
 
+/** Paid beyond the allocation, or 0. Two phones paying the same member can cause it. */
+export const memberOverpaid = (member: DistributionMember): number =>
+  Math.max(0, subMoney(memberPaid(member), member.allocatedAmount));
+
 export const memberStatus = (member: DistributionMember): PaymentFilter => {
   if (memberPending(member) <= 0) return "paid";
   if (memberPaid(member) > 0) return "partial";
