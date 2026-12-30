@@ -410,6 +410,13 @@
   color: var(--amber);
 }
 
+.app-shell .cash-page-midnight.cash7 .cx-over {
+  margin: 0;
+  color: var(--amber);
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+}
+
 /* ---------- Pay and text buttons: 44 px, never a bare link ---------- */
 
 .app-shell .cash-page-midnight.cash7 .cx-pay {
