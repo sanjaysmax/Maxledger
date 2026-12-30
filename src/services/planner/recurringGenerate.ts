@@ -89,7 +89,8 @@ export function generateAutomatic(
       current = {
         ...current,
         ...afterGenerating(current, dates[dates.length - 1]),
-        updatedAt: now
+        // Not `now`: an automatic step must never beat an edit made on another phone.
+        updatedAt: (current.updatedAt ?? current.createdAt ?? 0) + 1
       };
       changed = true;
     }
