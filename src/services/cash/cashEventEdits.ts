@@ -186,6 +186,24 @@ export function planSaveEvent(input: {
     };
   });
 
+  // Only a lowered amount is refused, so an already overpaid event can still be saved.
+  const belowPaid = members.find(member => {
+    const before = existing?.members.find(item => item.id === member.id);
+
+    return (
+      before !== undefined &&
+      member.allocatedAmount < before.allocatedAmount &&
+      member.allocatedAmount < memberPaid(member)
+    );
+  });
+
+  if (belowPaid) {
+    return {
+      kind: "invalid",
+      message: `${belowPaid.memberName} has already been paid ${money(memberPaid(belowPaid))}. Their amount cannot be lowered below that.`
+    };
+  }
+
   const savedEvent: CashDistribution = {
     id: editingId || makeId(),
     eventName: eventName.trim(),
