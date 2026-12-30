@@ -415,6 +415,55 @@ describe("planSaveEvent: removing someone who has been paid", () => {
   });
 });
 
+describe("planSaveEvent: lowering an amount below what was paid", () => {
+  const event = (allocatedAmount: number, paid: number): CashDistribution => ({
+    id: "e1",
+    eventName: "Wedding",
+    eventAttendedDate: "2026-12-10",
+    members: [
+      {
+        id: "m1",
+        teamMemberId: "t1",
+        memberName: "Asha",
+        allocatedAmount,
+        payments: [{ id: "p1", amount: paid, paidDate: "2026-12-01", createdAt: 2 }]
+      }
+    ],
+    createdAt: 1,
+    updatedAt: 1
+  });
+  const save = (from: CashDistribution, amount: string) =>
+    run(
+      { selected: ["t1"], split: "custom", amounts: { t1: amount } },
+      { editingId: "e1", distributions: [from] }
+    );
+
+  it("refuses, naming the person and the amount paid", () => {
+    expect(invalidMessage(save(event(1000, 800), "100"))).toBe(
+      `Asha has already been paid ${money(800)}. Their amount cannot be lowered below that.`
+    );
+  });
+
+  it("refuses the same through an equal split", () => {
+    const plan = run(
+      { selected: ["t1"], split: "equal", total: "100" },
+      { editingId: "e1", distributions: [event(1000, 800)] }
+    );
+
+    expect(plan.kind).toBe("invalid");
+  });
+
+  it("allows lowering to exactly what was paid", () => {
+    expect(save(event(1000, 800), "800").kind).toBe("saved");
+  });
+
+  it("still saves an already overpaid event when the amount is kept or raised", () => {
+    expect(save(event(1000, 2000), "1000").kind).toBe("saved");
+    expect(save(event(1000, 2000), "1500").kind).toBe("saved");
+    expect(save(event(1000, 2000), "900").kind).toBe("invalid");
+  });
+});
+
 describe("eventToFormValues", () => {
   const event: CashDistribution = {
     id: "e1",
