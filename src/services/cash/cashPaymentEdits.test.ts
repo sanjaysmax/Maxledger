@@ -39,6 +39,7 @@ const input = (overrides: Partial<Parameters<typeof planRecordPayment>[0]> = {})
   memberId: "m1",
   rawAmount: "250.5",
   paidDate: "2026-12-19",
+  today: "2026-12-30",
   note: "  UPI ref 42  ",
   now: 777,
   id: "new-payment",
@@ -98,6 +99,19 @@ describe("planRecordPayment", () => {
       expect(plan).toEqual({
         kind: "invalid",
         message: "Enter a valid payment amount."
+      });
+    }
+  });
+
+  it("accepts today as the payment date", () => {
+    expect(planRecordPayment(input({ paidDate: "2026-12-30" })).kind).toBe("saved");
+  });
+
+  it("refuses a blank, impossible or future payment date", () => {
+    for (const paidDate of ["", "2026-02-31", "2026-12-31", "2027-01-15"]) {
+      expect(planRecordPayment(input({ paidDate }))).toEqual({
+        kind: "invalid-date",
+        message: "Choose the payment date. It cannot be in the future."
       });
     }
   });
