@@ -12,6 +12,7 @@ import {
   eventPaid,
   eventPending,
   eventStatus,
+  memberOverpaid,
   memberPaid,
   memberPending,
   memberStatus,
@@ -48,6 +49,7 @@ function EventMember({ event, member, onPay, onDeletePayment }: MemberProps) {
   const paid = memberPaid(member);
   const pending = memberPending(member);
   const status = memberStatus(member);
+  const excess = memberOverpaid(member);
 
   return (
     <div className="cx-member">
@@ -72,6 +74,12 @@ function EventMember({ event, member, onPay, onDeletePayment }: MemberProps) {
           <MoneyText text={money(pending)} />
         </span>
       </div>
+
+      {excess > 0 && (
+        <p className="cx-over">
+          Overpaid by <MoneyText text={money(excess)} />
+        </p>
+      )}
 
       {pending > 0 && (
         <button
