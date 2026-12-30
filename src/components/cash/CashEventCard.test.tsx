@@ -101,6 +101,15 @@ describe("CashEventCard", () => {
     expect(onDelete).toHaveBeenCalledWith("e1");
   });
 
+  it("says how much a member was overpaid", () => {
+    const over = { ...event, members: [member("m1", "Asha", 700)] };
+    const { host } = show(false, { expanded: true, event: over });
+
+    expect(host.querySelector(".cx-over")?.textContent).toContain("200");
+    unmountAll();
+    expect(show(false, { expanded: true }).host.querySelector(".cx-over")).toBeNull();
+  });
+
   it("shows a member's payments and acts on the right one", async () => {
     const { onDeletePayment } = show(false, { expanded: true });
 
