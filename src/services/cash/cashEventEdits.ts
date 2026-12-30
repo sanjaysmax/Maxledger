@@ -1,8 +1,9 @@
 import type { CashDistribution, DistributionMember, TeamMember } from "../../types";
 import { parseAllocation, splitEqually } from "../money/amountInput";
 import { joinClients, splitClients } from "./clientList";
-import { eventAllocated } from "./distributionMath";
+import { eventAllocated, memberPaid } from "./distributionMath";
 import { CUSTOM_OPTION, resolveCategory } from "./eventCategories";
+import { money } from "../money/format";
 import { round2 } from "../money/money";
 import { isValidIsoDate, parseMoney } from "../money/validation";
 
@@ -158,6 +159,18 @@ export function planSaveEvent(input: {
   const existing = editingId
     ? distributions.find(item => item.id === editingId)
     : undefined;
+
+  // Removing a paid member would delete their payments, and any wallet expense.
+  const removedPaid = existing?.members.find(
+    member => !selected.includes(member.teamMemberId) && memberPaid(member) > 0
+  );
+
+  if (removedPaid) {
+    return {
+      kind: "invalid",
+      message: `${removedPaid.memberName} has payments of ${money(memberPaid(removedPaid))} in this event. Delete those payments before removing them.`
+    };
+  }
 
   const members: DistributionMember[] = selected.map(id => {
     const oldMember = existing?.members.find(member => member.teamMemberId === id);
