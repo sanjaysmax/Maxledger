@@ -452,8 +452,9 @@ export function buildForecast(
   const expensesPaise = recurringExpensesPaise;
   const closingPaise = openingPaise + incomePaise - expensesPaise;
 
-  const estimateDays = rows.filter(row => row.date > today).length;
-  const estimatedSpendPaise = dailyEstimate * estimateDays;
+  // Read from the last day, so spending before a later start is counted too.
+  const closingWithEstimatePaise = rows[rows.length - 1].balanceWithEstimatePaise;
+  const estimatedSpendPaise = closingPaise - closingWithEstimatePaise;
   const { buckets, monthEnd } = makeBuckets(rows, window.days);
 
   const actualFrom = addDays(today, -window.days);
@@ -502,7 +503,7 @@ export function buildForecast(
     lateRecurringCount: collected.items.filter(item => item.dueDate !== undefined).length,
     estimate,
     estimatedSpendPaise,
-    closingWithEstimatePaise: closingPaise - estimatedSpendPaise,
+    closingWithEstimatePaise,
     comparison: {
       actual: {
         from: actualFrom,
