@@ -6,6 +6,7 @@ import type {
   CashDistribution,
   Category,
   DashboardPreferences,
+  DistributionMember,
   DistributionPayment,
   PaymentReceipt,
   PendingPayment
@@ -345,11 +346,23 @@ export function withDeletedPayments(
   return removed.length ? Array.from(new Set([...deleted, ...removed])) : deleted;
 }
 
+/** The later amount change wins; a timed copy beats an untimed one. */
+function newerAmount(
+  fromNewerEvent: DistributionMember,
+  other: DistributionMember | undefined
+): DistributionMember {
+  if (other?.updatedAt === undefined) return fromNewerEvent;
+  if (fromNewerEvent.updatedAt === undefined) return other;
+
+  return pickNewer(fromNewerEvent, other, Date.now());
+}
+
 /**
  * Merges two copies of the cash distribution events.
  *
  * The newer copy of an event decides its own fields. Its members and their
- * payments are combined by id with the other copy. Without this, two devices
+ * payments are combined by id with the other copy, and each member's amount
+ * comes from the copy that changed it last. Without this, two devices
  * that each change the same event would overwrite each other and a member or
  * a payment, which is real money, would silently disappear.
  *
@@ -396,7 +409,9 @@ export function mergeCashDistributions(
         (a, b) => a.paidDate.localeCompare(b.paidDate) || a.createdAt - b.createdAt
       );
 
-      return { ...member, payments };
+      const { allocatedAmount, updatedAt } = newerAmount(member, otherMember);
+
+      return { ...member, allocatedAmount, updatedAt, payments };
     });
 
     return {
