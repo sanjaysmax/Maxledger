@@ -68,6 +68,7 @@ export function unlinkedPending(
   return payments
     .filter(
       payment =>
+        !payment.walletPaymentId &&
         !eventIds.has(payment.distributionId ?? "") &&
         payment.status !== "cancelled" &&
         remainingAmount(payment) > 0
