@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AppData, CashDistribution } from "../../types";
-import { walletLeft, walletTransaction } from "../cash/walletPayment";
+import { waitingEventIds } from "../cash/myBills";
+import { walletDue, walletLeft, walletTransaction } from "../cash/walletPayment";
 import { deleteTransactionEntry, receivePayment } from "../pending/pendingActions";
 import { addWalletEntries, changeDistributions } from "./ledgerChanges";
 
@@ -92,5 +93,36 @@ describe("wallet payment in Pending", () => {
     expect(removed.pendingPayments).toEqual([]);
     expect(removed.deletedTransactionIds).toContain("wallet_p1");
     expect(deleteTransactionEntry(paid(), "x1", 2)!.data.pendingPayments).toEqual([]);
+  });
+});
+
+describe("cancelled wallet entry", () => {
+  const cancelled = () => {
+    const data = save(paid(), entry("income", 200, "i1"));
+    return {
+      ...data,
+      pendingPayments: data.pendingPayments.map(item => ({
+        ...item,
+        status: "cancelled" as const
+      }))
+    };
+  };
+
+  it("is no longer 'to receive' on the event card or in My Bills", () => {
+    const data = cancelled();
+
+    expect(walletDue(event, data.transactions, data.pendingPayments)).toEqual([]);
+    expect(waitingEventIds([event], data.transactions, data.pendingPayments).size).toBe(
+      0
+    );
+    // The money records are untouched.
+    expect(left(data)).toBe(300);
+  });
+
+  it("leaves a wallet payment with an open or no entry still due", () => {
+    const data = paid();
+
+    expect(walletDue(event, data.transactions, data.pendingPayments)[0].left).toBe(500);
+    expect(walletDue(event, data.transactions, [])[0].left).toBe(500);
   });
 });
