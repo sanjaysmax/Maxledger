@@ -93,6 +93,12 @@ export default defineConfig({
           statements: 80,
           branches: 65
         },
+        "src/services/data/recordMerge.ts": {
+          lines: 80,
+          functions: 80,
+          statements: 80,
+          branches: 65
+        },
         "src/services/saving/storage.ts": {
           lines: 85,
           functions: 80,
