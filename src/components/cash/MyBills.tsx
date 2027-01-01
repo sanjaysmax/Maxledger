@@ -265,7 +265,7 @@ export default function MyBills({
   const [kind, setKind] = useState<"all" | "events" | "pending">("all");
   const [client, setClient] = useState("");
   const [month, setMonth] = useState("");
-  const events = billEvents(distributions, transactions);
+  const events = billEvents(distributions, transactions, payments);
 
   const settled = settledEvents(distributions, bills, events);
 
