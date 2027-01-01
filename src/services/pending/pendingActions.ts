@@ -89,6 +89,8 @@ export function receivePayment(
     notes: safeReceipt.notes,
     paymentId: payment.id,
     receiptId: safeReceipt.id,
+    // Keeps the event card's "to receive" in step.
+    walletPaymentId: payment.walletPaymentId,
     createdAt: context.now,
     updatedAt: context.now
   };
@@ -119,6 +121,15 @@ export function deleteTransactionEntry(
 
   const linked = Boolean(removed.paymentId && removed.receiptId);
 
+  // Deleting a wallet expense also drops its pending entry, unless money already came in.
+  const unused = current.pendingPayments.find(
+    payment =>
+      removed.type === "expense" &&
+      removed.walletPaymentId !== undefined &&
+      payment.walletPaymentId === removed.walletPaymentId &&
+      payment.receipts.length === 0
+  );
+
   return {
     data: {
       ...current,
@@ -135,8 +146,16 @@ export function deleteTransactionEntry(
                 }
               : payment
           )
-        : current.pendingPayments,
-      deletedTransactionIds: [...new Set([...(current.deletedTransactionIds || []), id])]
+        : unused
+          ? current.pendingPayments.filter(payment => payment !== unused)
+          : current.pendingPayments,
+      deletedTransactionIds: [
+        ...new Set([
+          ...(current.deletedTransactionIds || []),
+          id,
+          ...(unused ? [unused.id] : [])
+        ])
+      ]
     },
     label: removed.paymentId ? "Payment entry deleted" : "Transaction deleted"
   };
