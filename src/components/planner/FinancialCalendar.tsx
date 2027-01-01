@@ -20,14 +20,13 @@ import {
   type CalendarFilters,
   type CalendarInput
 } from "../../services/planner/financialCalendar";
-import { formatDate } from "../../services/money/format";
+import { formatDate, today as currentDate } from "../../services/money/format";
 import {
   getRecurringReminderPrefs,
   isPaymentRemindersEnabled,
   paymentRemindersAvailable,
   type RecurringReminderPrefs
 } from "../../services/reminders/paymentReminders";
-import { localToday } from "../../services/pending/pendingMath";
 import { addDays } from "../../services/planner/recurrence";
 import type { PaymentReceipt } from "../../types";
 
@@ -74,7 +73,7 @@ export interface CalendarProps extends CalendarInput {
 }
 
 export default function FinancialCalendar(props: CalendarProps) {
-  const today = useMemo(() => localToday(), []);
+  const today = useMemo(() => currentDate(), []);
   const [view, setView] = useState<View>("month");
   const [month, setMonth] = useState(today.slice(0, 7));
   const [selected, setSelected] = useState(today);
