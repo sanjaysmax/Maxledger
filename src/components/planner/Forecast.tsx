@@ -12,6 +12,7 @@ import { useForecast } from "../../hooks/planner/useForecast";
 import type { ForecastInput, ForecastPeriod } from "../../services/planner/forecast";
 import { compact, shortDate } from "../../services/planner/forecastLabels";
 import { formatDate, money, moneyFromPaise } from "../../services/money/format";
+import { remainingAmount } from "../../services/pending/pendingMath";
 import { useMotion } from "../../services/ui/motionPref";
 
 const PERIODS: { id: ForecastPeriod; label: string }[] = [
@@ -58,6 +59,17 @@ export default function Forecast(props: ForecastInput) {
       onUndo={undoReset}
     />
   ) : null;
+
+  // Due before today and still not fully received, oldest first.
+  const overdue = (props.pendingPayments ?? [])
+    .filter(
+      item =>
+        item.status !== "cancelled" &&
+        item.expectedDate !== "" &&
+        item.expectedDate < today &&
+        remainingAmount(item) > 0
+    )
+    .sort((a, b) => a.expectedDate.localeCompare(b.expectedDate));
 
   const chartSummary = result
     ? `Projected balance from ${formatDate(result.window.from)} to ${formatDate(result.window.to)}. It starts at ${moneyFromPaise(result.openingPaise)}, ends at ${moneyFromPaise(result.closingPaise)}, and is lowest at ${moneyFromPaise(result.lowest.balancePaise)} on ${formatDate(result.lowest.date)}.`
@@ -132,6 +144,23 @@ export default function Forecast(props: ForecastInput) {
 
       {result && result.status === "ok" && (
         <>
+          {overdue.length > 0 && (
+            <div className="pl-card">
+              <h3>Overdue, not received</h3>
+              <ul className="pl-list">
+                {overdue.map(item => (
+                  <li key={item.id}>
+                    <div>
+                      <strong>{item.customerName || "Customer payment"}</strong>
+                      <small>Was due {formatDate(item.expectedDate)}</small>
+                    </div>
+                    <span className="pl-out">{money(remainingAmount(item))}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <article className="pl-hero mx-card mx-card--hero mx-fade-in">
             <p className="pl-badge">Forecast, not a record</p>
             {result.startOverridden && (
