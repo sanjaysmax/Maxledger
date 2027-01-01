@@ -7,9 +7,8 @@ import {
   remainingAmount
 } from "../pending/pendingMath";
 import { saveFileToDevice } from "./files";
-import { localToday } from "../pending/pendingMath";
 import { showError, showToast } from "../ui/toast";
-import { formatDateTime12, formatTime12 } from "../money/format";
+import { formatDateTime12, formatTime12, today } from "../money/format";
 import { clientCell, type ClientLabels } from "../home/transactionClients";
 
 type CsvCell = string | number | null | undefined;
@@ -103,7 +102,7 @@ export async function exportTransactionsCSV(
 
   try {
     await saveFileToDevice(
-      `Transactions-${localToday()}.csv`,
+      `Transactions-${today()}.csv`,
       {
         text: withCsvTitle(
           buildTransactionsCsv(transactions, categories, clients),
@@ -161,7 +160,7 @@ export async function exportPendingPaymentsCSV(
     ]);
 
     await saveFileToDevice(
-      `Pending-Payments-${localToday()}.csv`,
+      `Pending-Payments-${today()}.csv`,
       { text: withCsvTitle(buildCsv(headers, rows), "Pending Payments") },
       "text/csv;charset=utf-8"
     );
