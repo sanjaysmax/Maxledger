@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { msUntilNextDay } from "../../services/insights/analyticsPeriod";
-import { localToday } from "../../services/pending/pendingMath";
+import { today as currentDate } from "../../services/money/format";
 
 /**
  * Today's date as "YYYY-MM-DD" in local time. It changes at local midnight and
@@ -9,12 +9,12 @@ import { localToday } from "../../services/pending/pendingMath";
  * not cause extra renders.
  */
 export function useToday(): string {
-  const [today, setToday] = useState(localToday);
+  const [today, setToday] = useState(currentDate);
 
   useEffect(() => {
     let timer: number | undefined;
 
-    const refresh = () => setToday(localToday());
+    const refresh = () => setToday(currentDate());
 
     const schedule = () => {
       timer = window.setTimeout(() => {
