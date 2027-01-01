@@ -425,15 +425,18 @@ export default function FinancialCalendar(props: CalendarProps) {
         </div>
       )}
 
+      {/* Still owed, so it stays in sight on today as well as under Upcoming. */}
+      {!empty &&
+        overdueShown.length > 0 &&
+        (view === "upcoming" || (view !== "week" && selected === today)) && (
+          <div className="pl-card">
+            <h3>Overdue</h3>
+            {rows(overdueShown, true)}
+          </div>
+        )}
+
       {!empty && view === "upcoming" && (
         <>
-          {overdueShown.length > 0 && (
-            <div className="pl-card">
-              <h3>Overdue</h3>
-              {rows(overdueShown, true)}
-            </div>
-          )}
-
           <div className="pl-card">
             <h3>Next {UPCOMING_DAYS} days</h3>
             {upcoming.length === 0 ? (
