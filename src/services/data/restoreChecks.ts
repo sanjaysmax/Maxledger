@@ -271,6 +271,7 @@ export function makePaymentChecker(issues: Collector) {
       status: item.status as PaymentStatus,
       receipts: checkReceipts(item.receipts, issues, item.customerName),
       category: optString(item.category),
+      walletPaymentId: optString(item.walletPaymentId),
       notes: optString(item.notes),
       createdAt: created,
       updatedAt: timestampOr(item.updatedAt, created)
