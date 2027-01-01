@@ -2,6 +2,7 @@ import type {
   CashDistribution,
   DistributionMember,
   DistributionPayment,
+  PendingPayment,
   Transaction
 } from "../../types";
 import { subMoney, sumMoney } from "../money/money";
@@ -45,6 +46,43 @@ export function walletDue(
       return left ? [{ member, payment, left }] : [];
     })
   );
+}
+
+/**
+ * The pending payment for one wallet expense: what the client owes me back.
+ * It is not linked to the event (distributionId), so it never counts as event
+ * revenue. Its id comes from the payment, so it is created only once.
+ */
+export function walletPending(
+  events: readonly CashDistribution[],
+  expense: Transaction,
+  now: number
+): PendingPayment | null {
+  for (const event of events) {
+    for (const member of event.members) {
+      const payment = member.payments?.find(item => item.id === expense.walletPaymentId);
+      if (!payment) continue;
+
+      return {
+        id: `wallet_${payment.id}`,
+        walletPaymentId: payment.id,
+        customerName: event.clientName || event.eventName,
+        clientName: event.clientName,
+        location: event.location,
+        expectedAmount: payment.amount,
+        expectedDate: event.expectedPaymentDate || "",
+        eventAttendedDate: event.eventAttendedDate || undefined,
+        category: WALLET_INCOME_CATEGORY,
+        status: "pending",
+        receipts: [],
+        notes: `Paid from my wallet for ${member.memberName} - ${event.eventName}`,
+        createdAt: now,
+        updatedAt: now
+      };
+    }
+  }
+
+  return null;
 }
 
 export function walletTransaction(input: {
