@@ -118,6 +118,8 @@ numbers, a target.
      `0008_welcome_emails_grant.sql` lets the function write the table.
    - `0009_lock_source_id_archive.sql`: removes app users' access to the archive
      table left by `0003`. Run it even without the welcome email.
+   - `0010_rate_limits.sql`: limits cloud writes per account (60 ledger saves a
+     minute and 2000 a day, 20 backups an hour). Safe to run twice.
    - `0011_signup_limit.sql`: stops new accounts after 100. People who already
      have an account can still sign in.
 3. In Authentication > Providers, turn on Google. In Authentication > URL
