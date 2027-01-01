@@ -1,7 +1,7 @@
 import { daysBetween } from "../dates/dates";
 import type { PendingPayment } from "../../types";
-import { formatDate, plural } from "../money/format";
-import { localToday, type PendingStatusKey } from "./pendingMath";
+import { formatDate, plural, today as currentDate } from "../money/format";
+import type { PendingStatusKey } from "./pendingMath";
 
 /** The income category a pending payment is filed under when none is chosen. */
 export const DEFAULT_INCOME_CATEGORY = "Pending payment";
@@ -11,7 +11,7 @@ export const rupees = (amount: number): string =>
   `₹${amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 /** Whole days from `todayIso` to the date. Negative means the date has passed. */
-export const daysUntil = (iso: string, todayIso: string = localToday()): number =>
+export const daysUntil = (iso: string, todayIso: string = currentDate()): number =>
   daysBetween(todayIso, iso);
 
 /** How much of the expected amount has arrived, 0 to 100. Display only. */
@@ -25,7 +25,7 @@ export type DueTone = "late" | "soon" | "calm";
 export function dueInfo(
   payment: PendingPayment,
   status: PendingStatusKey,
-  todayIso: string = localToday()
+  todayIso: string = currentDate()
 ): { text: string; tone: DueTone } | null {
   const date = payment.expectedDate;
 
