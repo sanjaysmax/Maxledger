@@ -219,7 +219,8 @@ export async function readBackup(file: File): Promise<ValidatedBackup> {
     );
   }
 
-  // Version 2 files hold paise under `ledger`. Version 1 files hold rupees under `data`.
+  // Version 2 files hold paise under `ledger`. Version 1 files hold `data`: rupees,
+  // or, in a rescue copy, the stored ledger in paise with its own `dataVersion`.
   let ledger: unknown;
 
   if (parsed.version === 2) {
@@ -227,7 +228,7 @@ export async function readBackup(file: File): Promise<ValidatedBackup> {
     ledger = decodeLedger(parsed.ledger);
   } else {
     if (!isObj(parsed.data)) throw new Error("This is not a valid MaxLedger backup.");
-    ledger = parsed.data;
+    ledger = decodeLedger(parsed.data);
   }
 
   const result = validateAppData(ledger);
