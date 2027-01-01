@@ -1,5 +1,5 @@
 import type { Category, AppData, PendingPayment } from "../../types";
-import { formatDate, moneyFixed } from "../money/format";
+import { formatDate, moneyFixed, today } from "../money/format";
 import type { PdfWriter } from "./pdfWriter";
 import {
   PENDING_STATUS_LABELS,
@@ -15,7 +15,6 @@ import {
   summarizePending,
   type SummaryRange
 } from "../pending/pendingSummary";
-import { localToday } from "../pending/pendingMath";
 import { drawBarChart, drawDonutChart, drawLineChart, drawRankedBars } from "./pdfCharts";
 import {
   buildLedgerModel,
@@ -134,7 +133,7 @@ export function drawLedgerReport(
   w.titleBlock(subtitles);
 
   const pending = pendingPayments
-    ? summarizePending(pendingPayments, localToday(), pendingRange)
+    ? summarizePending(pendingPayments, today(), pendingRange)
     : null;
 
   w.summaryCards(
