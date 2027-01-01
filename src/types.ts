@@ -100,6 +100,8 @@ export interface PendingPayment {
   outTime?: string;
   /** Income category the money is filed under. Missing means "Pending payment". */
   category?: string;
+  /** Set when this is money to get back for a Cash Distribution payment made from my wallet. */
+  walletPaymentId?: string;
   status: PaymentStatus;
   receipts: PaymentReceipt[];
   notes?: string;
