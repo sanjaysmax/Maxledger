@@ -177,12 +177,18 @@ export function planSaveEvent(input: {
 
     const person = teamMembers.find(member => member.id === id);
 
+    const allocatedAmount = round2(allocationAmounts[id] || 0);
+
     return {
       id: oldMember?.id || makeId(),
       teamMemberId: id,
       memberName: person?.name || oldMember?.memberName || "Unknown member",
-      allocatedAmount: round2(allocationAmounts[id] || 0),
-      payments: oldMember?.payments || []
+      allocatedAmount,
+      payments: oldMember?.payments || [],
+      // Stamped only when the amount changes, so saving the form for another
+      // reason cannot beat an amount changed on a second phone.
+      updatedAt:
+        oldMember?.allocatedAmount === allocatedAmount ? oldMember.updatedAt : now
     };
   });
 
