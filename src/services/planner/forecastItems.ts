@@ -152,6 +152,7 @@ export function estimateUsualSpending(
     item =>
       item.type === "expense" &&
       !item.recurringId &&
+      !item.walletPaymentId &&
       item.date >= start &&
       item.date <= today
   );
@@ -198,7 +199,10 @@ export function monthlyExpenseBaseline(
     totals.set(addMonths(first, -back).slice(0, 7), 0);
 
   for (const item of transactions) {
-    if (item.type !== "expense" || !isRealDate(item.date)) continue;
+    // Wallet payments come back, so they are not usual spending.
+    if (item.type !== "expense" || item.walletPaymentId || !isRealDate(item.date)) {
+      continue;
+    }
 
     const key = item.date.slice(0, 7);
     const current = totals.get(key);
