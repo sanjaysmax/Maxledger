@@ -3,14 +3,9 @@
  * still to be collected counts: paid and cancelled payments are left out.
  */
 import type { PendingPayment } from "../../types";
-import { formatDate, moneyFixed, today } from "../money/format";
+import { formatDate, moneyFixed, today as currentDate } from "../money/format";
 import { sumMoney } from "../money/money";
-import {
-  localToday,
-  pendingStatusKey,
-  remainingAmount,
-  type PendingStatusKey
-} from "./pendingMath";
+import { pendingStatusKey, remainingAmount, type PendingStatusKey } from "./pendingMath";
 
 /** Inclusive YYYY-MM-DD bounds, compared as text. */
 export interface SummaryRange {
@@ -44,7 +39,7 @@ export interface PendingSummary {
  */
 export function summarizePending(
   payments: PendingPayment[],
-  today = localToday(),
+  today = currentDate(),
   range?: SummaryRange
 ): PendingSummary {
   const statusOf = (payment: PendingPayment) => pendingStatusKey(payment, today);
@@ -92,7 +87,7 @@ export function pendingIntro(pending: PendingSummary, periodOnly: boolean): stri
       : "";
 
   return (
-    `${periodOnly ? "Work done in this period" : `Status as of ${formatDate(today())}`}. ` +
+    `${periodOnly ? "Work done in this period" : `Status as of ${formatDate(currentDate())}`}. ` +
     `${pending.open.length} ${pending.open.length === 1 ? "payment" : "payments"} open, ` +
     `${moneyFixed(pending.outstanding)} to collect${overdue}.`
   );
