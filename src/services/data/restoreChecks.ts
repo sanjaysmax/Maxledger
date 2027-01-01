@@ -463,7 +463,8 @@ export function makeDistributionChecker(issues: Collector) {
           entry.memberName,
           now
         ),
-        notes: optString(entry.notes)
+        notes: optString(entry.notes),
+        updatedAt: finiteNumber(entry.updatedAt) ? entry.updatedAt : undefined
       });
     });
 
