@@ -85,7 +85,12 @@ export default function CashDistribution({
   // The category name with its emoji, for dropdowns. The saved value stays the plain name.
   const categoryLabel = (name: string) => labelWithEmoji(name, eventCategories);
 
-  const filters = useCashEventFilters({ distributions, teamMembers, transactions });
+  const filters = useCashEventFilters({
+    distributions,
+    teamMembers,
+    transactions,
+    pendingPayments
+  });
   const categoryFilter = filters.values.category;
 
   const form = useCashEventForm({
