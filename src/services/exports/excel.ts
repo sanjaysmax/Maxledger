@@ -9,8 +9,7 @@ import type {
 import { budgetSpentInMonth } from "../categories/budgetView";
 import { categoryPlace, rollUpByMain } from "../categories/categoryTree";
 import { saveFileToDevice } from "./files";
-import { localToday } from "../pending/pendingMath";
-import { formatDateTime12, formatTime12 } from "../money/format";
+import { formatDateTime12, formatTime12, today } from "../money/format";
 import { addMoney, round2, subMoney, sumMoney } from "../money/money";
 import { buildTeamList, eventTeamHeaders, eventTeamRows } from "../cash/teamList";
 import { buildXlsx, type SheetDefinition } from "./xlsx";
@@ -59,7 +58,7 @@ export async function saveWorkbook(
   baseName: string,
   sheets: SheetDefinition[]
 ): Promise<void> {
-  const fileName = `${baseName}-${localToday()}.xlsx`;
+  const fileName = `${baseName}-${today()}.xlsx`;
 
   try {
     const bytes = buildXlsx(sheets);
@@ -285,7 +284,7 @@ function pendingStatus(payment: PendingPayment): string {
   if (payment.status === "cancelled") return "Cancelled";
   if (remaining === 0) return "Paid";
   if (received > 0) return "Partially paid";
-  if (payment.expectedDate && payment.expectedDate < localToday()) {
+  if (payment.expectedDate && payment.expectedDate < today()) {
     return "Overdue";
   }
 
