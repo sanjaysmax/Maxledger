@@ -1,6 +1,7 @@
 import type { PendingPayment } from "../../types";
 import { rangeForPreset, toIsoDate, type RangePreset } from "../dates/dateRanges";
-import { pendingStatusKey, localToday } from "./pendingMath";
+import { pendingStatusKey } from "./pendingMath";
+import { today as currentDate } from "../money/format";
 
 export const PENDING_FILTER_ORDER = [
   "current",
@@ -66,7 +67,7 @@ export function matchesSearch(payment: PendingPayment, query: string): boolean {
 export function matchesStatus(
   payment: PendingPayment,
   id: PendingFilterId,
-  today: string = localToday()
+  today: string = currentDate()
 ): boolean {
   if (id === "all") return true;
 
