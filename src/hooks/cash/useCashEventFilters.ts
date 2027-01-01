@@ -16,7 +16,12 @@ import {
 import { matchesCategoryFilter, NO_CATEGORY } from "../../services/cash/eventCategories";
 import { formatDate } from "../../services/money/format";
 import { waitingEventIds } from "../../services/cash/myBills";
-import type { CashDistribution, TeamMember, Transaction } from "../../types";
+import type {
+  CashDistribution,
+  TeamMember,
+  Transaction,
+  PendingPayment
+} from "../../types";
 
 interface FilterValues {
   search: string;
@@ -43,11 +48,13 @@ export interface CashEventFiltersState {
 export function useCashEventFilters({
   distributions,
   teamMembers,
-  transactions
+  transactions,
+  pendingPayments
 }: {
   distributions: CashDistribution[];
   teamMembers: TeamMember[];
   transactions: Transaction[];
+  pendingPayments: PendingPayment[];
 }): CashEventFiltersState {
   const [values, set] = useFields(() => ({
     search: "",
@@ -111,8 +118,8 @@ export function useCashEventFilters({
 
   // Events where money I paid from my wallet has not come back yet.
   const waiting = useMemo(
-    () => waitingEventIds(distributions, transactions),
-    [distributions, transactions]
+    () => waitingEventIds(distributions, transactions, pendingPayments),
+    [distributions, transactions, pendingPayments]
   );
 
   const filteredEvents = useMemo(
