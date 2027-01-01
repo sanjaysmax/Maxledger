@@ -1,5 +1,5 @@
 import type { Transaction } from "../../types";
-import { localToday } from "../pending/pendingMath";
+import { today } from "../money/format";
 
 export type ReportMode = "monthly" | "yearly" | "custom";
 
@@ -29,7 +29,7 @@ export function defaultAnalyticsPeriod(): AnalyticsPeriod {
     month: monthKey(now),
     year: String(now.getFullYear()),
     from: `${now.getFullYear()}-01-01`,
-    to: localToday()
+    to: today()
   };
 }
 
