@@ -56,7 +56,8 @@ export const PRIVACY: LegalDoc = {
     {
       heading: "App lock, biometrics and notifications",
       body: [
-        "App lock and fingerprint or face unlock are checked by your phone. MaxLedger never receives your fingerprint or face data. Payment, recurring and planner reminders are scheduled on your phone and are not sent through our servers."
+        "App lock and fingerprint or face unlock are checked by your phone. MaxLedger never receives your fingerprint or face data. Payment, recurring and planner reminders are scheduled on your phone and are not sent through our servers.",
+        "The app lock is a screen lock: it stops someone opening the app, but it does not encrypt the ledger stored on your phone, so keep your phone's own screen lock on."
       ]
     },
     {
