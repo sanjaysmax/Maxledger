@@ -20,7 +20,8 @@ import {
   type CalendarFilters,
   type CalendarInput
 } from "../../services/planner/financialCalendar";
-import { formatDate, today as currentDate } from "../../services/money/format";
+import { formatDate } from "../../services/money/format";
+import { useToday } from "../../hooks/shared/useToday";
 import {
   getRecurringReminderPrefs,
   isPaymentRemindersEnabled,
@@ -73,10 +74,21 @@ export interface CalendarProps extends CalendarInput {
 }
 
 export default function FinancialCalendar(props: CalendarProps) {
-  const today = useMemo(() => currentDate(), []);
+  const today = useToday();
   const [view, setView] = useState<View>("month");
   const [month, setMonth] = useState(today.slice(0, 7));
   const [selected, setSelected] = useState(today);
+  // At midnight, a calendar that was on "today" moves on to the new day.
+  const [seenDay, setSeenDay] = useState(today);
+
+  if (seenDay !== today) {
+    setSeenDay(today);
+
+    if (selected === seenDay) {
+      setSelected(today);
+      setMonth(today.slice(0, 7));
+    }
+  }
   const [filters, setFilters] = useState<CalendarFilters>(NO_FILTERS);
   const [openId, setOpenId] = useState("");
   const [paymentReminders, setPaymentReminders] = useState<boolean | null>(null);
