@@ -36,12 +36,22 @@ export function walletLeft(
   return Math.max(0, subMoney(amount, sumMoney(received)));
 }
 
+/** A wallet payment whose Pending entry was cancelled is no longer owed to me. */
 export function walletDue(
   event: CashDistribution,
-  transactions: readonly Transaction[]
+  transactions: readonly Transaction[],
+  pendingPayments: readonly PendingPayment[]
 ): WalletDue[] {
+  const writtenOff = new Set(
+    pendingPayments
+      .filter(item => item.status === "cancelled")
+      .map(item => item.walletPaymentId)
+  );
+
   return event.members.flatMap(member =>
     (member.payments || []).flatMap(payment => {
+      if (writtenOff.has(payment.id)) return [];
+
       const left = walletLeft(payment.id, payment.amount, transactions);
       return left ? [{ member, payment, left }] : [];
     })
