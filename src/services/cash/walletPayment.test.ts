@@ -53,13 +53,13 @@ describe("payment from my wallet", () => {
   );
 
   it("stays to be received until all parts are back", () => {
-    expect(walletDue(event, paid.transactions)[0].left).toBe(1000);
+    expect(walletDue(event, paid.transactions, [])[0].left).toBe(1000);
 
     const part = add(paid, "income", 400, "i1");
-    expect(walletDue(event, part.transactions)[0].left).toBe(600);
+    expect(walletDue(event, part.transactions, [])[0].left).toBe(600);
 
     const full = add(part, "income", 600, "i2");
-    expect(walletDue(event, full.transactions)).toEqual([]);
+    expect(walletDue(event, full.transactions, [])).toEqual([]);
   });
 
   it("never takes back more than was paid", () => {
