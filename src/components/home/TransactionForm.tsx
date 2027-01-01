@@ -3,8 +3,8 @@ import { ArrowDownLeft, ArrowUpRight, X } from "lucide-react";
 import { categoryPath } from "../../services/categories/categoryTree";
 import { labelWithEmoji } from "../../services/categories/emoji";
 import type { TransactionFieldErrors } from "../../services/home/transactionFormRules";
-import { localToday } from "../../services/pending/pendingMath";
 import type { Category, Transaction, TransactionType } from "../../types";
+import { today } from "../../services/money/format";
 
 type Props = {
   formRef: Ref<HTMLFormElement>;
@@ -239,7 +239,7 @@ export default function TransactionForm({
             name="date"
             type="date"
             disabled={linkedLock}
-            defaultValue={editingTransaction?.date || localToday()}
+            defaultValue={editingTransaction?.date || today()}
             required
             aria-invalid={fieldErrors.date ? true : undefined}
             aria-describedby={fieldErrors.date ? "tx-date-error" : undefined}
