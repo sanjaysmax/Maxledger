@@ -2,12 +2,12 @@ import type { AppData } from "../../types";
 import { saveFileToDevice } from "../exports/files";
 import { recordBackup } from "./backupReminder";
 import { encodeLedger } from "../data/ledgerFormat";
-import { localToday } from "../pending/pendingMath";
 import { showToast } from "../ui/toast";
+import { today } from "../money/format";
 
 /** MaxLedger-Backup-YYYY-MM-DD.json, dated by the phone's clock, not UTC. */
 export function backupFileName(): string {
-  return `MaxLedger-Backup-${localToday()}.json`;
+  return `MaxLedger-Backup-${today()}.json`;
 }
 
 /** Returns true when the backup file was saved. */
