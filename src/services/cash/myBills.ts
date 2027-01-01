@@ -33,21 +33,25 @@ export const billTotal = (bill: Pick<MyBill, "myAmount" | "members">): number =>
 /** Events where money I paid from my wallet has not come back yet. */
 export function waitingEventIds(
   events: CashDistribution[],
-  transactions: Transaction[]
+  transactions: Transaction[],
+  pendingPayments: readonly PendingPayment[]
 ): Set<string> {
   const wallet = transactions.filter(item => item.walletPaymentId);
 
   return new Set(
-    events.filter(event => walletDue(event, wallet).length > 0).map(event => event.id)
+    events
+      .filter(event => walletDue(event, wallet, pendingPayments).length > 0)
+      .map(event => event.id)
   );
 }
 
 /** The events that have a bill: a member is unpaid, or wallet money is still due. */
 export function billEvents(
   events: CashDistribution[],
-  transactions: Transaction[]
+  transactions: Transaction[],
+  pendingPayments: readonly PendingPayment[]
 ): CashDistribution[] {
-  const waiting = waitingEventIds(events, transactions);
+  const waiting = waitingEventIds(events, transactions, pendingPayments);
 
   return events
     .filter(event => eventPending(event) > 0 || waiting.has(event.id))
