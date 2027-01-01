@@ -3,6 +3,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buttonNamed, click, render, type, unmountAll } from "../../testing/render";
 import Forecast from "./Forecast";
+import type { PendingPayment } from "../../types";
 
 vi.mock("../../services/planner/plannerStart", async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -19,11 +20,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function open() {
+async function open(payments: PendingPayment[] = []) {
   render(
     <Forecast
       transactions={[]}
-      pendingPayments={[]}
+      pendingPayments={payments}
       recurringEntries={[]}
       cashDistributions={[]}
       deletedTransactionIds={[]}
@@ -38,6 +39,24 @@ describe("Forecast", () => {
     await open();
 
     expect(document.body.textContent).toContain("Nothing to forecast yet");
+  });
+
+  it("lists a payment that was due yesterday and not received", async () => {
+    await open([
+      {
+        id: "p1",
+        customerName: "Ravi",
+        expectedAmount: 1000,
+        expectedDate: "2026-06-14",
+        status: "pending",
+        receipts: [],
+        createdAt: 1,
+        updatedAt: 1
+      }
+    ]);
+
+    expect(document.body.textContent).toContain("Overdue, not received");
+    expect(document.body.textContent).toContain("Ravi");
   });
 
   it("asks for a valid custom range when the end is before the start", async () => {
