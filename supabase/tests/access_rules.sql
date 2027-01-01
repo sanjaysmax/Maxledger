@@ -91,4 +91,13 @@ select must_equal((select count(*) from ledgers
 select must_equal((select count(*) from ledger_backups
   where user_id = '00000000-0000-0000-0000-00000000000b'), 1, 'B backup kept');
 
+-- Sign-up limit: 100 accounts, and a deleted account frees its place.
+insert into auth.users (id)
+  select gen_random_uuid() from generate_series(1, 100 - (select count(*) from auth.users));
+select must_fail('insert into auth.users (id) values (gen_random_uuid())', 'P0001');
+delete from auth.users where id = (select id from auth.users
+  where id not in ('00000000-0000-0000-0000-00000000000b') limit 1);
+insert into auth.users (id) values (gen_random_uuid());
+select must_equal((select count(*) from auth.users), 100, 'account limit');
+
 \echo Access rules: all checks passed
