@@ -3,7 +3,8 @@ import {
   escapeHtml,
   formatDate,
   formatDateTime12,
-  moneyFixed as money
+  moneyFixed as money,
+  today
 } from "../money/format";
 import {
   PENDING_STATUS_LABELS,
@@ -18,7 +19,6 @@ import {
   summarizePending,
   type SummaryRange
 } from "../pending/pendingSummary";
-import { localToday } from "../pending/pendingMath";
 import { savePdfDocument } from "./pdf";
 import { drawLedgerReport } from "./pdfDocuments";
 import {
@@ -131,7 +131,7 @@ export function buildReportHtml({
   const model = buildLedgerModel(transactions, categories);
   const sorted = model.transactions;
   const pending = pendingPayments
-    ? summarizePending(pendingPayments, localToday(), pendingRange)
+    ? summarizePending(pendingPayments, today(), pendingRange)
     : null;
 
   const pendingSection = pending
@@ -289,7 +289,7 @@ export function buildReportHtml({
 async function saveReport(options: ReportOptions): Promise<void> {
   try {
     // Today on this phone's clock, not the UTC date.
-    const stamp = localToday();
+    const stamp = today();
     // Keep letters and digits of any language so client names stay in the file name.
     const safe = [
       ...options.title.replace(/[^\p{L}\p{N}\p{M}]+/gu, "-").replace(/^-+|-+$/g, "")
