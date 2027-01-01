@@ -31,7 +31,7 @@ import { checkMyBill } from "./restoreBillChecks";
  * a missing timestamp on an old backup, are repaired.
  */
 
-const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
+const MAX_BACKUP_BYTES = 100 * 1024 * 1024;
 
 export interface BackupSummary {
   transactions: number;
