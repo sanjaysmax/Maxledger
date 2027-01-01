@@ -82,7 +82,7 @@ no folder imports the app frame. A new folder is added to `MAY_IMPORT` in
 - Money is stored as whole paise (`ledgerFormat.ts`) and added with the
   functions in `services/money/money.ts`, never with plain `+` or `-`.
 - Two copies are combined by `services/data/dataMerge.ts`: the newest edit wins for
-  each record, and deletions are remembered for 365 days.
+  each record (`recordMerge.ts`), and deletions are remembered for 365 days.
 
 ## Adding things
 
