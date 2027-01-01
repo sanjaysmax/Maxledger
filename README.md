@@ -50,12 +50,12 @@ A pre-commit hook (husky + lint-staged) lints and formats the files you commit.
 Targets are set in `vite.config.ts` and checked by CI on every push. Important
 services files have their own:
 
-| Area                                                      | Lines | Branches |
-| --------------------------------------------------------- | ----- | -------- |
-| `money.ts` (exact money maths)                            | 95%   | 85%      |
-| `ledgerFormat.ts`, `totals.ts` (saved format, totals)     | 90%   | 75%      |
-| `eventCategories.ts` (cash distribution)                  | 85%   | 70%      |
-| `dataMerge.ts`, `restore.ts` (sync merge, backup restore) | 80%   | 65%      |
+| Area                                                            | Lines | Branches |
+| --------------------------------------------------------------- | ----- | -------- |
+| `money.ts` (exact money maths)                                  | 95%   | 85%      |
+| `ledgerFormat.ts`, `totals.ts` (saved format, totals)           | 90%   | 75%      |
+| `eventCategories.ts` (cash distribution)                        | 85%   | 70%      |
+| `dataMerge.ts`, `recordMerge.ts`, `restore.ts` (merge, restore) | 80%   | 65%      |
 
 Code that handles money, saved data or backups is held to the highest bar,
 because a bug there changes people's figures. Screens, Firebase calls and PDF
