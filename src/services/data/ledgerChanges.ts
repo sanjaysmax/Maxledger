@@ -6,7 +6,7 @@
  */
 import { withDeletedPayments } from "./dataMerge";
 import { withDeleted } from "./deletedIds";
-import { walletLeft } from "../cash/walletPayment";
+import { walletLeft, walletPending, WALLET_INCOME_CATEGORY } from "../cash/walletPayment";
 import { ensureEventCategories } from "../cash/eventCategories";
 import { ensureEventClients, stableClientId } from "../cash/eventClients";
 import type {
@@ -52,16 +52,33 @@ function orphanedWalletEntries(data: AppData, items: CashDistribution[]): Set<st
 export function changeDistributions(data: AppData, items: CashDistribution[]): AppData {
   const orphaned = orphanedWalletEntries(data, items);
   const transactions = data.transactions.filter(item => !orphaned.has(item.id));
+  // Their "to get back" pending entries go too.
+  const gonePayments = new Set(
+    data.transactions
+      .filter(item => orphaned.has(item.id))
+      .map(item => item.walletPaymentId)
+  );
+  const pendingPayments = data.pendingPayments.filter(
+    item => !item.walletPaymentId || !gonePayments.has(item.walletPaymentId)
+  );
 
   return {
     ...data,
     cashDistributions: items,
     transactions,
+    pendingPayments,
     deletedTransactionIds: withDeletedPayments(
       withDeleted(
         {
           ...data,
-          deletedTransactionIds: withDeleted(data, data.transactions, transactions)
+          deletedTransactionIds: withDeleted(
+            {
+              ...data,
+              deletedTransactionIds: withDeleted(data, data.transactions, transactions)
+            },
+            data.pendingPayments,
+            pendingPayments
+          )
         },
         data.cashDistributions,
         items
@@ -87,7 +104,7 @@ export function addWalletEntries(
     ? { ...data, cashDistributions: distributions }
     : data;
 
-  for (const entry of entries) {
+  for (let entry of entries) {
     if (entry.type === "income") {
       const paymentId = entry.walletPaymentId ?? "";
       const payment = (next.cashDistributions || [])
@@ -98,6 +115,47 @@ export function addWalletEntries(
         : null;
 
       if (left === null || entry.amount > left) continue;
+
+      // Mark it received on the pending entry too.
+      const pending = next.pendingPayments.find(
+        item => item.walletPaymentId === paymentId
+      );
+
+      if (pending) {
+        const receipt = {
+          id: entry.id,
+          amount: entry.amount,
+          receivedDate: entry.date,
+          method: "",
+          notes: entry.notes
+        };
+
+        entry = { ...entry, paymentId: pending.id, receiptId: receipt.id };
+        next = {
+          ...next,
+          pendingPayments: next.pendingPayments.map(item =>
+            item.id === pending.id
+              ? { ...item, receipts: [...item.receipts, receipt], updatedAt: now }
+              : item
+          )
+        };
+      }
+    } else {
+      const pending = walletPending(next.cashDistributions || [], entry, now);
+
+      if (pending && !next.pendingPayments.some(item => item.id === pending.id)) {
+        next = {
+          ...next,
+          categories: ensureCategory(
+            next.categories,
+            WALLET_INCOME_CATEGORY,
+            "income",
+            now,
+            makeCategoryId()
+          ),
+          pendingPayments: [pending, ...next.pendingPayments]
+        };
+      }
     }
 
     next = addTransaction(
