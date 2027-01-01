@@ -84,7 +84,12 @@ export function eventProfit(
 
 /** Payments that can still be linked to this event: unlinked and not cancelled. */
 export const linkablePayments = (payments: readonly PendingPayment[]) =>
-  payments.filter(payment => !payment.distributionId && payment.status !== "cancelled");
+  payments.filter(
+    payment =>
+      !payment.distributionId &&
+      !payment.walletPaymentId &&
+      payment.status !== "cancelled"
+  );
 
 /** Links a payment to an event, or unlinks it with `null`. Money and receipts are untouched. */
 export function setPaymentLink(
