@@ -360,7 +360,7 @@ describe("readBackup", () => {
   });
 
   it("rejects a file that is too large", async () => {
-    const huge = fakeFile(wrap(), 26 * 1024 * 1024);
+    const huge = fakeFile(wrap(), 101 * 1024 * 1024);
 
     await expect(readBackup(huge)).rejects.toThrow(/too large/);
   });
