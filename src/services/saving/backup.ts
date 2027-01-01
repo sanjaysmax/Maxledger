@@ -27,7 +27,8 @@ export async function exportBackup(data: AppData): Promise<boolean> {
     // Saves straight to Downloads with Open / Share buttons (same as CSV/Excel).
     await saveFileToDevice(
       filename,
-      { text: JSON.stringify(backup, null, 2) },
+      // No indentation: it adds nearly half to the size of a large ledger.
+      { text: JSON.stringify(backup) },
       "application/json"
     );
 
