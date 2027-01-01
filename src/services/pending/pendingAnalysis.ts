@@ -2,10 +2,10 @@
  * Figures for the pending payments report. Pending money is expected money,
  * never income: nothing here touches the ledger totals.
  */
+import { today as currentDate } from "../money/format";
 import type { PendingPayment } from "../../types";
 import { sumMoney } from "../money/money";
 import {
-  localToday,
   PENDING_STATUS_LABELS,
   pendingStatusKey,
   receivedTotal,
@@ -63,7 +63,7 @@ export const customerName = (payment: PendingPayment): string =>
 
 export function analyzePending(
   payments: readonly PendingPayment[],
-  today = localToday()
+  today = currentDate()
 ): PendingAnalysis {
   const keyed = payments.map(payment => ({
     payment,
