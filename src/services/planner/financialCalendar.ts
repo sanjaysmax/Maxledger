@@ -161,8 +161,18 @@ function transactionEntries(
 ): CalendarEntry[] {
   const out: CalendarEntry[] = [];
 
+  // A wallet expense is already listed as its team payment while the event has it.
+  const teamPaymentIds = new Set(
+    (input.cashDistributions ?? []).flatMap(event =>
+      event.members.flatMap(member => (member.payments ?? []).map(payment => payment.id))
+    )
+  );
+
   for (const item of input.transactions ?? []) {
     if (!isRealDate(item.date) || item.date < from || item.date > to) continue;
+    if (item.type === "expense" && teamPaymentIds.has(item.walletPaymentId ?? "")) {
+      continue;
+    }
 
     const income = item.type === "income";
 
