@@ -79,4 +79,16 @@ describe("FinancialCalendar", () => {
     );
     expect(onReceive).not.toHaveBeenCalled();
   });
+
+  it("moves to the new day when left open past midnight", async () => {
+    await open();
+
+    vi.setSystemTime(new Date(2026, 5, 16, 0, 1));
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    expect(document.body.textContent).toContain("16 June");
+    expect(document.body.textContent).toContain("1 overdue");
+  });
 });
