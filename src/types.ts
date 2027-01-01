@@ -181,6 +181,8 @@ export interface DistributionMember {
   allocatedAmount: number;
   payments: DistributionPayment[];
   notes?: string;
+  /** When the allocated amount was last set. Missing on members saved earlier. */
+  updatedAt?: number;
 }
 
 export interface CashDistribution {
