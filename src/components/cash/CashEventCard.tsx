@@ -185,7 +185,7 @@ function CashEventCard({
   const allocated = eventAllocated(event);
   const paid = eventPaid(event);
   const pending = eventPending(event);
-  const due = walletDue(event, transactions);
+  const due = walletDue(event, transactions, pendingPayments);
   // Fully paid with my money but not got back yet: the card still reads as pending.
   const waiting = pending <= 0 && due.length > 0;
   const status = waiting ? "unpaid" : eventStatus(event);
