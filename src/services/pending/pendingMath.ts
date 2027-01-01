@@ -1,5 +1,6 @@
 import type { PendingPayment } from "../../types";
 import { subMoney, sumMoney } from "../money/money";
+import { today as currentDate } from "../money/format";
 
 export type PendingStatusKey =
   "pending" | "partially_paid" | "overdue" | "paid" | "cancelled";
@@ -11,11 +12,6 @@ export const PENDING_STATUS_LABELS: Record<PendingStatusKey, string> = {
   paid: "Paid",
   cancelled: "Cancelled"
 };
-
-export const localToday = (): string =>
-  new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 10);
 
 export const receivedTotal = (payment: PendingPayment): number =>
   sumMoney(payment.receipts.map(receipt => receipt.amount));
@@ -32,7 +28,7 @@ export const overReceivedAmount = (payment: PendingPayment): number =>
 
 export function pendingStatusKey(
   payment: PendingPayment,
-  today = localToday()
+  today = currentDate()
 ): PendingStatusKey {
   if (payment.status === "cancelled") return "cancelled";
   if (remainingAmount(payment) === 0) return "paid";
