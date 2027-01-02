@@ -31,3 +31,14 @@ export function calculateTotals(
     savingsRate: income > 0 ? (savings / income) * 100 : 0
   };
 }
+
+/**
+ * Leaves out wallet money: paid to a team member from my wallet and got back
+ * later. It passes through, so Insights and budgets do not count it as
+ * spending or income. Balances and reports still do.
+ */
+export function withoutWalletMoney<T extends { walletPaymentId?: string }>(
+  transactions: readonly T[]
+): T[] {
+  return transactions.filter(item => !item.walletPaymentId);
+}
