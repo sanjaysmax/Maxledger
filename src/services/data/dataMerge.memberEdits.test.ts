@@ -90,3 +90,22 @@ describe("two phones editing one event", () => {
     expect(JSON.stringify(result)).toContain('"payments":[],"updatedAt":5');
   });
 });
+
+// MAX-AUDIT-101: a phone that has not synced edits the event after the delete.
+describe("a member deleted on one phone", () => {
+  it("stays deleted when the stale copy is the newer one", () => {
+    const deleted = event(100, [member("a")]);
+    const stale = edit(base, "a", "1500", 200);
+    const ids = new Set(["b"]);
+
+    for (const [local, cloud] of [
+      [deleted, stale],
+      [stale, deleted]
+    ]) {
+      const [merged] = mergeCashDistributions([local], [cloud], ids);
+
+      expect(merged.members.map(m => m.id)).toEqual(["a"]);
+      expect(merged.members[0].allocatedAmount).toBe(1500);
+    }
+  });
+});
