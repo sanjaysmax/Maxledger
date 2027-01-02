@@ -12,6 +12,7 @@ import type {
 } from "../../types";
 import { walletTransaction } from "../../services/cash/walletPayment";
 import { useStableCallback } from "../shared/useStableCallback";
+import { useLatest } from "../shared/useLatest";
 import { makeId } from "../../services/data/ids";
 
 /** Which person's payment the Record Payment sheet is for (see CashPaymentSheet). */
@@ -73,6 +74,7 @@ export function useCashEventActions({
     paymentTarget: null as PaymentTarget | null
   }));
   const { expandedEventId } = open;
+  const latest = useLatest({ distributions, onDistributionsChange, onWalletEntries });
 
   function duplicateEvent(event: CashDistribution) {
     const now = Date.now();
@@ -154,30 +156,53 @@ export function useCashEventActions({
 
   // Pay All records pending amounts as paid in MaxLedger.
   // It does not transfer money.
-  async function payAllPendingMembers(event: CashDistribution) {
-    const pendingMembers = event.members.filter(member => memberPending(member) > 0);
+  async function payAllPendingMembers(shown: CashDistribution) {
+    let event = shown;
+    let fromWallet = false;
+    let asked = "";
 
-    if (pendingMembers.length === 0) {
-      showToast("There are no pending payments for this event.");
-      return;
+    // Ask, then read the event again. If what is owed changed while the
+    // question was open, ask again with the new figures.
+    for (;;) {
+      const count = event.members.filter(member => memberPending(member) > 0).length;
+
+      if (count === 0) {
+        showToast("There are no pending payments for this event.");
+        return;
+      }
+
+      const question = `Record ${money(eventPending(event))} as paid for all ${count} pending team members?`;
+
+      if (question === asked) break;
+
+      fromWallet = false;
+      const confirmed = await confirmAction(
+        asked ? `The amounts changed. ${question}` : question,
+        {
+          title: "Record all payments",
+          confirmLabel: "Record payments",
+          altLabel: "Payment from my wallet",
+          onAlt: () => {
+            fromWallet = true;
+          }
+        }
+      );
+
+      if (!confirmed && !fromWallet) return;
+
+      asked = question;
+      const current = latest.current.distributions.find(item => item.id === shown.id);
+
+      if (!current) {
+        showToast("This event was deleted. Nothing was recorded.");
+        return;
+      }
+
+      event = current;
     }
 
+    const pendingMembers = event.members.filter(member => memberPending(member) > 0);
     const totalPending = eventPending(event);
-
-    let fromWallet = false;
-    const confirmed = await confirmAction(
-      `Record ${money(totalPending)} as paid for all ${pendingMembers.length} pending team members?`,
-      {
-        title: "Record all payments",
-        confirmLabel: "Record payments",
-        altLabel: "Payment from my wallet",
-        onAlt: () => {
-          fromWallet = true;
-        }
-      }
-    );
-
-    if (!confirmed && !fromWallet) return;
 
     const entries: Transaction[] = [];
     const now = Date.now();
@@ -219,10 +244,12 @@ export function useCashEventActions({
       })
     };
 
-    const next = distributions.map(item => (item.id === event.id ? updatedEvent : item));
+    const next = latest.current.distributions.map(item =>
+      item.id === event.id ? updatedEvent : item
+    );
 
-    if (fromWallet) onWalletEntries(entries, next);
-    else onDistributionsChange(next);
+    if (fromWallet) latest.current.onWalletEntries(entries, next);
+    else latest.current.onDistributionsChange(next);
 
     showToast(
       `${money(totalPending)} recorded as paid for ${pendingMembers.length} team members.`
