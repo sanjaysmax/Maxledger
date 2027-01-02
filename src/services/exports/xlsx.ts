@@ -226,17 +226,38 @@ const STYLE_DATE_ALT = 9;
 const STYLE_TITLE = 10;
 const STYLE_SUBTITLE = 11;
 
+/** For each money style: the ones for negative, negative lakhs and negative crores. */
+const NEGATIVE_STYLES: Record<number, [number, number, number]> = {
+  [STYLE_MONEY]: [12, 13, 14],
+  [STYLE_BOLD_MONEY]: [15, 16, 17],
+  [STYLE_MONEY_ALT]: [18, 19, 20]
+};
+
+function styleFor(style: number, value: CellValue): number {
+  const negative = NEGATIVE_STYLES[style];
+
+  if (!negative || typeof value !== "number" || value >= 0) return style;
+  if (value > -100000) return negative[0];
+
+  return value > -10000000 ? negative[1] : negative[2];
+}
+
 // Title banner and generated line sit above the header row.
 const HEADER_ROW = 3;
 
-// Money uses Indian digit grouping (12,34,567.00). Negative amounts and
-// amounts under 1,00,000 fall into the last section and group normally.
+// Money uses Indian digit grouping (12,34,567.00). Excel allows only two
+// conditions in one format, so negative amounts get their own styles.
 const MONEY_FORMAT =
   "[&gt;=10000000]##\\,##\\,##\\,##0.00;[&gt;=100000]##\\,##\\,##0.00;##,##0.00";
 
+// Positive;negative sections, chosen per cell by the size of the amount.
+const NEGATIVE_SMALL = "##,##0.00;-##,##0.00";
+const NEGATIVE_LAKH = "##\\,##\\,##0.00;-##\\,##\\,##0.00";
+const NEGATIVE_CRORE = "##\\,##\\,##\\,##0.00;-##\\,##\\,##\\,##0.00";
+
 const STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<numFmts count="2"><numFmt numFmtId="164" formatCode="dd\\-mmm\\-yyyy"/><numFmt numFmtId="165" formatCode="${MONEY_FORMAT}"/></numFmts>
+<numFmts count="5"><numFmt numFmtId="164" formatCode="dd\\-mmm\\-yyyy"/><numFmt numFmtId="165" formatCode="${MONEY_FORMAT}"/><numFmt numFmtId="168" formatCode="${NEGATIVE_SMALL}"/><numFmt numFmtId="166" formatCode="${NEGATIVE_LAKH}"/><numFmt numFmtId="167" formatCode="${NEGATIVE_CRORE}"/></numFmts>
 <fonts count="4">
 <font><sz val="11"/><color rgb="FF141A17"/><name val="Calibri"/><family val="2"/></font>
 <font><b/><sz val="11"/><color rgb="FF141A17"/><name val="Calibri"/><family val="2"/></font>
@@ -259,7 +280,7 @@ const STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <border><left/><right/><top/><bottom style="medium"><color rgb="FF1CB877"/></bottom><diagonal/></border>
 </borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="12">
+<cellXfs count="21">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="2" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
 <xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
@@ -272,6 +293,15 @@ const STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <xf numFmtId="164" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
 <xf numFmtId="0" fontId="2" fillId="5" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" indent="1"/></xf>
 <xf numFmtId="0" fontId="3" fillId="5" borderId="4" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" indent="1"/></xf>
+<xf numFmtId="168" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="167" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="168" fontId="1" fillId="4" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyNumberFormat="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="166" fontId="1" fillId="4" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyNumberFormat="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="167" fontId="1" fillId="4" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyNumberFormat="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="168" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="166" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="167" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
@@ -376,7 +406,12 @@ function worksheetXml(sheet: SheetDefinition): string {
         else if (isDate) style = alt ? STYLE_DATE_ALT : STYLE_DATE;
 
         cells.push(
-          cellXml(`${columnLetters(c)}${r + HEADER_ROW + 1}`, row[c], style, isDate)
+          cellXml(
+            `${columnLetters(c)}${r + HEADER_ROW + 1}`,
+            row[c],
+            styleFor(style, row[c]),
+            isDate
+          )
         );
       }
 
