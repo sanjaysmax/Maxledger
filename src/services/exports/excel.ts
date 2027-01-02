@@ -7,6 +7,7 @@ import type {
   Transaction
 } from "../../types";
 import { budgetSpentInMonth } from "../categories/budgetView";
+import { otherSheets } from "./excelOther";
 import { categoryPlace, rollUpByMain } from "../categories/categoryTree";
 import { saveFileToDevice } from "./files";
 import { formatDateTime12, formatTime12, today } from "../money/format";
@@ -424,7 +425,8 @@ export function fullDataSheets(data: AppData): SheetDefinition[] {
       name: "Team Members",
       headers: ["Name"],
       rows: (data.teamMembers || []).map(member => [member.name])
-    }
+    },
+    ...otherSheets(data)
   ];
 }
 
