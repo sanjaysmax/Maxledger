@@ -5,10 +5,14 @@ import { toPaise } from "../money/money";
  * Custom starting amount for the Planner forecast (a what-if).
  * - Saved on this device only (Capacitor Preferences), not in the app data,
  *   so backups, sync and every total on Home stay exactly as recorded.
+ * - Kept separately for each account.
  * - Stored as whole paise, with the day it was set, because "money I have
  *   today" goes out of date as days pass.
  */
 const KEY = "maxledger_planner_start_paise";
+
+/** One key per account. accountKeys.ts lists it for "Delete account". */
+const userKey = (uid: string): string => `${KEY}_${uid}`;
 
 /** Largest amount accepted, in rupees. Guards against typing mistakes. */
 export const MAX_START_RUPEES = 100_000_000;
@@ -88,9 +92,13 @@ export function parseStoredStart(value: string | null | undefined): PlannerStart
   }
 }
 
-export async function loadPlannerStart(): Promise<PlannerStart | null> {
+export async function loadPlannerStart(uid: string): Promise<PlannerStart | null> {
   try {
-    const { value } = await Preferences.get({ key: KEY });
+    // Older versions kept one amount for the whole phone. Whose it was is not
+    // known, so it is removed rather than shown to the wrong person.
+    await Preferences.remove({ key: KEY });
+
+    const { value } = await Preferences.get({ key: userKey(uid) });
 
     return parseStoredStart(value);
   } catch {
@@ -99,10 +107,15 @@ export async function loadPlannerStart(): Promise<PlannerStart | null> {
 }
 
 /** Pass null to go back to the actual balance. Never throws. */
-export async function savePlannerStart(start: PlannerStart | null): Promise<void> {
+export async function savePlannerStart(
+  uid: string,
+  start: PlannerStart | null
+): Promise<void> {
   try {
-    if (start === null) await Preferences.remove({ key: KEY });
-    else await Preferences.set({ key: KEY, value: JSON.stringify(start) });
+    const key = userKey(uid);
+
+    if (start === null) await Preferences.remove({ key });
+    else await Preferences.set({ key, value: JSON.stringify(start) });
   } catch {
     // The choice still applies for this session.
   }
