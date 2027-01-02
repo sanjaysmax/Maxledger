@@ -11,6 +11,7 @@ import { renameCategoryEverywhere } from "../../services/categories/categoryRena
 import { hasChildren, parentProblem } from "../../services/categories/categoryTree";
 import { confirmAction } from "../../services/ui/confirm";
 import { emojiFor } from "../../services/categories/emoji";
+import { useLatest } from "../shared/useLatest";
 
 const MAX_SUBS = 30;
 
@@ -198,6 +199,21 @@ export function useCategoryForm({
     patch({ color: picked });
   }
 
+  const latest = useLatest({
+    save,
+    lists: [categories, transactions, budgets, recurringEntries, pendingPayments]
+  });
+
+  /** True when the data changed since this save started. */
+  function isStale(): boolean {
+    return [categories, transactions, budgets, recurringEntries, pendingPayments].some(
+      (list, i) => {
+        const now = latest.current.lists[i];
+        return now !== list && (now.length > 0 || list.length > 0);
+      }
+    );
+  }
+
   /**
    * Returns the message to show in the sheet, null once the category is saved,
    * or undefined when the person cancelled a question and the sheet stays as it was.
@@ -269,6 +285,8 @@ export function useCategoryForm({
 
       // Cancelling keeps the sheet open, with the form as it was.
       if (!ok) return undefined;
+      // Check everything again on the new data, and ask again.
+      if (isStale()) return latest.current.save();
     }
 
     if (editing) {
@@ -314,6 +332,7 @@ export function useCategoryForm({
         );
 
         if (!confirmed) return undefined;
+        if (isStale()) return latest.current.save();
       }
 
       const now = Date.now();
