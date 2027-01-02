@@ -17,7 +17,7 @@ const payment = (id: string, status: string, received: number) =>
   }) as PendingPayment;
 
 describe("pending report built as an image PDF", () => {
-  it("leaves cancelled payments out of the Received total", () => {
+  it("counts money received on cancelled payments as Received", () => {
     const html = buildPendingReportHtml({
       payments: [payment("a", "pending", 300), payment("b", "cancelled", 400)],
       label: "All"
@@ -28,8 +28,7 @@ describe("pending report built as an image PDF", () => {
     );
     const card = label?.parentElement?.textContent ?? "";
 
-    expect(card).toContain("300");
-    expect(card).not.toContain("700");
+    expect(card).toContain(money(700));
   });
 
   it("shows nothing remaining on a cancelled payment", () => {
