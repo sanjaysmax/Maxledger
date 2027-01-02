@@ -37,13 +37,16 @@ const sortPayments = (payments: PendingPayment[]) =>
     (a.expectedDate || "9999-12-31").localeCompare(b.expectedDate || "9999-12-31")
   );
 
-/** Cancelled payments stay listed but are left out of the totals. */
+/**
+ * Cancelled payments are left out of Expected and Outstanding. Money already
+ * received on them still counts as Received.
+ */
 const totalsFor = (payments: PendingPayment[]) => {
   const active = payments.filter(item => item.status !== "cancelled");
 
   return {
     expected: sumMoney(active.map(item => item.expectedAmount)),
-    received: sumMoney(active.map(receivedTotal)),
+    received: sumMoney(payments.map(receivedTotal)),
     outstanding: outstandingAmount(payments)
   };
 };
