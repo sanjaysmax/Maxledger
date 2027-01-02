@@ -320,7 +320,7 @@
 }
 
 .cash-page-midnight.cash-page-midnight .cash-event-top .cash-btn {
-  min-height: 36px;
+  min-height: var(--tap-min);
   padding: 0 12px;
   font-size: var(--text-caption);
 }
@@ -338,14 +338,14 @@
 
 .cash-page-midnight.cash-page-midnight .cash-event-actions .cash-btn-primary {
   flex: 1 1 auto;
-  min-height: 40px;
+  min-height: var(--tap-min);
   font-size: var(--text-label);
 }
 
 .cash-page-midnight.cash-page-midnight .cash-event-actions .cash-more { margin-left: auto; }
 
 .cash-page-midnight.cash-page-midnight .cash-event-actions .cash-more > .cash-btn {
-  min-height: 40px;
+  min-height: var(--tap-min);
   padding: 0 14px;
   font-size: var(--text-label);
 }
