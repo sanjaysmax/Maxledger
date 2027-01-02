@@ -15,6 +15,7 @@ import {
 } from "../../services/planner/plannerStart";
 import { addDays } from "../../services/planner/recurrence";
 import { useToday } from "../shared/useToday";
+import { auth } from "../../services/cloud/supabase";
 
 /** The chosen period, the starting amount and the forecast worked out from them. */
 export function useForecast(props: ForecastInput) {
@@ -26,6 +27,8 @@ export function useForecast(props: ForecastInput) {
     deletedTransactionIds
   } = props;
 
+  // The screen is rebuilt on sign-out, so the account cannot change under it.
+  const uid = auth.currentUser?.uid ?? "guest";
   const today = useToday();
   const [period, setPeriod] = useState<ForecastPeriod>("30d");
   const [customFrom, setCustomFrom] = useState(today);
@@ -45,7 +48,7 @@ export function useForecast(props: ForecastInput) {
   useEffect(() => {
     let alive = true;
 
-    void loadPlannerStart().then(saved => {
+    void loadPlannerStart(uid).then(saved => {
       if (!alive) return;
 
       if (saved) setStart(saved);
@@ -55,7 +58,7 @@ export function useForecast(props: ForecastInput) {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [uid]);
 
   // The "back to recorded balance" undo is only offered for a few seconds.
   useEffect(() => {
@@ -123,7 +126,7 @@ export function useForecast(props: ForecastInput) {
     setStart(next);
     setPopKey(key => key + 1);
     setAnnouncement(message);
-    void savePlannerStart(next);
+    void savePlannerStart(uid, next);
   };
 
   const applyStart = (paise: number) => {
