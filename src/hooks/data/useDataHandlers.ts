@@ -179,12 +179,22 @@ export function useDataHandlers({
     distributions?: DistributionRecord[]
   ) {
     const now = Date.now();
-
-    setData(current =>
-      ledger.addWalletEntries(current, entries, distributions, now, () =>
+    const apply = (data: AppData) =>
+      ledger.addWalletEntries(data, entries, distributions, now, () =>
         crypto.randomUUID()
-      )
-    );
+      );
+
+    // A repayment that no longer fits is not saved, so say so.
+    const saved = new Set(apply(dataRef.current).transactions.map(item => item.id));
+
+    setData(apply);
+
+    if (entries.some(entry => !saved.has(entry.id))) {
+      showToast(
+        "Money received was not saved: it is more than what is left, or the payment was removed.",
+        { variant: "error", duration: 8000 }
+      );
+    }
   }
 
   function handleCategoriesChange(
