@@ -16,6 +16,7 @@ import { buildCategoryList } from "../../services/categories/categoryList";
 import { deleteBlocker } from "../../services/categories/categoryDelete";
 import { childrenOf } from "../../services/categories/categoryTree";
 import { useCategoriesEntrance } from "../../hooks/categories/useCategoriesEntrance";
+import { useLatest } from "../../hooks/shared/useLatest";
 
 // Search only helps once the list is long enough to need it.
 const CATEGORY_SEARCH_MIN = 8;
@@ -53,6 +54,14 @@ export default function CategoryManager({
   const [sheet, setSheet] = useState<
     { kind: "add" } | { kind: "edit"; category: Category } | null
   >(null);
+  const latest = useLatest({
+    categories,
+    transactions,
+    budgets,
+    recurringEntries,
+    pendingPayments,
+    onChange
+  });
 
   async function deleteCategory(category: Category) {
     const blocker = deleteBlocker(category, {
@@ -78,19 +87,31 @@ export default function CategoryManager({
 
     if (!confirmed) return;
 
+    // The data may have changed while the question was open.
+    const current = latest.current;
+    const fresh = current.categories.find(c => c.id === category.id);
+    if (!fresh) return;
+
+    const newBlocker = deleteBlocker(fresh, current);
+
+    if (newBlocker) {
+      showToast(newBlocker);
+      return;
+    }
+
     // Its sub categories become main categories again; none is deleted.
     const now = Date.now();
 
-    onChange(
-      categories
+    current.onChange(
+      current.categories
         .filter(c => c.id !== category.id)
         .map(c =>
           c.parentId === category.id ? { ...c, parentId: undefined, updatedAt: now } : c
         ),
-      transactions,
-      budgets,
-      recurringEntries,
-      pendingPayments
+      current.transactions,
+      current.budgets,
+      current.recurringEntries,
+      current.pendingPayments
     );
   }
 
