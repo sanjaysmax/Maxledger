@@ -6,6 +6,7 @@
  * money.ts, silent when there is too little data, never advice or predictions.
  * `buildInsights` returns these together with the original recommendations.
  */
+import { withoutWalletMoney } from "../money/totals";
 import type { PendingPayment, Transaction } from "../../types";
 import { money as inr, plural } from "../money/format";
 import { monthlyTrend, previousMonthKey } from "./insights";
@@ -243,7 +244,7 @@ export function buildInsights(
   input: RecommendationInput,
   today: string
 ): Recommendation[] {
-  const rows = input.transactions.filter(item => item.date <= today);
+  const rows = withoutWalletMoney(input.transactions).filter(item => item.date <= today);
 
   const extra = [
     topCategory(rows, today),
