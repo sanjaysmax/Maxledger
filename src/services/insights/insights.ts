@@ -1,7 +1,8 @@
 import type { Transaction } from "../../types";
 import { addMoney, round2, subMoney, sumMoney } from "../money/money";
+import { withoutWalletMoney } from "../money/totals";
 
-type Row = Pick<Transaction, "type" | "amount" | "category" | "date">;
+type Row = Pick<Transaction, "type" | "amount" | "category" | "date" | "walletPaymentId">;
 
 /** One figure compared with the same figure a month earlier. */
 export interface Change {
@@ -100,8 +101,8 @@ export function monthOverMonth(
   month: string,
   throughDay?: number
 ): MonthOverMonth {
-  const now = inMonth(rows, month, throughDay);
-  const before = inMonth(rows, previousMonthKey(month), throughDay);
+  const now = inMonth(withoutWalletMoney(rows), month, throughDay);
+  const before = inMonth(withoutWalletMoney(rows), previousMonthKey(month), throughDay);
 
   const income = makeChange(totalOf(now, "income"), totalOf(before, "income"));
   const expenses = makeChange(totalOf(now, "expense"), totalOf(before, "expense"));
@@ -140,8 +141,10 @@ export function categoryIncreases(
   limit = 3,
   throughDay?: number
 ): CategoryIncrease[] {
-  const now = expenseByCategory(inMonth(rows, month, throughDay));
-  const before = expenseByCategory(inMonth(rows, previousMonthKey(month), throughDay));
+  const now = expenseByCategory(inMonth(withoutWalletMoney(rows), month, throughDay));
+  const before = expenseByCategory(
+    inMonth(withoutWalletMoney(rows), previousMonthKey(month), throughDay)
+  );
 
   return [...now.entries()]
     .map(([category, current]) => ({
@@ -205,7 +208,8 @@ export function forecastMonthEnd(rows: Row[], today: Date): MonthEndForecast {
     totalOf(upToToday, "expense")
   );
 
-  const spentSoFar = totalOf(inMonth(upToToday, month), "expense");
+  // The balance above is the real one. The spending pace leaves wallet money out.
+  const spentSoFar = totalOf(inMonth(withoutWalletMoney(upToToday), month), "expense");
 
   const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
   const daysElapsed = today.getDate();
