@@ -12,6 +12,7 @@ import { monthKey } from "../../services/dates/dateRanges";
 import { addMoney, sumMoney } from "../../services/money/money";
 import { parseMoney } from "../../services/money/validation";
 import { useStableCallback } from "../shared/useStableCallback";
+import { useLatest } from "../shared/useLatest";
 
 const BUDGET_TOOLS_MIN = 6;
 
@@ -47,6 +48,8 @@ export function useBudgets({ budgets, categories, transactions, onChange }: Inpu
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<BudgetStatusFilter>("all");
   const [sheet, setSheet] = useState<BudgetSheet | null>(null);
+
+  const latest = useLatest({ budgets, onChange });
 
   const monthBudgets = useMemo(
     () => budgets.filter(item => (item.month || getCurrentMonth()) === selectedMonth),
@@ -144,7 +147,7 @@ export function useBudgets({ budgets, categories, transactions, onChange }: Inpu
     });
 
     if (confirmed) {
-      onChange(budgets.filter(item => item.id !== id));
+      latest.current.onChange(latest.current.budgets.filter(item => item.id !== id));
     }
   }
 
