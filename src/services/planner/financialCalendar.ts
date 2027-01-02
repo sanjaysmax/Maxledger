@@ -11,7 +11,7 @@
  *   Occurrences that already have a transaction appear once, as that
  *   transaction.
  */
-import type { AppData } from "../../types";
+import type { RecurrenceFrequency, AppData } from "../../types";
 import { budgetSpentInMonth } from "../categories/budgetView";
 import { eventAllocated, eventPending } from "../cash/distributionMath";
 import { fromPaise, toPaise } from "../money/money";
@@ -109,11 +109,13 @@ const KIND_ORDER: CalendarKind[] = [
 const FAR_PAST = "1900-01-01";
 const fmt = (paise: number): string => formatRupees(fromPaise(paise));
 
-const FREQUENCY: Record<string, string> = {
+/** Typed by the repeat choices, so a new one cannot be left without words. */
+export const FREQUENCY: Record<RecurrenceFrequency, string> = {
   daily: "every day",
   weekly: "every week",
   monthly: "every month",
   quarterly: "every 3 months",
+  half_yearly: "every 6 months",
   yearly: "every year",
   custom: "on a custom schedule"
 };
@@ -283,7 +285,7 @@ function recurringEntries(
         category: entry.category,
         recorded: false,
         overdue: dueDate < today,
-        detail: `Recurring, ${FREQUENCY[entry.frequency] ?? entry.frequency}. Not recorded yet`,
+        detail: `Recurring, ${FREQUENCY[entry.frequency]}. Not recorded yet`,
         ref: { type: "recurring", id: entry.id, dueDate }
       });
     }
