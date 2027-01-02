@@ -868,3 +868,8 @@
   background: none;
   box-shadow: none;
 }
+
+/* Customise panel: Reset was 34px tall. */
+.app-shell .premium-editor-heading button {
+  min-height: 44px;
+}
