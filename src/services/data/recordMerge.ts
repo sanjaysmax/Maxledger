@@ -204,13 +204,14 @@ export function mergeCashDistributions(
     const other = newest === fromLocal ? fromCloud : fromLocal;
 
     // Members from the newer copy first, then any member only the other copy
-    // has (added on the other device), unless that member was deleted.
-    const newestIds = new Set(newest.members.map(member => member.id));
+    // has (added on the other device). A deleted member is dropped from both.
+    const newestMembers = newest.members.filter(member => !removedIds.has(member.id));
+    const newestIds = new Set(newestMembers.map(member => member.id));
     const extraMembers = (other?.members || []).filter(
       member => !newestIds.has(member.id) && !removedIds.has(member.id)
     );
 
-    const members = [...newest.members, ...extraMembers].map(member => {
+    const members = [...newestMembers, ...extraMembers].map(member => {
       const otherMember = other?.members.find(item => item.id === member.id);
       const seen = new Set<string>();
       const payments: DistributionPayment[] = [];
