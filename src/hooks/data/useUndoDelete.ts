@@ -56,6 +56,7 @@ export function useUndoDelete({
     // delete final (only the latest delete can be undone).
     showToast(label, {
       duration: 5000,
+      hold: true,
       actions: [{ label: "Undo", onClick: () => undoDelete(entry, before, after) }],
       // Runs after the Undo button's own handler, so an undo is never
       // mistaken for a timeout.
