@@ -13,6 +13,8 @@ export interface ToastOptions {
   /** "error" shows a red border and is announced to screen readers at once. */
   variant?: "info" | "error";
   actions?: ToastAction[];
+  /** Keeps this toast up: ordinary messages wait until it goes (used for Undo). */
+  hold?: boolean;
   /**
    * Called once when this toast goes away for any reason: it timed out, was
    * dismissed, was replaced by another toast, or one of its buttons was tapped.
@@ -23,6 +25,16 @@ export interface ToastOptions {
 let activeToast: HTMLDivElement | null = null;
 let activeOnClose: (() => void) | undefined;
 let hideTimer: ReturnType<typeof setTimeout> | undefined;
+let activeHold = false;
+/** The latest message waiting for a held toast to go. */
+let waiting: { message: string; options: ToastOptions } | null = null;
+
+function showWaiting(): void {
+  const next = waiting;
+  waiting = null;
+
+  if (next) showToast(next.message, next.options);
+}
 
 function dismiss(toast: HTMLDivElement) {
   toast.remove();
@@ -34,12 +46,15 @@ function dismiss(toast: HTMLDivElement) {
     activeOnClose = undefined;
 
     if (hideTimer) clearTimeout(hideTimer);
+    activeHold = false;
     onClose?.();
+    showWaiting();
   }
 }
 
 /** Closes the toast that is on screen, if any. */
 export function dismissToast(): void {
+  waiting = null;
   if (activeToast) dismiss(activeToast);
 }
 
@@ -53,6 +68,11 @@ export function showToast(message: string, options: number | ToastOptions = {}):
   const duration =
     config.duration ??
     (actions.length ? 10000 : Math.min(9000, 3000 + message.length * 45));
+  if (activeToast && activeHold && !config.hold) {
+    waiting = { message, options: config };
+    return;
+  }
+
   // Replacing a toast closes the old one first, so its onClose still runs.
   dismissToast();
 
@@ -107,7 +127,7 @@ export function showToast(message: string, options: number | ToastOptions = {}):
 
       Object.assign(button.style, {
         flex: "1",
-        minHeight: "40px",
+        minHeight: "44px",
         border: index === 0 ? "0" : `1px solid ${accent}`,
         borderRadius: "10px",
         background: index === 0 ? accent : "transparent",
@@ -132,8 +152,8 @@ export function showToast(message: string, options: number | ToastOptions = {}):
     close.textContent = "✕";
 
     Object.assign(close.style, {
-      flex: "0 0 40px",
-      minHeight: "40px",
+      flex: "0 0 44px",
+      minHeight: "44px",
       border: "1px solid #26352f",
       borderRadius: "10px",
       background: "transparent",
@@ -150,6 +170,7 @@ export function showToast(message: string, options: number | ToastOptions = {}):
   document.body.appendChild(toast);
   activeToast = toast;
   activeOnClose = config.onClose;
+  activeHold = config.hold === true;
 
   hideTimer = setTimeout(() => dismiss(toast), duration);
 }
