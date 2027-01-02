@@ -19,6 +19,7 @@ import type {
   Transaction
 } from "../../types";
 import { budgetSpentInMonth } from "../categories/budgetView";
+import { withoutWalletMoney } from "../money/totals";
 import {
   categoryIncreases,
   monthOverMonth,
@@ -448,7 +449,7 @@ export function buildRecommendations(
   input: RecommendationInput,
   today: string
 ): Recommendation[] {
-  const rows = input.transactions.filter(item => item.date <= today);
+  const rows = withoutWalletMoney(input.transactions).filter(item => item.date <= today);
 
   const all: Recommendation[] = [
     expensesOverIncome(rows, today),
