@@ -123,11 +123,8 @@ export function analyzePending(
         .filter(item => item.key !== "cancelled")
         .map(item => item.payment.expectedAmount)
     ),
-    received: sumMoney(
-      keyed
-        .filter(item => item.key !== "cancelled")
-        .map(item => receivedTotal(item.payment))
-    ),
+    // Money already received stays real when a payment is cancelled.
+    received: sumMoney(keyed.map(item => receivedTotal(item.payment))),
     outstanding: sumMoney(open.map(remainingOf)),
     overdueCount: overdue.length,
     overdueAmount: sumMoney(overdue.map(remainingOf)),
