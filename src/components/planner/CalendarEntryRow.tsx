@@ -10,6 +10,7 @@ import { formatDate, money, moneyFromPaise } from "../../services/money/format";
 import { remainingAmount } from "../../services/pending/pendingMath";
 import { isValidIsoDate, parseMoney } from "../../services/money/validation";
 import type { CalendarProps } from "./FinancialCalendar";
+import { FREQUENCY } from "../../services/planner/financialCalendar";
 
 export function Dot({ colour }: { colour: CalendarColour }) {
   return <span className={`pc-dot pc-${colour}`} aria-hidden="true" />;
@@ -215,7 +216,7 @@ function EntryDetail(props: DetailProps) {
           </div>
           <div>
             <dt>Repeats</dt>
-            <dd>{item.frequency}</dd>
+            <dd>{FREQUENCY[item.frequency]}</dd>
           </div>
           <div>
             <dt>This occurrence</dt>
