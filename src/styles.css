@@ -87,8 +87,8 @@ button:disabled {
 .icon-button {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: var(--tap-min);
+  height: var(--tap-min);
   border: 1px solid var(--border);
   border-radius: 13px;
   color: #cbd8cf;
@@ -152,7 +152,7 @@ button:disabled {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 40px;
+  min-height: var(--tap-min);
   padding: 10px 15px;
   border: 0;
   border-radius: 11px;
@@ -724,7 +724,7 @@ body {
 
 .add-button,
 .submit-button {
-  min-height: 43px;
+  min-height: var(--tap-min);
   border-radius: 13px;
   color: var(--surface);
   background: linear-gradient(135deg,#c0cc91,#94a66a);
@@ -1093,7 +1093,7 @@ select:focus-visible {
 .category-card-info strong { overflow:hidden; color:#eef0e7; font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
 .category-card-info span { color:var(--muted); font-size:9px; }
 .category-card-actions { display:flex; gap:5px; }
-.category-icon-action { display:grid; place-items:center; width:32px; height:32px; border:1px solid var(--border); border-radius:10px; color:#c6cfba; background:var(--surface-2); }
+.category-icon-action { display:grid; place-items:center; width:32px; height: var(--tap-min); border:1px solid var(--border); border-radius:10px; color:#c6cfba; background:var(--surface-2); }
 .category-icon-action.danger { color:var(--red); }
 .category-empty { display:flex; align-items:center; gap:9px; padding:15px 5px 5px; color:var(--muted); font-size:11px; }
 
@@ -1399,7 +1399,7 @@ select:focus-visible {
 }
 
 .cash-event-actions button {
-  min-height: 34px;
+  min-height: var(--tap-min);
   padding: 8px 11px;
   font-size: 11px;
 }
@@ -1436,7 +1436,7 @@ select:focus-visible {
 
 .cash-report-tabs button {
   flex: 1;
-  min-height: 36px;
+  min-height: var(--tap-min);
   padding: 8px 12px;
   background: transparent;
   border: 0;
@@ -1745,7 +1745,7 @@ select:focus-visible {
 
 .cash-report-tabs button {
   flex: 1;
-  min-height: 38px;
+  min-height: var(--tap-min);
   padding: 8px;
   color: var(--cash-muted);
   background: transparent;
@@ -1849,7 +1849,7 @@ select:focus-visible {
   align-items: center;
   justify-content: center;
   min-width: 0;
-  min-height: 40px;
+  min-height: var(--tap-min);
   width: 100%;
   box-sizing: border-box;
   padding: 8px 10px;
