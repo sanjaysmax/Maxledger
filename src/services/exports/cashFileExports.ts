@@ -87,7 +87,10 @@ export async function exportCSV(source: CashDistribution[], label = "All events"
           statusLabel(memberStatus(member))
         ]);
       } else {
-        payments.forEach(payment => {
+        // The member's totals go on the first row only, so a column adds up.
+        payments.forEach((payment, index) => {
+          const total = (amount: number) => (index === 0 ? String(amount) : "");
+
           rows.push([
             event.eventName,
             event.eventAttendedDate || "",
@@ -97,9 +100,9 @@ export async function exportCSV(source: CashDistribution[], label = "All events"
             formatTime12(event.inTime),
             formatTime12(event.outTime),
             member.memberName,
-            String(member.allocatedAmount),
-            String(memberPaid(member)),
-            String(memberPending(member)),
+            total(member.allocatedAmount),
+            total(memberPaid(member)),
+            total(memberPending(member)),
             payment.paidDate || "",
             String(payment.amount),
             payment.referenceNote || "",
