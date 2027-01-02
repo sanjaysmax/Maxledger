@@ -25,6 +25,7 @@ import type {
   TeamMember
 } from "../../types";
 import { makeId } from "../../services/data/ids";
+import { useLatest } from "../shared/useLatest";
 
 /** Adding, renaming and deleting team members, clients and event categories. */
 export function useCashLists({
@@ -65,6 +66,18 @@ export function useCashLists({
   categoryFilter: string;
   setCategoryFilter: Dispatch<SetStateAction<string>>;
 }) {
+  const latest = useLatest({
+    distributions,
+    teamMembers,
+    eventCategories,
+    eventClients,
+    categoryFilter,
+    category,
+    onCategoriesChange,
+    onClientsChange,
+    onTeamMembersChange
+  });
+
   const categoryCounts = useMemo(
     () => countEventsByCategory(distributions),
     [distributions]
@@ -96,7 +109,8 @@ export function useCashLists({
     )
       return;
 
-    onTeamMembersChange(teamMembers.filter(item => item.id !== id));
+    const now = latest.current;
+    now.onTeamMembersChange(now.teamMembers.filter(item => item.id !== id));
 
     setSelected(previous => previous.filter(item => item !== id));
   }
@@ -158,9 +172,10 @@ export function useCashLists({
     )
       return;
 
-    onClientsChange(
-      eventClients.filter(entry => entry.id !== id),
-      distributions
+    const now = latest.current;
+    now.onClientsChange(
+      now.eventClients.filter(entry => entry.id !== id),
+      now.distributions
     );
   }
 
@@ -213,16 +228,19 @@ export function useCashLists({
     )
       return;
 
-    onCategoriesChange(
-      eventCategories.filter(entry => entry.id !== id),
-      clearCategoryOnEvents(distributions, item.name, Date.now())
+    const now = latest.current;
+    // Another phone may have renamed it while the question was open.
+    const name = now.eventCategories.find(entry => entry.id === id)?.name ?? item.name;
+    now.onCategoriesChange(
+      now.eventCategories.filter(entry => entry.id !== id),
+      clearCategoryOnEvents(now.distributions, name, Date.now())
     );
 
-    if (categoryFilter.toLowerCase() === item.name.toLowerCase()) {
+    if (now.categoryFilter.toLowerCase() === name.toLowerCase()) {
       setCategoryFilter("all");
     }
 
-    if (category.toLowerCase() === item.name.toLowerCase()) {
+    if (now.category.toLowerCase() === name.toLowerCase()) {
       setCategory("");
     }
   }
