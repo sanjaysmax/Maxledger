@@ -6,6 +6,7 @@
  */
 import type { Category, Transaction } from "../../types";
 import { addMoney, sumMoney } from "../money/money";
+import { withoutWalletMoney } from "../money/totals";
 import { rolledUpAmount } from "./categoryTree";
 
 export type BudgetStatus = "ok" | "near" | "over";
@@ -34,7 +35,7 @@ export function budgetSpentInMonth(
 ): number {
   const spending: Record<string, number> = {};
 
-  for (const item of transactions) {
+  for (const item of withoutWalletMoney(transactions)) {
     if (item.type !== "expense" || item.date.slice(0, 7) !== month) continue;
 
     spending[item.category] = addMoney(spending[item.category] || 0, item.amount);
