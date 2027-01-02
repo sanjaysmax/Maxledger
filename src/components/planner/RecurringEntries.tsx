@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useToday } from "../../hooks/shared/useToday";
 import { useStableCallback } from "../../hooks/shared/useStableCallback";
+import { useLatest } from "../../hooks/shared/useLatest";
 import { useRecurringEntrance } from "../../hooks/planner/useRecurringEntrance";
 import { CalendarDays, Check, Plus, Repeat, Search, X } from "lucide-react";
 import type {
@@ -73,6 +74,7 @@ export default function RecurringEntries({
   onSkip
 }: Props) {
   const [sheet, setSheet] = useState<RecurringSheet | null>(null);
+  const latest = useLatest({ entries, onChange });
 
   // First visit of the session only: the blocks rise in one after another
   // (existing mx-rise-in and mx-stagger). Never replays, off in Reduced motion.
@@ -300,7 +302,9 @@ export default function RecurringEntries({
     );
 
     if (confirmed) {
-      onChange(entries.filter(entry => entry.id !== item.id));
+      latest.current.onChange(
+        latest.current.entries.filter(entry => entry.id !== item.id)
+      );
     }
   });
 
