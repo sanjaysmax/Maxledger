@@ -145,25 +145,32 @@ export default function PendingPayments({
     .filter(Boolean)
     .join(" · ");
 
-  // Summary numbers ignore cancelled payments. "Overdue" includes partly paid
-  // payments whose date has passed, so the number matches what is still owed late.
-  const { lateCount, lateTotal, collectedTotal, billedTotal } = useMemo(() => {
-    const active = payments.filter(
-      payment => pendingStatusKey(payment, todayKey) !== "cancelled"
-    );
-    const late = active.filter(
-      payment =>
-        remainingAmount(payment) > 0 &&
-        Boolean(payment.expectedDate) &&
-        payment.expectedDate < todayKey
-    );
-    return {
-      lateCount: late.length,
-      lateTotal: sumMoney(late.map(remainingAmount)),
-      collectedTotal: sumMoney(active.map(receivedTotal)),
-      billedTotal: sumMoney(active.map(payment => payment.expectedAmount))
-    };
-  }, [payments, todayKey]);
+  // Overdue and billed ignore cancelled payments; money received on them still
+  // counts as collected. "Overdue" includes partly paid payments whose date has
+  // passed, so the number matches what is still owed late.
+  const { lateCount, lateTotal, collectedTotal, billedTotal, fromCancelled } =
+    useMemo(() => {
+      const active = payments.filter(
+        payment => pendingStatusKey(payment, todayKey) !== "cancelled"
+      );
+      const late = active.filter(
+        payment =>
+          remainingAmount(payment) > 0 &&
+          Boolean(payment.expectedDate) &&
+          payment.expectedDate < todayKey
+      );
+      return {
+        lateCount: late.length,
+        lateTotal: sumMoney(late.map(remainingAmount)),
+        collectedTotal: sumMoney(payments.map(receivedTotal)),
+        fromCancelled: sumMoney(
+          payments
+            .filter(payment => pendingStatusKey(payment, todayKey) === "cancelled")
+            .map(receivedTotal)
+        ),
+        billedTotal: sumMoney(active.map(payment => payment.expectedAmount))
+      };
+    }, [payments, todayKey]);
 
   return (
     <section className="pending-module pp">
@@ -227,7 +234,10 @@ export default function PendingPayments({
             <strong>
               <MoneyText text={money(collectedTotal)} className="mx-money--fit" />
             </strong>
-            <em>of {money(billedTotal)}</em>
+            <em>
+              of {money(billedTotal)}
+              {fromCancelled > 0 && ` + ${money(fromCancelled)} from cancelled`}
+            </em>
           </div>
         </div>
       </div>
