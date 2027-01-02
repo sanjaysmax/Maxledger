@@ -10,6 +10,7 @@ import { childrenOf } from "../../services/categories/categoryTree";
 import { confirmAction } from "../../services/ui/confirm";
 import { monthKey } from "../../services/dates/dateRanges";
 import { addMoney, sumMoney } from "../../services/money/money";
+import { withoutWalletMoney } from "../../services/money/totals";
 import { parseMoney } from "../../services/money/validation";
 import { useStableCallback } from "../shared/useStableCallback";
 import { useLatest } from "../shared/useLatest";
@@ -62,7 +63,7 @@ export function useBudgets({ budgets, categories, transactions, onChange }: Inpu
   const spending = useMemo(() => {
     const result: Record<string, number> = {};
 
-    transactions
+    withoutWalletMoney(transactions)
       .filter(
         transaction =>
           transaction.type === "expense" && transaction.date.slice(0, 7) === selectedMonth
